@@ -63,7 +63,9 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
         val changed = previous == null || previous.notification.fingerprint != notification.fingerprint
         // Missed while out of range: alert once for the whole replay rather than for each notification.
         val missed = notification.preExisting && replayed && previous == null && !alertedForReplay
-        val alert = changed && !notification.silent && (!notification.preExisting || missed)
+        // A call may already ring when the watch connects. An old announcement by an app is not one.
+        val rings = notification.category == Category.INCOMING_CALL || (notification.isCall && !notification.preExisting)
+        val alert = changed && (rings || (!notification.silent && (!notification.preExisting || missed)))
         if (alert && missed) alertedForReplay = true
         return listOf(InboxChange.Post(item, alert))
     }

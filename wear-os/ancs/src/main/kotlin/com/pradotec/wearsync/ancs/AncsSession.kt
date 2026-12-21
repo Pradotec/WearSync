@@ -20,6 +20,9 @@ class AncsNotification(
     /** Identifies the same notification across connections, where UIDs change. */
     val fingerprint: String get() = listOf(appId, date, title, subtitle, message).joinToString("\u0000")
 
+    /** A call, whether iOS says so or the app's text does. */
+    val isCall: Boolean = category == Category.INCOMING_CALL || CallDetector.announcesCall(appId, title, subtitle, message)
+
     override fun toString() = "AncsNotification(uid=$uid, category=$category)"
 }
 

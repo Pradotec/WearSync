@@ -310,6 +310,24 @@ private fun label(kind: HealthKind) = when (kind) {
 }
 
 @Composable
+fun CallScreen(item: InboxItem, core: WatchCore) = ListScreen(item.appName) {
+    val call = item.notification
+    item {
+        Text(
+            call.title.ifBlank { "Incoming call" },
+            Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleLarge,
+        )
+    }
+    if (call.message.isNotBlank()) note(call.message)
+    // iOS names the actions it offers, which some apps do not have.
+    call.positiveLabel?.let { action(it, primary = true) { core.act(item.id, positive = true) } }
+    call.negativeLabel?.let { action(it) { core.act(item.id, positive = false) } }
+    action("Silence") { core.silenceCall() }
+}
+
+@Composable
 private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) = ListScreen("Settings") {
     note("Notification preferences are set in the iPhone app.")
     action(if (state.paired) "Pair another iPhone" else "Pair iPhone") {

@@ -39,6 +39,13 @@ Outside pairing, the advertisement solicits ANCS, which lets iOS recognise an ac
 
 The link lives in a `connectedDevice` foreground service that restarts after a reboot or an update.
 
+## Calls
+
+Phone, FaceTime and apps using the iOS call screen are marked as calls by iOS. Others, depending on the app, only
+send a notification: the watch recognises short French and English announcements ("Appel entrant", "is calling")
+from a list of calling apps in `CallDetector`. Both open the call screen and vibrate for up to 60 seconds, even
+if the iPhone is silent, unless Do Not Disturb is on on the watch. Wordings are to be confirmed in test T-10.
+
 ## No notification lost
 
 - One ANCS request runs at a time; calls go first, then new notifications, then the replayed ones.

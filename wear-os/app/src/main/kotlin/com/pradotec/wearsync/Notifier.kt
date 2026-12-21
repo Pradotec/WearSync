@@ -23,6 +23,7 @@ import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.Vibration
+import com.pradotec.wearsync.ui.CallActivity
 import com.pradotec.wearsync.ui.MainActivity
 
 /** Turns inbox changes into Wear OS notifications. */
@@ -38,7 +39,11 @@ class Notifier(private val context: Context) {
             listOf(
                 channel(NORMAL, "Notifications", longArrayOf(0, 60)),
                 channel(STRONG, "Notifications, strong", longArrayOf(0, 250, 120, 250)),
-                channel(CALLS, "Calls", longArrayOf(0, 500, 500)),
+                // CallRinger vibrates: a channel can only do it once.
+                NotificationChannel(CALLS, "Calls", NotificationManager.IMPORTANCE_HIGH).apply {
+                    enableVibration(false)
+                    setSound(null, null)
+                },
                 NotificationChannel(LINK, "Connection", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(FIND, "Find my watch", NotificationManager.IMPORTANCE_HIGH).apply {
                     vibrationPattern = longArrayOf(0, 800, 400)
@@ -82,7 +87,7 @@ class Notifier(private val context: Context) {
         if (!alert && item.id !in shown && shown.size >= MAX_QUIET) return
         shown[item.id] = content
 
-        val call = notification.category == Category.INCOMING_CALL
+        val call = notification.isCall
         val hidden = settings.hideContent && !call
         val title = if (hidden) item.appName else notification.title.ifBlank { item.appName.ifBlank { "iPhone notification" } }
         val text = if (hidden) "New notification" else
@@ -102,11 +107,12 @@ class Notifier(private val context: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setWhen(item.receivedAtMs)
             .setGroup(if (call) null else notification.appId)
-            .setCategory(category(notification.category))
+            .setCategory(if (call) NotificationCompat.CATEGORY_CALL else category(notification.category))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSilent(!alert || (settings.vibration == Vibration.OFF && !call))
-            .setOngoing(call)
+            .setOngoing(notification.category == Category.INCOMING_CALL)
+            .setFullScreenIntent(if (call && alert) callScreen() else null, true)
             .setLocalOnly(true)
             .setContentIntent(open(item.id))
             .setDeleteIntent(broadcast(ActionReceiver.DISMISS, item.id))
@@ -116,8 +122,6 @@ class Notifier(private val context: Context) {
                 notification.negativeLabel?.let { addAction(0, it, broadcast(ActionReceiver.NEGATIVE, item.id)) }
             }
             .build()
-        // Keep vibrating until the call is answered, declined or stops: iOS then removes it.
-        if (call) built.flags = built.flags or Notification.FLAG_INSISTENT
         manager.notify(item.id, built)
     }
 
@@ -164,6 +168,10 @@ class Notifier(private val context: Context) {
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
+    private fun callScreen(): PendingIntent = PendingIntent.getActivity(
+        context, 0, Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+    )
+
     private fun broadcast(action: String, id: Int): PendingIntent {
         val intent = Intent(context, ActionReceiver::class.java).setAction(action).putExtra(ActionReceiver.EXTRA_ID, id)
         return PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -201,7 +209,7 @@ class Notifier(private val context: Context) {
         private const val ACCENT = 0xFF1E90FF.toInt()
         private const val NORMAL = "notifications"
         private const val STRONG = "notifications_strong"
-        private const val CALLS = "calls"
+        private const val CALLS = "incoming_calls"
         private const val LINK = "link"
         private const val FIND = "find"
     }

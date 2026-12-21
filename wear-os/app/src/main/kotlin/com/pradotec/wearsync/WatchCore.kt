@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import com.pradotec.wearsync.ancs.AncsNotification
 import com.pradotec.wearsync.ancs.AncsSession
-import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.ancs.NotificationInbox
@@ -53,6 +52,8 @@ data class WatchState(
     val history: List<InboxItem> = emptyList(),
     val received: Long = 0,
     val ringingPhone: Boolean = false,
+    /** Item of the call ringing now. */
+    val ringingCall: Int? = null,
     val settings: NotificationSettings = NotificationSettings(),
     val health: HealthStatus? = null,
     val mtu: Int = 0,
@@ -68,6 +69,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val handler = Handler(thread.looper)
     private val storage = Storage(context)
     private val notifier = Notifier(context)
+    private val ringer = CallRinger(context, handler) { id -> update { it.copy(ringingCall = id) } }
     private val link = LinkController(context, handler, this)
 
     /** Works on its own threads; everything it reports comes back to this one. */
@@ -127,6 +129,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         context.unregisterReceiver(batteryReceiver)
         health.stop()
         link.stop()
+        ringer.stop()
     }
 
     fun startPairing() = handler.post {
@@ -160,6 +163,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         handler.postDelayed(ringTimer, Notifier.RING_MS)
     }
 
+    fun silenceCall() = handler.post { ringer.stop() }
+
     fun stopRinging() = handler.post {
         notifier.ring(false)
         perform(channel.send(MessageType.FIND_STOP))
@@ -167,6 +172,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** Runs the iOS action whose label the user tapped. */
     fun act(id: Int, positive: Boolean) = handler.post {
+        ringer.stop(id)
         val item = inbox.find(id) ?: return@post
         val sent = item.live && ancs.performAction(item.notification.uid, positive)
         LinkLog.add(if (sent) "action sent" else "action impossible: not connected")
@@ -177,7 +183,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         val item = inbox.find(id) ?: return@post
         val notification = item.notification
         // The negative action clears a notification, but declines a call: never do that implicitly.
-        val clearable = notification.negativeLabel != null && notification.category != Category.INCOMING_CALL
+        val clearable = notification.negativeLabel != null && !notification.isCall
         if (item.live && clearable && storage.settings.dismissOnPhone) ancs.performAction(notification.uid, positive = false)
         show(inbox.dismiss(id))
     }
@@ -340,6 +346,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         health.clear()
         notifier.clear()
         inbox.clearAll()
+        ringer.stop()
         update {
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0,
@@ -414,8 +421,18 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         DeviceInfo("${Build.MANUFACTURER} ${Build.MODEL}", "Android ${Build.VERSION.RELEASE}", BuildConfig.VERSION_NAME)
 
     private fun show(changes: List<InboxChange>) {
-        notifier.apply(changes, storage.settings)
+        // Known before the call screen opens, which closes itself when nothing rings.
         update { it.copy(notifications = inbox.active, history = inbox.history) }
+        changes.forEach { change ->
+            when (change) {
+                is InboxChange.Cancel -> ringer.stop(change.id)
+                is InboxChange.Post -> when {
+                    !change.item.live || !change.item.notification.isCall -> ringer.stop(change.item.id)
+                    change.alert && notifier.allowed -> ringer.start(change.item.id)
+                }
+            }
+        }
+        notifier.apply(changes, storage.settings)
     }
 
     private fun packetSeen() = update { it.copy(lastPacketAtMs = System.currentTimeMillis()) }

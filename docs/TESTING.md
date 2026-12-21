@@ -33,7 +33,7 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-07 Radio | Bluetooth off and on, on each device; airplane mode | Reconnects alone |
 | T-08 Night | 8 hours idle, then a message | It appears; note the battery used |
 | T-09 Restart | Restart the watch, then the iPhone (unlock it once) | Reconnects without opening an app |
-| T-10 Calls | Phone, FaceTime and WhatsApp calls | Caller shown; note which actions iOS offers and what they do |
+| T-10 Calls | Phone, FaceTime, WhatsApp, Snapchat, Instagram and Messenger calls, watch asleep and in use | Call screen, vibration until answered, declined, missed or silenced. Note the exact text and the actions of each app |
 | T-11 Heart rate and steps | Walk 15 minutes | In Apple Health, plausible, counted once |
 | T-12 Sleep | Wear it for a night | Note the source shown in Health, and compare times |
 | T-13 Workout | Record one with the watch's own app | In Apple Health, or "not offered" |

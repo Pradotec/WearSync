@@ -195,6 +195,29 @@ class AncsSessionTest {
     }
 }
 
+class CallDetectorTest {
+    private fun rings(message: String, app: String = "com.toyopagroup.picaboo", title: String = "Alice") =
+        CallDetector.announcesCall(app, title, "", message)
+
+    @Test
+    fun `announcements ring`() {
+        for (text in listOf(
+            "Appel entrant", "📞 Appel vocal entrant", "Appel vidéo de groupe entrant", "Appel WhatsApp entrant…", "Appel entrant de Zoé",
+            "Alice vous appelle", "t’appelle en vidéo !", "Incoming video call", "Incoming call from Bob", "Alice is calling you...", "is calling",
+        )) assertTrue(text, rings(text))
+        assertTrue(rings("", title = "Alice is calling"))
+    }
+
+    @Test
+    fun `messages about calls and missed calls do not`() {
+        for (text in listOf(
+            "Appel manqué", "Missed voice call", "Appel vocal manqué de Zoé", "Tu as vu l'appel entrant ?", "On t'appelle ce soir",
+            "Incoming call of duty", "Is calling her a good idea?", "Rappelle-moi", "",
+        )) assertFalse(text, rings(text))
+        assertFalse("not a calling app", rings("Appel entrant", app = "com.google.Gmail"))
+    }
+}
+
 class NotificationInboxTest {
     private var now = 0L
     private val inbox = NotificationInbox(historyLimit = 2, clock = { ++now })
@@ -252,6 +275,14 @@ class NotificationInboxTest {
         post(notification(1, "same"))
         post(notification(2, "same"))
         assertEquals(2, inbox.active.size)
+    }
+
+    @Test
+    fun `calls ring even when marked silent or already ringing on connection`() {
+        assertTrue(post(notification(1, silent = true, preExisting = true, category = Category.INCOMING_CALL))!!.alert)
+        val snapchat = "com.toyopagroup.picaboo"
+        assertTrue(post(notification(2, "Appel entrant", silent = true, app = snapchat))!!.alert)
+        assertFalse("left over", post(notification(3, "Incoming call", preExisting = true, app = snapchat))!!.alert)
     }
 
     @Test

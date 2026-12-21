@@ -14,7 +14,7 @@ No account, no server, no analytics. The watch app has no Internet permission.
 | --- | --- | --- |
 | Notifications of every app allowed in iOS | written | read directly from iOS, even with the iPhone app closed |
 | Clearing, actions, filters, vibration, history | written | iOS decides which actions exist |
-| Calls: caller, answer, decline | written | when iOS offers it; audio stays on the iPhone |
+| Calls: phone, FaceTime, WhatsApp, Snapchat and others | written | rings with continuous vibration; answer and decline when iOS offers them; audio stays on the iPhone |
 | Heart rate, steps, distance, floors to Apple Health | written | depends on the watch's sensors and permissions |
 | Sleep to Apple Health | written | with stages only if a sleep app on the watch shares them |
 | Workouts, resting heart rate, blood oxygen, active energy | written | same condition |
