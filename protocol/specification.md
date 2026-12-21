@@ -1,0 +1,113 @@
+# WearSync protocol, version 1
+
+This describes what the two WearSync apps say to each other. Notifications do **not** use it: the watch
+reads them from iOS over ANCS.
+
+Integers are big-endian. `string` is a `u16` byte length followed by UTF-8. `f64` is an IEEE 754 double.
+Times are milliseconds since 1970, UTC. The reference implementations are
+`wear-os/protocol` (Kotlin) and `ios/WearSyncCore` (Swift); [vectors/handshake-v1.txt](vectors/handshake-v1.txt)
+is checked by both.
+
+## Versions
+
+INFO holds `minimum u8 | maximum u8`, the protocol versions the watch supports. The iPhone continues only if
+the ranges overlap. Within a version, messages may gain fields at the end and new message types may appear:
+receivers ignore trailing bytes and unknown types.
+
+## Fragments
+
+A packet is cut to fit the ATT MTU (at most 512 bytes per value) and sent in order on RX or TX.
+
+```
+0x10 | flags (START 1, END 2)   u8
+sequence of the packet          u8
+index of the fragment           u16
+total packet length             u32, on the first fragment only
+data
+```
+
+A fragment that is out of order, too long or belongs to another packet drops the packet.
+
+## Packets
+
+`version u8 | kind u8 | body | crc32 u32`, at most 65,536 bytes. The CRC only detects transport bugs;
+authenticity comes from the encryption.
+
+| Kind | Name | Body |
+| --- | --- | --- |
+| 0x01 | CLIENT_HELLO | identity key (65), ephemeral key (65), commitment (32) |
+| 0x02 | SERVER_HELLO | identity key (65), ephemeral key (65), nonce (32) |
+| 0x03 | CLIENT_REVEAL | nonce (32), trusted flag, HMAC (32) |
+| 0x04 | SERVER_FINISHED | trusted flag, HMAC (32) |
+| 0x05 | REJECT | reason: 1 protocol, 2 pairing closed, 3 authentication, 4 declined, 5 too many attempts |
+| 0x10 | SEALED | counter u64, AES-256-GCM ciphertext and tag |
+
+The iPhone is the client. Keys are uncompressed P-256 points.
+
+## Key schedule
+
+```
+commitment = SHA-256("WearSync v1 commit" | client nonce | client identity | client ephemeral)
+transcript = SHA-256("WearSync v1 transcript" | CLIENT_HELLO body | SERVER_HELLO body | client nonce)
+secret     = ECDH(client ephemeral, watch ephemeral)
+           | ECDH(client identity,  watch ephemeral)
+           | ECDH(client ephemeral, watch identity)
+key(label) = HKDF-SHA256(secret, salt = transcript, info = "WearSync v1 " + label)
+```
+
+Labels: `i2w key`, `w2i key`, `i2w confirm`, `w2i confirm` (32 bytes each) and `pairing code` (4 bytes,
+modulo 1,000,000, six digits). The HMACs cover `transcript | flag` with the sender's confirm key.
+
+The commitment fixes the client nonce before the client sees the watch's: an attacker in the middle gets a
+single one-in-a-million guess, and cannot search for keys that produce matching codes.
+
+If either side does not know the other's identity key, both show the code and each user decision is sent as
+PAIRING_DECISION. Nothing else is accepted until both approve. Two known identities connect without a code.
+
+## Sealed packets
+
+The nonce is `"I2W "` or `"W2I "` followed by the counter. The associated data is `version | kind`. Counters start
+at 1 and must strictly increase; anything else is dropped. Every connection has new keys, and the iPhone
+renews them after 12 hours. The plaintext is one message:
+
+```
+version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | [timestamp u64] | payload
+```
+
+## Messages
+
+| Type | Name | Direction | Payload |
+| --- | --- | --- | --- |
+| 0x0001 | PING | both | any |
+| 0x0002 | PONG | both | copy of the PING |
+| 0x0010 | PAIRING_DECISION | both | accepted u8 |
+| 0x0011 | UNPAIR | both | |
+| 0x0020 | DEVICE_INFO | both | model string, system string, app version string |
+| 0x0030 | BATTERY | both | percent u8 (0xFF unknown), state u8: 0 unknown, 1 discharging, 2 charging, 3 full |
+| 0x0040 | FIND_START | both | |
+| 0x0041 | FIND_STOP | both | |
+| 0x0050 | NOTIFICATION_SETTINGS | to watch | flags u8 (1 enabled, 2 hide content, 4 dismiss on iPhone), vibration u8, count u16, blocked bundle identifiers |
+| 0x0051 | NOTIFICATION_APPS | to iPhone | count u16, then identifier string, name string |
+| 0x0060 | LINK_STATUS | to iPhone | notifications u8 (0 unknown, 1 active, 2 unavailable, 3 not allowed on watch), received u32, MTU u16 |
+| 0x0070 | HEALTH_REQUEST | to watch | mask u32 of the kinds the iPhone can save |
+| 0x0071 | HEALTH_BATCH | to iPhone | batch id u64, batch |
+| 0x0072 | HEALTH_ACK | to watch | batch id u64 |
+| 0x0073 | HEALTH_STATUS | to iPhone | available mask u32, permitted mask u32, sleep source u8 (0 none, 1 asleep or awake, 2 sessions), pending u32 |
+
+## Health batches
+
+`kind u8 | count u16 | records`. The bit of a kind in a mask is `1 << (kind - 1)`.
+
+| Kind | Unit | Record |
+| --- | --- | --- |
+| 1 heart rate, 6 resting heart rate | beats per minute | start u64, end u64, value f64 |
+| 2 steps, 4 floors | count | same |
+| 3 distance | metres | same |
+| 5 active energy | kilocalories | same |
+| 7 oxygen saturation | 0 to 1 | same |
+| 8 sleep | | id string, version u64, detailed u8, count u16, then stage u8 (0 asleep, 1 awake, 2 light, 3 deep, 4 REM), start u64, end u64 |
+| 9 workout | | id string, version u64, activity u8, start u64, end u64 |
+
+The watch sends one batch and waits. The iPhone sends HEALTH_ACK only after Apple Health saved it, and the
+watch only then deletes it. Without an answer the batch is sent again after the next HEALTH_REQUEST. The
+iPhone derives a HealthKit sync identifier from each record, so a repeated batch changes nothing.

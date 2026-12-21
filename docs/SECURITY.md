@@ -1,0 +1,56 @@
+# Security
+
+## Layers
+
+1. **Bluetooth bonding.** Every WearSync characteristic requires an encrypted link, and ANCS requires bonding.
+   Notifications rely on this layer alone: Apple defines ANCS, and nothing can be added to it.
+2. **WearSync channel.** Everything between the apps, health data included, is encrypted again end to end.
+
+Notifications and the app channel are independent: an app paired without approval gets nothing.
+
+## Primitives
+
+P-256 ECDH, HKDF-SHA256, HMAC-SHA256 and AES-256-GCM, from the Android platform and Apple CryptoKit.
+There is no cryptographic code of our own beyond HKDF's two steps on Android, checked against RFC 5869.
+The way they are combined is in [the specification](../protocol/specification.md#key-schedule). It has had
+no independent review.
+
+## Properties
+
+| Requirement | How |
+| --- | --- |
+| Device authentication | Long-term identity keys, mixed into the key exchange. A known key is needed to reconnect without a code. |
+| Man in the middle at first pairing | Six-digit code compared on both screens, protected by a commitment. Both sides must accept. |
+| Forward secrecy | New ephemeral keys for each connection |
+| Key rotation | Each connection, and every 12 hours within one |
+| Replay | Strictly increasing counters, separate keys and nonces per direction |
+| Integrity | AES-GCM tag, bound to protocol version and packet kind |
+| Unwanted pairing | Unknown iPhones are refused unless the watch's pairing screen is open (3 minutes, 5 attempts) |
+
+This is the main difference with the reference project wear-ios-bridge, whose session key is long-lived and
+has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
+
+## Storage
+
+| | iPhone | Watch |
+| --- | --- | --- |
+| Keys | Keychain, this device only, after first unlock | encrypted by an Android Keystore key |
+| Notifications | never seen by the app | memory only, the last 50 |
+| Health | Apple Health | encrypted queue, deleted once saved, 30 days at most |
+| Backups | Keychain items excluded | disabled |
+
+The watch app has no Internet permission. Neither app contacts a server. Diagnostic logs hold states and
+error codes, never content, names, addresses or keys.
+
+"Forget" on either device deletes keys, settings and queued data there and tells the other. It does not remove
+what was already saved in Apple Health, nor the Bluetooth bond, which only the system settings can remove.
+
+## Limits
+
+- Anyone holding the unlocked watch can read its notifications. "Hide content" reduces this.
+- A compromised phone or watch is out of scope.
+- Without a configured key, CI signs the APK with a debug key. Do not distribute such a build.
+
+## Reporting
+
+Use GitHub's private vulnerability reporting on this repository, if enabled, rather than a public issue.

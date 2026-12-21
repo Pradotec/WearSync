@@ -1,0 +1,53 @@
+# WearSync
+
+**Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
+
+> [!WARNING]
+> Version 0.1.0 passes its automated tests but **has not yet run on a real watch or iPhone**. See the
+> [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
+
+No account, no server, no analytics. The watch app has no Internet permission.
+
+## Features
+
+| | State | Notes |
+| --- | --- | --- |
+| Notifications of every app allowed in iOS | written | read directly from iOS, even with the iPhone app closed |
+| Clearing, actions, filters, vibration, history | written | iOS decides which actions exist |
+| Calls: caller, answer, decline | written | when iOS offers it; audio stays on the iPhone |
+| Heart rate, steps, distance, floors to Apple Health | written | depends on the watch's sensors and permissions |
+| Sleep to Apple Health | written | with stages only if a sleep app on the watch shares them |
+| Workouts, resting heart rate, blood oxygen, active energy | written | same condition |
+| Battery, both ways | written | |
+| Find my iPhone, find my watch | written | not after a force-quit of the iPhone app |
+| Music, contacts, icons, replies | not started | [roadmap](docs/ROADMAP.md) |
+
+"Written" means implemented and tested as far as possible without the devices.
+
+## Start
+
+[Install and pair](docs/INSTALLATION.md). To build:
+
+```bash
+cd wear-os && ./gradlew :app:assembleDebug
+```
+
+```bash
+open ios/WearSync.xcodeproj
+```
+
+## Documentation
+
+[Architecture](docs/ARCHITECTURE.md) ·
+[Protocol](protocol/specification.md) ·
+[UUIDs](protocol/uuid-registry.md) ·
+[Bluetooth](docs/BLUETOOTH.md) ·
+[Security](docs/SECURITY.md) ·
+[Research](docs/RESEARCH.md) ·
+[Testing](docs/TESTING.md) ·
+[Roadmap](docs/ROADMAP.md)
+
+## License
+
+[MIT](LICENSE). WearSync is not affiliated with Apple, Google or OnePlus. Thanks to the projects studied in
+[RESEARCH.md](docs/RESEARCH.md); none of their code is included.

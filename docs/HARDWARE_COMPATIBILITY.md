@@ -1,0 +1,58 @@
+# Hardware compatibility: OnePlus Watch 4
+
+**No WearSync build has run on a OnePlus Watch 4, or on any other watch, or on a physical iPhone.** Nothing below is a test result.
+
+## Confirmed on hardware
+
+Nothing yet.
+
+## From documentation
+
+| Item | Value | Source |
+| --- | --- | --- |
+| Model | OPWWE261 | [retailer listing](https://swiftronicsinc.com/products/oneplus-watch-4-opwwe261-bluetooth-wifi) |
+| System | Wear OS 6, OxygenOS Watch 8 | [OnePlus](https://www.oneplus.com/global/oneplus-watch-4), [GSMspecs](https://www.gsmspecs.com/oneplus/oneplus_watch_4-26480) |
+| Bluetooth | 5.2, Low Energy | GSMspecs |
+| Processors | Snapdragon W5 Gen 1 and BES2800 | GSMspecs |
+| Sensors | heart rate, SpO2, skin temperature, accelerometer, gyroscope, barometer, compass, GPS | GSMspecs |
+| Telephony | no cellular version found | OnePlus |
+| Phones | Android 9 or later with OHealth; **iOS is not supported by OnePlus** | OnePlus |
+
+Consequence: the watch's initial setup needs an Android phone, even if only once. Whether the watch then
+works normally away from that phone must be checked.
+
+Android API 36 is an assumption drawn from "Wear OS 6".
+
+## To verify on the watch
+
+| Question | Why it matters | Where to look |
+| --- | --- | --- |
+| Can apps advertise over LE? | **WearSync cannot work without it** | Diagnostics, "Can advertise" |
+| GATT server and client on one link | the whole architecture | state `READY` |
+| Does iOS bond and offer ANCS? | notifications | state `READY` rather than `LIMITED` |
+| Does the service survive the night? | reliability | T-08 in [TESTING.md](TESTING.md) |
+| Does Health Services report "asleep"? | sleep without stages | Health screen |
+| Does OHealth write sleep to the watch's Health Connect? | sleep stages | Health screen |
+| Passive heart rate frequency | usefulness, battery | Apple Health |
+
+## Sleep: the main unknown
+
+On the previous model, the authors of [watch-bridge](https://github.com/DamianDzi/watch-bridge) found that no
+app writes sleep or workouts to the watch's own Health Connect. If the Watch 4 is the same, stages cannot be
+read by any public API, and WearSync falls back to the system's asleep/awake state, if the watch provides it.
+If it provides neither, no sleep can be transferred, and both apps say so.
+
+## Results on similar watches, by other projects
+
+They make the design plausible. They do not prove anything about the Watch 4 or about WearSync.
+
+| Watch | Project | Reported |
+| --- | --- | --- |
+| OnePlus Watch 2 | WearBridge | ANCS works |
+| OnePlus Watch 3 | watch-bridge | ANCS, heart rate, steps work; no Telecom feature |
+| Galaxy Watch4 Classic | wear-bridge | same topology as WearSync, call answer and decline |
+
+## Producing a report
+
+`scripts/collect-watch-info.sh` reads the system properties, features and sensors over ADB, and removes serial
+numbers and addresses. Its reports are ignored by Git.

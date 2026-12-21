@@ -1,0 +1,46 @@
+# Testing
+
+## Automated
+
+```bash
+cd wear-os && ./gradlew test :app:lintDebug
+```
+
+```bash
+swift test --package-path ios/WearSyncCore
+```
+
+The iOS app tests run in the simulator, from Xcode or CI. They cover protocol, fragments, encryption, pairing,
+rotation, replay, ANCS parsing and retries, inbox, state machines, health reduction, sleep and conversions.
+The Kotlin and Swift protocols must produce identical bytes.
+
+They do **not** cover the radio, iOS's ANCS server, Wear OS's background behaviour, real sensors, or saving to a
+real Apple Health. Only the plan below does.
+
+## OnePlus Watch 4 test plan
+
+Record the date, both system versions, the WearSync version and the outcome. Start with
+`scripts/collect-watch-info.sh`. **Status of every test: not run.**
+
+| Test | Steps | Expected |
+| --- | --- | --- |
+| **T-01 Milestone** | Pair, lock the iPhone, send yourself a message | It appears on the watch with app, title and text |
+| T-02 Every app | One notification each: Messages, WhatsApp, Telegram, Gmail, Outlook, Discord, Instagram, Slack, Calendar | Each appears once |
+| T-03 App closed | Force-quit WearSync on the iPhone, repeat T-01 | It still appears |
+| T-04 Burst | 30 messages in a minute | 30 in the list, none lost |
+| T-05 Clearing | Clear on one device, then on the other | Gone from both |
+| T-06 Out of range | Leave for 10 minutes, receive 3 messages, return | Reconnects alone, 3 messages, one vibration, no duplicate |
+| T-07 Radio | Bluetooth off and on, on each device; airplane mode | Reconnects alone |
+| T-08 Night | 8 hours idle, then a message | It appears; note the battery used |
+| T-09 Restart | Restart the watch, then the iPhone (unlock it once) | Reconnects without opening an app |
+| T-10 Calls | Phone, FaceTime and WhatsApp calls | Caller shown; note which actions iOS offers and what they do |
+| T-11 Heart rate and steps | Walk 15 minutes | In Apple Health, plausible, counted once |
+| T-12 Sleep | Wear it for a night | Note the source shown in Health, and compare times |
+| T-13 Workout | Record one with the watch's own app | In Apple Health, or "not offered" |
+| T-14 Health backlog | Measure for 2 hours away from the iPhone | Everything arrives on return, no duplicate |
+| T-15 Locked iPhone | Reconnect while it is locked | Data arrives, at the latest after unlocking |
+| T-16 Pairing attack | Refuse the code; try pairing with the watch's screen closed | Refused, no data exchanged |
+| T-17 Find | Ring each device from the other | Rings; note silent mode and background behaviour |
+| T-18 Battery | A normal day with and without WearSync | Record both |
+
+For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.
