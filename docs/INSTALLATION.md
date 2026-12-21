@@ -1,7 +1,25 @@
 # Installation
 
-You need an iPhone with iOS 18 or later, the watch already set up with its Android phone, a computer with
+You need an iPhone with iOS 18 or later, the watch, a computer with
 [ADB](https://developer.android.com/tools/adb), and either a Mac with Xcode 26 or an Apple developer certificate.
+
+## A new watch, without an Android phone
+
+OnePlus only supports first setup from an Android phone. [OpenWatch](https://github.com/Hale-MTU/OpenWatch/blob/main/docs/how-to/wear-os-sideload.md)
+describes an unofficial way around it with only a computer: mark the watch as set up over ADB. It requires that
+the welcome screen lets you open Settings, which is **not known for the OnePlus Watch 4**.
+
+1. On the welcome screen, swipe down from the top and look for a gear, or for a "?" or "i" icon.
+2. If Settings opens, join Wi-Fi, then turn on developer options and wireless debugging as described below.
+3. On Windows, download `installation-montre-windows` from the latest successful *Wear OS* run, extract it and
+   double-click `installer-montre.cmd`. It is in French. It changes nothing before asking, restores the assistant
+   if the watch refuses, then installs WearSync. On other systems, follow OpenWatch's commands.
+
+If Settings cannot be opened, there is no known way without an Android phone, borrowed for the first setup only.
+
+A watch set up this way has no Google account and no OHealth link: Play Store, system updates and OnePlus's own sleep
+tracking may not work. Whether Health Services still measures must be checked. A factory reset undoes everything.
+Only do this on your own watch.
 
 ## Watch
 

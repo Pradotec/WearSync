@@ -18,8 +18,8 @@ Nothing yet.
 | Telephony | no cellular version found | OnePlus |
 | Phones | Android 9 or later with OHealth; **iOS is not supported by OnePlus** | OnePlus |
 
-Consequence: the watch's initial setup needs an Android phone, even if only once. Whether the watch then
-works normally away from that phone must be checked.
+Consequence: the supported first setup needs an Android phone. [INSTALLATION.md](INSTALLATION.md) describes an
+unofficial alternative with only a computer, never tried on this watch.
 
 Android API 36 is an assumption drawn from "Wear OS 6".
 
@@ -28,6 +28,7 @@ Android API 36 is an assumption drawn from "Wear OS 6".
 | Question | Why it matters | Where to look |
 | --- | --- | --- |
 | Can apps advertise over LE? | **WearSync cannot work without it** | Diagnostics, "Can advertise" |
+| Do Settings open from the welcome screen? | first setup without Android | the watch, before setup |
 | GATT server and client on one link | the whole architecture | state `READY` |
 | Does iOS bond and offer ANCS? | notifications | state `READY` rather than `LIMITED` |
 | Does the service survive the night? | reliability | T-08 in [TESTING.md](TESTING.md) |

@@ -3,9 +3,9 @@ name: Wear OS
 on:
   push:
     branches: [main]
-    paths: [wear-os/**, protocol/**, VERSION, .github/workflows/android.yml]
+    paths: [wear-os/**, protocol/**, scripts/windows/**, VERSION, .github/workflows/android.yml]
   pull_request:
-    paths: [wear-os/**, protocol/**, VERSION, .github/workflows/android.yml]
+    paths: [wear-os/**, protocol/**, scripts/windows/**, VERSION, .github/workflows/android.yml]
   workflow_call:
     secrets:
       ANDROID_KEYSTORE_BASE64: { required: false }
@@ -17,6 +17,18 @@ permissions:
   contents: read
 
 jobs:
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test with Windows PowerShell 5.1
+        shell: powershell
+        run: scripts/windows/test.ps1
+      - name: Test with PowerShell 7
+        shell: pwsh
+        run: scripts/windows/test.ps1
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -51,6 +63,15 @@ jobs:
         with:
           name: wear-os-apk
           path: wear-os/out/*.apk
+          if-no-files-found: error
+      - name: Bundle the Windows installer
+        run: |
+          mkdir -p ../bundle
+          cp out/*.apk ../scripts/windows/installer-montre.* ../bundle/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: installation-montre-windows
+          path: bundle
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
         if: failure()

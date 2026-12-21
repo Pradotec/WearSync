@@ -29,4 +29,4 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 | List of installed iPhone apps | no API | learned from notifications |
 | Ringing an iPhone after a force-quit | iOS does not relaunch the app | Apple's Find My |
 | Sleep stages no app publishes on the watch | no API | asleep/awake state, if offered |
-| Setting up a OnePlus Watch 4 without Android | OnePlus's decision | set it up once with an Android phone |
+| Officially setting up a OnePlus Watch 4 without Android | OnePlus's decision | unofficial setup from a computer, if the watch allows it |
