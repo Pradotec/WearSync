@@ -17,6 +17,7 @@ import com.pradotec.wearsync.bluetooth.LinkController
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
+import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.protocol.BatteryStatus
 import com.pradotec.wearsync.protocol.ByteReader
@@ -42,7 +43,7 @@ data class WatchState(
     val problem: LinkProblem? = null,
     /** An iPhone app is trusted, or an iPhone has given access to its notifications. */
     val paired: Boolean = false,
-    val pairing: Boolean = false,
+    val pairing: Pairing = Pairing.CLOSED,
     val pairingCode: String? = null,
     val appConnected: Boolean = false,
     val phone: DeviceInfo? = null,
@@ -132,10 +133,10 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         ringer.stop()
     }
 
-    fun startPairing() = handler.post {
-        channel.pairingOpen = true
-        update { it.copy(pairing = true) }
-        link.setPairing(true)
+    fun startPairing(mode: Pairing) = handler.post {
+        channel.pairingOpen = mode == Pairing.WITH_APP
+        update { it.copy(pairing = mode) }
+        link.setPairing(mode)
         handler.removeCallbacks(pairingTimer)
         handler.postDelayed(pairingTimer, PAIRING_WINDOW_MS)
     }
@@ -211,8 +212,10 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     override fun onAncsReady() {
         handler.postDelayed(replayTimer, AncsSession.REPLAY_WINDOW_MS)
-        // Paired without the iPhone app: receiving notifications is success enough.
-        if (mutable.value.pairing && !channel.isEstablished && mutable.value.pairingCode == null && storage.trustedPeer != null) endPairing()
+        // Receiving notifications is success, except for a first pairing with the app, still to be approved.
+        val current = mutable.value
+        val awaitsApp = current.pairing == Pairing.WITH_APP && storage.trustedPeer == null
+        if (current.pairing != Pairing.CLOSED && !awaitsApp && !channel.isEstablished && current.pairingCode == null) endPairing()
     }
 
     override fun onAncsReset() {
@@ -359,8 +362,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private fun endPairing() {
         handler.removeCallbacks(pairingTimer)
         channel.pairingOpen = false
-        update { it.copy(pairing = false, pairingCode = null) }
-        link.setPairing(false)
+        update { it.copy(pairing = Pairing.CLOSED, pairingCode = null) }
+        link.setPairing(Pairing.CLOSED)
     }
 
     private fun stopRingingPhone() {

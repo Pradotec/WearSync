@@ -9,9 +9,12 @@ Read in December 2026. Statements about hardware are those of each project's aut
 | [watch-bridge](https://github.com/DamianDzi/watch-bridge) | MIT | `bb6f932` | WearBridge derivative with Apple Health |
 | [wear-bridge](https://github.com/ThomasShelby4477/wear-bridge) | MIT | `1dcb9d9` | watch as peripheral, calls, media |
 | [AncsBridgeWear](https://github.com/cloudsliberty/AncsBridgeWear) | **none** | `2f0f2f9` | minimal ANCS client |
+| [galaxy-watch-ios](https://github.com/asp616848/galaxy-watch-ios) | MIT | `378ed0c` | calls, music and Apple Health on a Galaxy Watch6 |
+| [watchbridge](https://github.com/rajtiwariee/watchbridge) | MIT | `eb48923` | ANCS without an iPhone app |
+| [SyncWear](https://github.com/neeldedkawala/SyncWear) | **none** | `500f3b4` | presentation page only, no source code |
 | [wearos-ios-ble-sensor-bridge](https://github.com/DrFrankSChen/wearos-ios-ble-sensor-bridge) | **none** | `f4a386b` | sensor streaming |
 
-Without a license, all rights are reserved: the last two were only read.
+Without a license, all rights are reserved: AncsBridgeWear and the sensor bridge were only read.
 
 ## Lessons
 
@@ -35,6 +38,14 @@ pairing code has no commitment, so an attacker can search for a match.
 
 **wearos-ios-ble-sensor-bridge** streams for a visible app. Its JSON packets, discovery by name and lack of
 security do not suit a permanent link.
+
+**galaxy-watch-ios** reports answering cellular calls with the sound on the watch, through its hands-free profile,
+and music through Apple's AMS. Internet calls such as WhatsApp cannot move their sound to the watch. It could not
+use Health Connect on the watch and estimates sleep from movement and heart rate. HealthKit worked for its author
+with a free Apple account signed by Xcode.
+
+**watchbridge** pairs from the iPhone's Bluetooth settings, without an iPhone app. WearBridge offers it too and
+reports that iOS 26 no longer lists the watch there, but that any Bluetooth app can make the first connection.
 
 ## Platform findings
 

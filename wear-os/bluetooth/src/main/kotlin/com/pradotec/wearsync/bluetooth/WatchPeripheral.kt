@@ -48,7 +48,7 @@ internal class WatchPeripheral(
     private var current: Callback? = null
     private var serviceReady = false
     private var advertising: AdvertiseCallback? = null
-    private var advertiseWhenReady: Boolean? = null
+    private var advertiseWhenReady: Pairing? = null
 
     private val mtus = mutableMapOf<String, Int>()
     private val outgoing = ArrayDeque<Pair<BluetoothDevice, ByteArray>>()
@@ -79,8 +79,11 @@ internal class WatchPeripheral(
         mtus.clear()
     }
 
-    /** [pairing] advertises the WearSync service first, and more often, so the iPhone app finds it. */
-    fun startAdvertising(pairing: Boolean) {
+    /**
+     * Pairing advertises more often. With the app, the WearSync service comes first, as the app looks for
+     * it. Without, the watch's name replaces it, as that is how the user recognises the watch.
+     */
+    fun startAdvertising(pairing: Pairing) {
         stopAdvertising()
         if (!serviceReady) {
             // iOS caches the services it sees first, so never be connectable with a half-built table.
@@ -93,7 +96,7 @@ internal class WatchPeripheral(
             return
         }
         val settings = AdvertiseSettings.Builder()
-            .setAdvertiseMode(if (pairing) AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY else AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
+            .setAdvertiseMode(if (pairing == Pairing.CLOSED) AdvertiseSettings.ADVERTISE_MODE_LOW_POWER else AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
             .setConnectable(true)
             .build()
@@ -113,8 +116,15 @@ internal class WatchPeripheral(
             }
         }
         advertising = callback
-        if (pairing) advertiser.startAdvertising(settings, service, solicitation, callback)
-        else advertiser.startAdvertising(settings, solicitation, service, callback)
+        val nameFits = manager.adapter.name.orEmpty().toByteArray().size in 1..MAX_NAME_BYTES
+        when {
+            pairing == Pairing.WITH_APP -> advertiser.startAdvertising(settings, service, solicitation, callback)
+            pairing == Pairing.WITHOUT_APP && nameFits -> {
+                val name = AdvertiseData.Builder().setIncludeDeviceName(true).build()
+                advertiser.startAdvertising(settings, solicitation, name, callback)
+            }
+            else -> advertiser.startAdvertising(settings, solicitation, service, callback)
+        }
     }
 
     fun stopAdvertising() {
@@ -253,6 +263,8 @@ internal class WatchPeripheral(
 
     private companion object {
         const val DEFAULT_MTU = 23
+        /** A 31-byte packet minus the length and type of its only field. */
+        const val MAX_NAME_BYTES = 29
         const val SEND_TIMEOUT_MS = 10_000L
     }
 }

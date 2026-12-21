@@ -54,7 +54,21 @@ account expire after 7 days.
 Without a Mac: CI builds an **unsigned** IPA. iOS does not install it as is; it must first be signed with a
 certificate that allows HealthKit.
 
-## Pairing
+## Pairing without the iPhone app
+
+Enough for notifications and calls, and nothing to install or sign on the iPhone beyond, perhaps, a free Bluetooth
+app from the App Store. Health, settings, find my device and end-to-end verification need the WearSync iPhone app.
+
+1. If the watch is already in the iPhone's Bluetooth settings, forget it there.
+2. On the watch: WearSync > Pair iPhone > No iPhone app.
+3. On the iPhone: Settings > Bluetooth > tap the watch. If it is not listed, which
+   [WearBridge](https://github.com/k97/WearBridge) reports on iOS 26, install nRF Connect, scan, and connect to the
+   watch once. It can be removed afterwards.
+4. Accept the pairing on both, and allow the iPhone to share notifications.
+
+WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not tried it on any device yet.
+
+## Pairing with the iPhone app
 
 1. On the watch: WearSync > Pair iPhone.
 2. On the iPhone: Devices > Search for watches > choose the watch.

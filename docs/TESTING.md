@@ -42,5 +42,6 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-16 Pairing attack | Refuse the code; try pairing with the watch's screen closed | Refused, no data exchanged |
 | T-17 Find | Ring each device from the other | Rings; note silent mode and background behaviour |
 | T-18 Battery | A normal day with and without WearSync | Record both |
+| T-19 Pairing without the iPhone app | Forget the watch, pair with "No iPhone app", then restart the watch, then the iPhone | Notifications arrive, and again after each restart |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

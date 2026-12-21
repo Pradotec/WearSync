@@ -39,6 +39,7 @@ import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
+import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
@@ -163,7 +164,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
         } else {
             help(state)?.let { note(it) }
             if (!state.paired) action("Pair iPhone", primary = true) {
-                core.startPairing()
+                core.startPairing(Pairing.WITH_APP)
                 open(Route.PAIRING)
             }
         }
@@ -201,7 +202,7 @@ private fun help(state: WatchState): String? = when (state.problem) {
 private fun PairingScreen(state: WatchState, core: WatchCore, close: () -> Unit) {
     // Remember that pairing was under way, to leave the screen when it ends.
     LaunchedEffect(state.pairing, state.pairingCode, state.appConnected) {
-        if (!state.pairing && state.pairingCode == null && state.appConnected) close()
+        if (state.pairing == Pairing.CLOSED && state.pairingCode == null && state.appConnected) close()
     }
     ListScreen("Pair iPhone") {
         val code = state.pairingCode
@@ -218,17 +219,28 @@ private fun PairingScreen(state: WatchState, core: WatchCore, close: () -> Unit)
             }
             action("Yes, pair", primary = true) { core.answerPairing(true) }
             action("No") { core.answerPairing(false) }
-        } else if (state.pairing) {
-            note("On the iPhone, open WearSync, then Devices, and choose this watch.")
+        } else if (state.pairing != Pairing.CLOSED) {
+            if (state.pairing == Pairing.WITH_APP) {
+                note("On the iPhone, open WearSync, then Devices, and choose this watch.")
+            } else {
+                note("On the iPhone, open Settings > Bluetooth and tap this watch. If it is not listed, connect to it once with a Bluetooth app such as nRF Connect. Then accept the pairing.")
+            }
             if (state.link != LinkStateMachine.State.ADVERTISING) note(status(state))
             help(state)?.let { note(it) }
+            if (state.pairing == Pairing.WITH_APP) {
+                action("No iPhone app") { core.startPairing(Pairing.WITHOUT_APP) }
+                note("Notifications and calls only, without Health.")
+            }
             action("Cancel") {
                 core.cancelPairing()
                 close()
             }
+        } else if (state.link == LinkStateMachine.State.READY) {
+            note("Connected. The iPhone's notifications arrive on this watch.")
+            action("Done", primary = true, onClick = close)
         } else {
             note("Pairing is closed.")
-            action("Start again", primary = true) { core.startPairing() }
+            action("Start again", primary = true) { core.startPairing(Pairing.WITH_APP) }
         }
     }
 }
@@ -331,7 +343,7 @@ fun CallScreen(item: InboxItem, core: WatchCore) = ListScreen(item.appName) {
 private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) = ListScreen("Settings") {
     note("Notification preferences are set in the iPhone app.")
     action(if (state.paired) "Pair another iPhone" else "Pair iPhone") {
-        core.startPairing()
+        core.startPairing(Pairing.WITH_APP)
         open(Route.PAIRING)
     }
     if (state.paired) {

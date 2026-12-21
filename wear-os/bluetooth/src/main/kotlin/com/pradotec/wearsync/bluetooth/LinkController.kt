@@ -3,6 +3,7 @@ package com.pradotec.wearsync.bluetooth
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
@@ -50,7 +51,7 @@ class LinkController(private val context: Context, private val handler: Handler,
     val state get() = machine.state
 
     /** Accept an unknown iPhone, and be easy to find. */
-    var pairing = false
+    var pairing = Pairing.CLOSED
         private set
 
     val mtu: Int get() = (appDevice ?: device)?.let { peripheral.maxFragment(it) + 3 } ?: 0
@@ -66,9 +67,9 @@ class LinkController(private val context: Context, private val handler: Handler,
         receiverRegistered = false
     }
 
-    fun setPairing(enabled: Boolean) {
-        if (pairing == enabled) return
-        pairing = enabled
+    fun setPairing(mode: Pairing) {
+        if (pairing == mode) return
+        pairing = mode
         // Keep a working link: the iPhone app can find a watch that is already connected.
         if (machine.state != LinkStateMachine.State.READY) submit(Event.Restart)
     }
@@ -151,8 +152,7 @@ class LinkController(private val context: Context, private val handler: Handler,
      * event ever comes.
      */
     private fun adoptExistingLink() {
-        val known = host.phoneAddress ?: return
-        val linked = manager.getConnectedDevices(BluetoothProfile.GATT).firstOrNull { it.address == known } ?: return
+        val linked = manager.getConnectedDevices(BluetoothProfile.GATT).firstOrNull(::mayBePhone) ?: return
         handler.post {
             if (machine.state == LinkStateMachine.State.ADVERTISING) {
                 LinkLog.add("adopting an existing link")
@@ -160,6 +160,14 @@ class LinkController(private val context: Context, private val handler: Handler,
             }
         }
     }
+
+    private fun mayBePhone(candidate: BluetoothDevice) = mayBePhone(
+        address = candidate.address,
+        bonded = candidate.bondState == BluetoothDevice.BOND_BONDED,
+        audio = candidate.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO,
+        known = host.phoneAddress,
+        bondedAddresses = manager.adapter?.bondedDevices.orEmpty().mapTo(mutableSetOf()) { it.address },
+    )
 
     private fun accept(candidate: BluetoothDevice) {
         device = candidate
@@ -174,8 +182,7 @@ class LinkController(private val context: Context, private val handler: Handler,
                 return
             }
             // Android reports every LE link of the watch here, including those of other apps.
-            val expected = pairing || device.address == host.phoneAddress
-            if (!expected) return LinkLog.add("ignored another device")
+            if (pairing == Pairing.CLOSED && !mayBePhone(device)) return LinkLog.add("ignored another device")
             if (machine.state == LinkStateMachine.State.ADVERTISING) accept(device)
         }
 
@@ -190,7 +197,7 @@ class LinkController(private val context: Context, private val handler: Handler,
             // While pairing, a device that is not the iPhone may have connected first. Otherwise a
             // different address is no evidence of another device: bonding replaces the iPhone's random
             // address with its permanent one, and Android may report either for the same link.
-            if (pairing && machine.state == LinkStateMachine.State.LIMITED && this@LinkController.device != device) {
+            if (pairing != Pairing.CLOSED && machine.state == LinkStateMachine.State.LIMITED && this@LinkController.device != device) {
                 submit(Event.Restart)
             }
             if (machine.state == LinkStateMachine.State.ADVERTISING) accept(device)
