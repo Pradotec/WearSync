@@ -1,7 +1,30 @@
 # Installation
 
-You need an iPhone with iOS 18 or later, the watch, a computer with
+Unless you follow the iPhone-only path below, you need an iPhone with iOS 18 or later, the watch, a computer with
 [ADB](https://developer.android.com/tools/adb), and either a Mac with Xcode 26 or an Apple developer certificate.
+
+## Everything from the iPhone (iOS 27)
+
+No computer is needed with iOS 27, but two third-party tools are. **Not tried yet with WearSync or a OnePlus watch.**
+
+1. Install and open [siboot](https://github.com/FrizzleM/siboot#how-to-use-it), following its instructions. It signs
+   apps on the iPhone with a free Apple account. It asks for that account: use a secondary one, and only the official
+   address, since its author warns about copies that could steal it.
+2. In Safari, signed in to GitHub, download `ios-ipa` from the latest successful *iOS* run and `wear-os-apk` from the
+   latest successful *Wear OS* run. Tap both in Files to extract them.
+3. In siboot, install WearSync's `.ipa` from Files, then trust the account in Settings > General > VPN & Device
+   Management.
+4. In the same way, install the `ADBClient.ipa` of [ADB Client](https://github.com/lionlggnd/ADBClient-iOS), an
+   open-source app that does on the iPhone what the computer does below.
+5. Put the watch on the same Wi-Fi and turn on wireless debugging, as described under "Watch". In ADB Client, pair with
+   the watch's code, connect, and install the WearSync `.apk`.
+
+Its terminal also accepts the `adb` commands of the next section, for a watch that was never set up and lets you open
+Settings. ADB Client can be removed once the watch app is installed.
+
+With a free account, apps stop opening after 7 days unless renewed from siboot. Notifications and calls go on without
+the iPhone app. Whether Apple Health is allowed this way is not verified. Before iOS 27, siboot needs a pairing file
+made once on a computer.
 
 ## A new watch, without an Android phone
 

@@ -46,5 +46,6 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-20 Call sound | Calls screen until "Ready", then answer and decline phone calls on the watch, end them from each side | Both people hear each other through the watch; its call screen closes at the end |
 | T-21 Music | Apple Music, Spotify, a podcast: every button, volume, change of track from each device | Right track within two seconds, in WearSync and in the watch's media controls |
 | T-22 Bond | Several days of use, with restarts of both devices | Reconnects; if Diagnostics says the bond was lost, note whether switching Bluetooth off and on is enough |
+| T-23 iPhone only | Follow "Everything from the iPhone" on iOS 27, without a computer | Both apps open; note whether Health access is offered |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.
