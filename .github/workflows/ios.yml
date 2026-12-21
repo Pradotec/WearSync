@@ -1,0 +1,100 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: [ios/**, protocol/**, VERSION, .github/workflows/ios.yml]
+  pull_request:
+    paths: [ios/**, protocol/**, VERSION, .github/workflows/ios.yml]
+  workflow_call:
+    secrets:
+      APPLE_CERTIFICATE_BASE64: { required: false }
+      APPLE_CERTIFICATE_PASSWORD: { required: false }
+      APPLE_PROVISIONING_PROFILE_BASE64: { required: false }
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: -project WearSync.xcodeproj -scheme WearSync
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v6
+      - name: Protocol tests
+        run: swift test --package-path WearSyncCore
+      - name: App tests in the simulator
+        run: |
+          set -o pipefail
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
+          xcodebuild test $PROJECT -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
+            MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/test.log" | grep -E 'error:|warning:|✔|✘|TEST|Executed' || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: ios-test-results
+          path: ${{ runner.temp }}/tests.xcresult
+
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild archive $PROJECT -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/WearSync.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$(cat ../VERSION)" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            | tee "$RUNNER_TEMP/build.log" | grep -E 'error:|warning:|ARCHIVE' || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Package without a certificate
+        run: |
+          mkdir -p "$RUNNER_TEMP/unsigned/Payload" "$RUNNER_TEMP/out"
+          cp -R "$RUNNER_TEMP/WearSync.xcarchive/Products/Applications/WearSync.app" "$RUNNER_TEMP/unsigned/Payload/"
+          # An ad-hoc signature is not installable; it only carries the HealthKit entitlement to re-signing tools.
+          codesign --force --sign - --entitlements Config/WearSync.entitlements "$RUNNER_TEMP/unsigned/Payload/WearSync.app"
+          cd "$RUNNER_TEMP/unsigned" && zip -qry "$RUNNER_TEMP/out/WearSync-iOS-$(cat "$GITHUB_WORKSPACE/VERSION")-unsigned.ipa" Payload
+      - name: Sign, when a certificate is configured
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          [ -n "$CERTIFICATE" ] && [ -n "$PROFILE" ] || { echo 'No certificate configured: only the unsigned IPA is built.'; exit 0; }
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(uuidgen)
+          security create-keychain -p "$password" "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain
+          echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          plutil -extract Entitlements xml1 -o "$RUNNER_TEMP/signed.entitlements" "$RUNNER_TEMP/profile.plist"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/[0-9]\)/{print $2; exit}')
+          mkdir -p "$RUNNER_TEMP/signed/Payload"
+          cp -R "$RUNNER_TEMP/WearSync.xcarchive/Products/Applications/WearSync.app" "$RUNNER_TEMP/signed/Payload/"
+          app="$RUNNER_TEMP/signed/Payload/WearSync.app"
+          cp "$RUNNER_TEMP/app.mobileprovision" "$app/embedded.mobileprovision"
+          codesign --force --sign "$identity" --keychain "$keychain" --entitlements "$RUNNER_TEMP/signed.entitlements" "$app"
+          codesign --verify --strict "$app"
+          cd "$RUNNER_TEMP/signed" && zip -qry "$RUNNER_TEMP/out/WearSync-iOS-$(cat "$GITHUB_WORKSPACE/VERSION").ipa" Payload
+      - name: Remove signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/app.mobileprovision" "$RUNNER_TEMP/profile.plist"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ios-ipa
+          path: ${{ runner.temp }}/out/*.ipa
+          if-no-files-found: error

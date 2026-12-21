@@ -1,0 +1,29 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Xcode / Swift
+.build/
+.swiftpm/
+# Only swift-crypto, only on Linux
+ios/WearSyncCore/Package.resolved
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.xcarchive
+*.p12
+*.mobileprovision
+
+# Editors, system
+.idea/
+*.iml
+.DS_Store
+
+# Local hardware reports may contain device identifiers
+hardware-reports/

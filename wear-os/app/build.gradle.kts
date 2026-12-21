@@ -1,0 +1,80 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+}
+
+// One version for both apps, so a watch and an iPhone build can be matched.
+val appVersion = rootDir.resolve("../VERSION").readText().trim()
+val (major, minor, patch) = appVersion.split('.').map(String::toInt)
+
+val keystore: String? = System.getenv("WEARSYNC_KEYSTORE")
+
+android {
+    namespace = "com.pradotec.wearsync"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.pradotec.wearsync"
+        minSdk = 33
+        targetSdk = 36
+        versionCode = major * 10_000 + minor * 100 + patch
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("WEARSYNC_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("WEARSYNC_KEY_ALIAS")
+            keyPassword = System.getenv("WEARSYNC_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Without a private key the APK is signed with the public debug key: installable with ADB,
+            // but not updatable from another machine's build.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        warningsAsErrors = false
+        abortOnError = true
+        // Versions are chosen to match compileSdk 36; Dependabot-style nagging is not a defect.
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+    }
+}
+
+kotlin.compilerOptions {
+    jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    allWarningsAsErrors = true
+}
+
+dependencies {
+    implementation(project(":bluetooth"))
+    implementation(project(":health"))
+    implementation(libs.coroutines.android)
+    implementation(libs.core.ktx)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.wear.compose.material3)
+    implementation(libs.wear.compose.foundation)
+    implementation(libs.wear.compose.navigation)
+}

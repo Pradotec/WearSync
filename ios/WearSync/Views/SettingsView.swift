@@ -1,0 +1,54 @@
+import SwiftUI
+import UserNotifications
+
+struct SettingsView: View {
+    @Environment(\.openURL) private var openURL
+    @State private var permission: UNAuthorizationStatus?
+
+    var body: some View {
+        List {
+            Section {
+                switch permission {
+                case .notDetermined:
+                    Button("Allow the watch to ring this iPhone") {
+                        Task {
+                            _ = await Ringer.requestPermission()
+                            await refresh()
+                        }
+                    }
+                case .denied:
+                    Button("Allow notifications in Settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                case nil:
+                    EmptyView()
+                default:
+                    Label("The watch can ring this iPhone", systemImage: "checkmark.circle.fill")
+                }
+            } header: {
+                Text("Find My Phone")
+            } footer: {
+                Text("With WearSync open, the sound ignores the silent switch. In the background it respects the silent switch and Focus. It cannot ring after you force-quit the app.")
+            }
+            Section("Privacy and security") {
+                Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")
+                Label("Health data goes from the watch to Apple Health, nowhere else.", systemImage: "heart.text.square")
+                Label("Nothing is sent to a server: no account, no analytics.", systemImage: "network.slash")
+                Label("Messages between the apps are encrypted end to end, with new keys for every connection.", systemImage: "lock.fill")
+            }
+            Section {
+                NavigationLink("Diagnostics") { DiagnosticsView() }
+            }
+            Section("About") {
+                LabeledContent("WearSync", value: AppModel.version)
+                Link("Source code", destination: URL(string: "https://github.com/Pradotec/WearSync")!)
+            }
+        }
+        .navigationTitle("Settings")
+        .task { await refresh() }
+    }
+
+    private func refresh() async {
+        permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+}

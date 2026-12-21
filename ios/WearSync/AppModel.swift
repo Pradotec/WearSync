@@ -1,0 +1,127 @@
+import Observation
+import UIKit
+import WearSyncCore
+
+/// What the screens show and do, above the Bluetooth link.
+@MainActor @Observable
+final class AppModel {
+    let link: WatchLink
+    let ringer = Ringer()
+    let log = DiagnosticsLog()
+    let health: HealthModel
+
+    private(set) var battery: BatteryStatus?
+    private(set) var linkStatus: LinkStatus?
+    private(set) var knownApps: [KnownApp]
+    private(set) var lastSync: Date?
+    private(set) var ringingWatch = false
+    private(set) var roundTrip: Duration?
+
+    var settings: NotificationSettings {
+        didSet {
+            guard settings != oldValue else { return }
+            storage.notificationSettings = settings
+            link.send(.notificationSettings, settings.encoded())
+        }
+    }
+
+    @ObservationIgnored private let storage: Storage
+    @ObservationIgnored private var pingStarted: ContinuousClock.Instant?
+
+    init(storage: Storage = Storage()) {
+        self.storage = storage
+        settings = storage.notificationSettings
+        knownApps = storage.knownApps
+        let link = WatchLink(storage: storage, log: log)
+        self.link = link
+        health = HealthModel(log: log) { [weak link] in link?.send($0, $1) }
+        link.onEstablished = { [weak self] in self?.sendEverything() }
+        link.onMessage = { [weak self] in self?.receive($0) }
+        ringer.onSilenced = { [weak self] in self?.link.send(.findStop) }
+    }
+
+    func start() {
+        link.start()
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(sendBattery), name: name, object: nil)
+        }
+    }
+
+    func ringWatch(_ ring: Bool) {
+        link.send(ring ? .findStart : .findStop)
+        ringingWatch = ring
+    }
+
+    func ping() {
+        pingStarted = .now
+        link.send(.ping)
+    }
+
+    func forgetWatch() {
+        link.forget()
+        battery = nil
+        linkStatus = nil
+        knownApps = []
+        lastSync = nil
+        health.forget()
+    }
+
+    private func sendEverything() {
+        ringingWatch = false
+        let device = UIDevice.current
+        let info = DeviceInfo(model: device.model, osVersion: "\(device.systemName) \(device.systemVersion)", appVersion: Self.version)
+        link.send(.deviceInfo, info.encoded())
+        link.send(.notificationSettings, settings.encoded())
+        sendBattery()
+        health.resume()
+    }
+
+    @objc private func sendBattery() {
+        let device = UIDevice.current
+        let state: BatteryStatus.State = switch device.batteryState {
+        case .unplugged: .discharging
+        case .charging: .charging
+        case .full: .full
+        default: .unknown
+        }
+        let percent = device.batteryLevel < 0 ? nil : Int((device.batteryLevel * 100).rounded())
+        link.send(.battery, BatteryStatus(percent: percent, state: state).encoded())
+    }
+
+    private func receive(_ message: Message) {
+        lastSync = .now
+        do {
+            switch message.type {
+            case .deviceInfo: link.updateInfo(try DeviceInfo(decoding: message.payload))
+            case .battery: battery = try BatteryStatus(decoding: message.payload)
+            case .linkStatus: linkStatus = try LinkStatus(decoding: message.payload)
+            case .notificationApps: merge(try KnownApp.decodeAll(message.payload))
+            case .healthStatus: health.update(try HealthStatus(decoding: message.payload))
+            case .healthBatch: health.receive(try HealthBatch(decoding: message.payload), from: link.watch)
+            case .findStart: ringer.start()
+            case .findStop:
+                ringer.stop()
+                ringingWatch = false
+            case .ping: link.send(.pong, message.payload)
+            case .pong: roundTrip = pingStarted.map { ContinuousClock.now - $0 }
+            case .unpair: forgetWatch()
+            default: break // from a newer version
+            }
+        } catch {
+            log.add("message \(message.type.rawValue) malformed")
+        }
+    }
+
+    /// The watch only remembers apps since it started, so earlier ones are kept here.
+    private func merge(_ apps: [KnownApp]) {
+        var byId = Dictionary(knownApps.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        for app in apps { byId[app.id] = app }
+        let merged = byId.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        guard merged != knownApps else { return }
+        knownApps = merged
+        storage.knownApps = merged
+    }
+
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
+}

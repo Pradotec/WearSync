@@ -1,0 +1,112 @@
+package com.pradotec.wearsync
+
+import android.app.Application
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.IBinder
+import androidx.health.services.client.PassiveListenerService
+import androidx.health.services.client.data.DataPointContainer
+import androidx.health.services.client.data.UserActivityInfo
+import com.pradotec.wearsync.bluetooth.LinkController
+import com.pradotec.wearsync.bluetooth.LinkLog
+import com.pradotec.wearsync.bluetooth.LinkStateMachine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+class WearSyncApp : Application() {
+    val core by lazy { WatchCore(this) }
+}
+
+val Context.core: WatchCore get() = (applicationContext as WearSyncApp).core
+
+/** Keeps the process, and so the Bluetooth link, alive. Android requires the ongoing notification. */
+class LinkService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        startForeground(Notifier.LINK_ID, core.linkNotification("Starting"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        core.start()
+        scope.launch {
+            core.state.map { describe(it.link) }.distinctUntilChanged().collect {
+                startForeground(Notifier.LINK_ID, core.linkNotification(it), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+
+    override fun onDestroy() {
+        scope.cancel()
+        core.stop()
+        super.onDestroy()
+    }
+
+    private fun describe(state: LinkStateMachine.State) = when (state) {
+        LinkStateMachine.State.READY -> "Connected to iPhone"
+        LinkStateMachine.State.LIMITED -> "Connected, notifications off"
+        LinkStateMachine.State.UNAVAILABLE -> "Bluetooth unavailable"
+        else -> "Waiting for iPhone"
+    }
+
+    companion object {
+        /** Does nothing until Bluetooth is permitted: Android forbids this service type before that. */
+        fun start(context: Context) {
+            if (LinkController.PERMISSIONS.any { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }) return
+            try {
+                context.startForegroundService(Intent(context, LinkService::class.java))
+            } catch (e: ForegroundServiceStartNotAllowedException) {
+                LinkLog.add("service start refused: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+}
+
+/** Woken up by Health Services with new measurements, even when nothing else runs. */
+class HealthDataService : PassiveListenerService() {
+    override fun onNewDataPointsReceived(dataPoints: DataPointContainer) = core.health.onData(dataPoints)
+    override fun onUserActivityInfoReceived(info: UserActivityInfo) = core.health.onActivity(info)
+    override fun onPermissionLost() = core.health.onPermissionLost()
+}
+
+/** Restarts the link after a reboot or an update. */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            LinkService.start(context)
+        }
+    }
+}
+
+/** Buttons and swipes of WearSync's notifications. */
+class ActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra(EXTRA_ID, 0)
+        when (intent.action) {
+            POSITIVE -> context.core.act(id, positive = true)
+            NEGATIVE -> context.core.act(id, positive = false)
+            DISMISS -> context.core.dismiss(id)
+            STOP_RINGING -> context.core.stopRinging()
+        }
+    }
+
+    companion object {
+        const val POSITIVE = "com.pradotec.wearsync.POSITIVE"
+        const val NEGATIVE = "com.pradotec.wearsync.NEGATIVE"
+        const val DISMISS = "com.pradotec.wearsync.DISMISS"
+        const val STOP_RINGING = "com.pradotec.wearsync.STOP_RINGING"
+        const val EXTRA_ID = "id"
+    }
+}

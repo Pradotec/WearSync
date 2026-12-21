@@ -1,0 +1,112 @@
+import Foundation
+import Security
+import WearSyncCore
+
+/// The watch chosen by the user.
+struct SavedWatch: Codable, Equatable {
+    /// CoreBluetooth's identifier, only valid on this iPhone.
+    var identifier: UUID
+    var name: String
+    var info: DeviceInfo?
+}
+
+/// Everything WearSync keeps: keys in the Keychain, preferences in UserDefaults. No notification content
+/// ever reaches the iPhone app, so there is none to store.
+@MainActor
+final class Storage {
+    private let defaults: UserDefaults
+    private let keychain: Keychain
+
+    init(defaults: UserDefaults = .standard, keychain: Keychain = Keychain(service: "com.pradotec.wearsync")) {
+        self.defaults = defaults
+        self.keychain = keychain
+    }
+
+    /// Nil while the Keychain is locked, between a restart of the iPhone and its first unlock. A new key
+    /// must not be created then: it would silently replace the paired one.
+    func identity() -> P256KeyPair? {
+        switch keychain.read("identity") {
+        case .found(let data):
+            if let key = try? P256KeyPair(importing: data) { return key }
+        case .unavailable:
+            return nil
+        case .missing:
+            break
+        }
+        let created = P256KeyPair()
+        return keychain.write("identity", created.export()) ? created : nil
+    }
+
+    var trustedPeer: Data? {
+        get { if case .found(let data) = keychain.read("peer") { data } else { nil } }
+        set { if let newValue { keychain.write("peer", newValue) } else { keychain.delete("peer") } }
+    }
+
+    var watch: SavedWatch? {
+        get { decode("watch") }
+        set { encode(newValue, "watch") }
+    }
+
+    var notificationSettings: NotificationSettings {
+        get { decode("notificationSettings") ?? NotificationSettings() }
+        set { encode(newValue, "notificationSettings") }
+    }
+
+    var knownApps: [KnownApp] {
+        get { decode("knownApps") ?? [] }
+        set { encode(newValue, "knownApps") }
+    }
+
+    func forgetWatch() {
+        trustedPeer = nil
+        watch = nil
+        knownApps = []
+    }
+
+    private func decode<T: Decodable>(_ key: String) -> T? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    private func encode<T: Encodable>(_ value: T?, _ key: String) {
+        defaults.set(value.flatMap { try? JSONEncoder().encode($0) }, forKey: key)
+    }
+}
+
+struct Keychain {
+    enum Result: Equatable {
+        case found(Data)
+        case missing
+        case unavailable
+    }
+
+    let service: String
+
+    func read(_ account: String) -> Result {
+        var query = query(account)
+        query[kSecReturnData] = true
+        var item: CFTypeRef?
+        switch SecItemCopyMatching(query as CFDictionary, &item) {
+        case errSecSuccess: return (item as? Data).map(Result.found) ?? .missing
+        case errSecItemNotFound: return .missing
+        default: return .unavailable
+        }
+    }
+
+    /// Readable in the background after the first unlock, never synced or restored on another device.
+    @discardableResult
+    func write(_ account: String, _ data: Data) -> Bool {
+        delete(account)
+        var item = query(account)
+        item[kSecValueData] = data
+        item[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+
+    func delete(_ account: String) {
+        SecItemDelete(query(account) as CFDictionary)
+    }
+
+    private func query(_ account: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
+    }
+}

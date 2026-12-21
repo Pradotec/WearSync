@@ -1,0 +1,110 @@
+package com.pradotec.wearsync
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.core.content.edit
+import com.pradotec.wearsync.bluetooth.LinkLog
+import com.pradotec.wearsync.health.Vault
+import com.pradotec.wearsync.protocol.NotificationSettings
+import com.pradotec.wearsync.protocol.P256KeyPair
+import com.pradotec.wearsync.protocol.WireException
+import java.security.GeneralSecurityException
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Everything WearSync writes to disk: its identity key, the paired iPhone and the preferences. Values are
+ * encrypted with a key that never leaves the Android Keystore, as are queued health batches. Notifications are never written.
+ */
+class Storage(context: Context) : Vault {
+    private val preferences = context.getSharedPreferences("wearsync", Context.MODE_PRIVATE)
+
+    val identity: P256KeyPair by lazy {
+        read(IDENTITY)?.let { runCatching { P256KeyPair.import(it) }.getOrNull() }
+            ?: P256KeyPair.generate().also { write(IDENTITY, it.export()) }
+    }
+
+    /** Public key of the one trusted iPhone app. */
+    var trustedPeer: ByteArray?
+        get() = read(PEER)
+        set(value) = write(PEER, value)
+
+    var phoneAddress: String?
+        get() = read(ADDRESS)?.toString(Charsets.US_ASCII)
+        set(value) {
+            if (value != phoneAddress) write(ADDRESS, value?.toByteArray(Charsets.US_ASCII))
+        }
+
+    var settings: NotificationSettings
+        get() = try {
+            read(SETTINGS)?.let(NotificationSettings::decode) ?: NotificationSettings()
+        } catch (_: WireException) {
+            NotificationSettings()
+        }
+        set(value) = write(SETTINGS, value.encode())
+
+    fun forgetPhone() {
+        trustedPeer = null
+        phoneAddress = null
+        settings = NotificationSettings()
+    }
+
+    private fun write(name: String, value: ByteArray?) {
+        val stored = value?.let { Base64.encodeToString(seal(it), Base64.NO_WRAP) }
+        preferences.edit(commit = true) { putString(name, stored) }
+    }
+
+    /** Null when absent, or unreadable because the Keystore was reset: the watch must then pair again. */
+    private fun read(name: String): ByteArray? {
+        val stored = preferences.getString(name, null)?.let { Base64.decode(it, Base64.NO_WRAP) } ?: return null
+        return open(stored)
+    }
+
+    override fun seal(plain: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, masterKey()) }
+        return cipher.iv + cipher.doFinal(plain)
+    }
+
+    override fun open(sealed: ByteArray): ByteArray? {
+        return try {
+            Cipher.getInstance(TRANSFORMATION).run {
+                init(Cipher.DECRYPT_MODE, masterKey(), GCMParameterSpec(128, sealed, 0, IV_SIZE))
+                doFinal(sealed, IV_SIZE, sealed.size - IV_SIZE)
+            }
+        } catch (e: GeneralSecurityException) {
+            LinkLog.add("stored value unreadable: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    private fun masterKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).run {
+            init(
+                KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build(),
+            )
+            generateKey()
+        }
+    }
+
+    private companion object {
+        const val KEYSTORE = "AndroidKeyStore"
+        const val KEY_ALIAS = "wearsync-storage"
+        const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val IV_SIZE = 12
+        const val IDENTITY = "identity"
+        const val PEER = "peer"
+        const val ADDRESS = "address"
+        const val SETTINGS = "settings"
+    }
+}

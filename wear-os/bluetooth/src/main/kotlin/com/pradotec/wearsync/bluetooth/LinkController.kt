@@ -1,0 +1,266 @@
+package com.pradotec.wearsync.bluetooth
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.Handler
+import com.pradotec.wearsync.bluetooth.LinkStateMachine.Effect
+import com.pradotec.wearsync.bluetooth.LinkStateMachine.Event
+
+/**
+ * Runs [LinkStateMachine] against the real Bluetooth stack. Everything happens on [handler]'s thread:
+ * callers on other threads must post to it.
+ */
+@SuppressLint("MissingPermission")
+class LinkController(private val context: Context, private val handler: Handler, private val host: Host) {
+
+    interface Host {
+        /** Address of the paired iPhone. Private storage only, never logged. */
+        var phoneAddress: String?
+
+        fun onLinkChanged(state: LinkStateMachine.State, problem: LinkProblem?)
+        fun onAncsReady()
+        fun onAncsReset()
+        fun onNotificationSource(value: ByteArray)
+        fun onDataSource(value: ByteArray)
+        fun onControlPointRefused(command: ByteArray)
+        fun onPhoneBattery(percent: Int)
+        /** The iPhone app opened or closed its channel. */
+        fun onAppChannel(open: Boolean)
+        fun onFragment(fragment: ByteArray)
+    }
+
+    private val manager = context.getSystemService(BluetoothManager::class.java)
+    private val machine = LinkStateMachine()
+    private val peripheral = WatchPeripheral(context, handler, PeripheralEvents())
+    private var client: IphoneClient? = null
+    private var device: BluetoothDevice? = null
+    private var appDevice: BluetoothDevice? = null
+    private val timer = Runnable { submit(Event.TimerFired) }
+    private var receiverRegistered = false
+
+    val state get() = machine.state
+
+    /** Accept an unknown iPhone, and be easy to find. */
+    var pairing = false
+        private set
+
+    val mtu: Int get() = (appDevice ?: device)?.let { peripheral.maxFragment(it) + 3 } ?: 0
+
+    fun start() {
+        registerReceiver()
+        submit(Event.Start(currentProblem()))
+    }
+
+    fun stop() {
+        submit(Event.Stop)
+        if (receiverRegistered) context.unregisterReceiver(receiver)
+        receiverRegistered = false
+    }
+
+    fun setPairing(enabled: Boolean) {
+        if (pairing == enabled) return
+        pairing = enabled
+        // Keep a working link: the iPhone app can find a watch that is already connected.
+        if (machine.state != LinkStateMachine.State.READY) submit(Event.Restart)
+    }
+
+    fun restart() = submit(Event.Restart)
+
+    fun writeControlPoint(command: ByteArray) {
+        client?.writeControlPoint(command)
+    }
+
+    /** Sends one packet to the iPhone app, split for the current MTU. */
+    fun send(split: (maxFragment: Int) -> List<ByteArray>) {
+        val target = appDevice ?: return
+        peripheral.send(target, split(peripheral.maxFragment(target)))
+    }
+
+    private fun currentProblem(): LinkProblem? = when {
+        PERMISSIONS.any { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED } -> LinkProblem.PERMISSION_MISSING
+        manager?.adapter?.isEnabled != true -> LinkProblem.BLUETOOTH_OFF
+        else -> null
+    }
+
+    private fun submit(event: Event) {
+        val before = machine.state to machine.problem
+        val effects = machine.handle(event)
+        if (before != machine.state to machine.problem) {
+            LinkLog.add("${before.first} -> ${machine.state}${machine.problem?.let { " ($it)" }.orEmpty()}")
+        }
+        effects.forEach(::perform)
+        host.onLinkChanged(machine.state, machine.problem)
+        if (event == Event.Subscribed && machine.state == LinkStateMachine.State.READY) host.onAncsReady()
+    }
+
+    private fun perform(effect: Effect) {
+        when (effect) {
+            Effect.OpenServer -> peripheral.open()
+            Effect.CloseServer -> {
+                peripheral.close()
+                forgetDevice()
+            }
+            Effect.StartAdvertising -> {
+                peripheral.startAdvertising(pairing)
+                adoptExistingLink()
+            }
+            Effect.StopAdvertising -> peripheral.stopAdvertising()
+            Effect.RequestBond -> device?.createBond()
+            Effect.OpenClient -> device?.let {
+                client?.close()
+                client = IphoneClient(context, it, handler, ClientEvents(it))
+            }
+            Effect.CloseClient -> {
+                client?.close()
+                client = null
+            }
+            Effect.Discover -> client?.discover()
+            Effect.Subscribe -> client?.subscribe()
+            Effect.ResetAncs -> host.onAncsReset()
+            Effect.DropCentral -> {
+                device?.let(peripheral::disconnect)
+                forgetDevice()
+            }
+            is Effect.StartTimer -> {
+                handler.removeCallbacks(timer)
+                handler.postDelayed(timer, effect.delayMs)
+            }
+            Effect.StopTimer -> handler.removeCallbacks(timer)
+        }
+    }
+
+    private fun forgetDevice() {
+        device = null
+        if (appDevice != null) {
+            appDevice = null
+            host.onAppChannel(open = false)
+        }
+    }
+
+    /**
+     * iOS keeps the link of a bonded accessory even when this app restarts, and then no connection
+     * event ever comes.
+     */
+    private fun adoptExistingLink() {
+        val known = host.phoneAddress ?: return
+        val linked = manager.getConnectedDevices(BluetoothProfile.GATT).firstOrNull { it.address == known } ?: return
+        handler.post {
+            if (machine.state == LinkStateMachine.State.ADVERTISING) {
+                LinkLog.add("adopting an existing link")
+                accept(linked)
+            }
+        }
+    }
+
+    private fun accept(candidate: BluetoothDevice) {
+        device = candidate
+        submit(Event.CentralConnected(candidate.bondState == BluetoothDevice.BOND_BONDED))
+    }
+
+    private inner class PeripheralEvents : WatchPeripheral.Listener {
+        override fun onCentral(device: BluetoothDevice, connected: Boolean) {
+            val controller = this@LinkController
+            if (!connected) {
+                if (device == controller.device || device == appDevice) submit(Event.CentralDisconnected)
+                return
+            }
+            // Android reports every LE link of the watch here, including those of other apps.
+            val expected = pairing || device.address == host.phoneAddress
+            if (!expected) return LinkLog.add("ignored another device")
+            if (machine.state == LinkStateMachine.State.ADVERTISING) accept(device)
+        }
+
+        override fun onAppSubscribed(device: BluetoothDevice, subscribed: Boolean) {
+            if (!subscribed) {
+                if (device == appDevice) {
+                    appDevice = null
+                    host.onAppChannel(open = false)
+                }
+                return
+            }
+            // While pairing, a device that is not the iPhone may have connected first. Otherwise a
+            // different address is no evidence of another device: bonding replaces the iPhone's random
+            // address with its permanent one, and Android may report either for the same link.
+            if (pairing && machine.state == LinkStateMachine.State.LIMITED && this@LinkController.device != device) {
+                submit(Event.Restart)
+            }
+            if (machine.state == LinkStateMachine.State.ADVERTISING) accept(device)
+            appDevice = device
+            host.onAppChannel(open = true)
+        }
+
+        override fun onFragment(device: BluetoothDevice, fragment: ByteArray) {
+            if (device == appDevice) host.onFragment(fragment)
+        }
+
+        override fun onSendFailed() = submit(Event.Restart)
+
+        override fun onAdvertisingFailed(unsupported: Boolean) {
+            handler.post { submit(Event.AdvertisingFailed(unsupported)) }
+        }
+    }
+
+    private inner class ClientEvents(private val phone: BluetoothDevice) : IphoneClient.Listener {
+        override fun onClientOpened() = submit(Event.ClientOpened)
+        override fun onClientLost(status: Int) {
+            LinkLog.add("client link closed: $status")
+            submit(Event.ClientLost)
+        }
+        override fun onDiscovered(hasAncs: Boolean) {
+            if (hasAncs) host.phoneAddress = phone.address
+            submit(Event.Discovered(hasAncs))
+        }
+        override fun onServicesChanged() = submit(Event.ServicesChanged)
+        override fun onSubscribed() = submit(Event.Subscribed)
+        override fun onOperationFailed(what: String, status: Int) = submit(Event.OperationFailed)
+        override fun onMtu(mtu: Int) = peripheral.recordMtu(phone, mtu)
+        override fun onNotificationSource(value: ByteArray) = host.onNotificationSource(value)
+        override fun onDataSource(value: ByteArray) = host.onDataSource(value)
+        override fun onControlPointRefused(command: ByteArray, status: Int) = host.onControlPointRefused(command)
+        override fun onPhoneBattery(percent: Int) = host.onPhoneBattery(percent)
+    }
+
+    private fun registerReceiver() {
+        if (receiverRegistered) return
+        val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED).apply { addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED) }
+        context.registerReceiver(receiver, filter, null, handler, Context.RECEIVER_EXPORTED)
+        receiverRegistered = true
+    }
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                BluetoothAdapter.ACTION_STATE_CHANGED -> when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)) {
+                    BluetoothAdapter.STATE_ON -> if (currentProblem() == null) submit(Event.RadioOn)
+                    BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> submit(Event.RadioOff)
+                }
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> onBondChanged(intent)
+            }
+        }
+    }
+
+    private fun onBondChanged(intent: Intent) {
+        val changed = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
+        val state = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)
+        val previous = intent.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, BluetoothDevice.BOND_NONE)
+        // Bonding reveals the iPhone's permanent address, so `changed` may not equal `device`.
+        if (device?.bondState == BluetoothDevice.BOND_BONDED) {
+            submit(Event.Bonded)
+        } else if (changed == device && previous == BluetoothDevice.BOND_BONDING && state == BluetoothDevice.BOND_NONE) {
+            submit(Event.BondFailed)
+        }
+    }
+
+    companion object {
+        val PERMISSIONS = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+    }
+}

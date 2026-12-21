@@ -1,0 +1,82 @@
+import AVFoundation
+import Foundation
+import HealthKit
+import Testing
+import WearSyncCore
+@testable import WearSync
+
+@MainActor @Suite(.serialized) struct StorageTests {
+    private func makeStorage(_ name: String = UUID().uuidString) -> (Storage, Keychain) {
+        let keychain = Keychain(service: "test.\(name)")
+        return (Storage(defaults: UserDefaults(suiteName: "test.\(name)")!, keychain: keychain), keychain)
+    }
+
+    @Test func theIdentityIsCreatedOnceAndReused() throws {
+        let (storage, keychain) = makeStorage()
+        defer { keychain.delete("identity") }
+        let first = try #require(storage.identity())
+        #expect(storage.identity()?.publicKey == first.publicKey)
+    }
+
+    @Test func forgettingRemovesTheWatchButKeepsPreferences() {
+        let (storage, keychain) = makeStorage()
+        defer { keychain.delete("peer") }
+        storage.trustedPeer = Data([1, 2, 3])
+        storage.watch = SavedWatch(identifier: UUID(), name: "Watch")
+        storage.knownApps = [KnownApp(id: "a", name: "A")]
+        var settings = NotificationSettings()
+        settings.blockedApps = ["a"]
+        storage.notificationSettings = settings
+        #expect(storage.trustedPeer == Data([1, 2, 3]))
+        #expect(storage.watch?.name == "Watch")
+
+        storage.forgetWatch()
+        #expect(storage.trustedPeer == nil && storage.watch == nil && storage.knownApps.isEmpty)
+        #expect(storage.notificationSettings == settings)
+    }
+}
+
+@MainActor @Suite struct RingerTests {
+    @Test func theSoundIsPlayableAndShortEnoughForNotifications() throws {
+        let player = try AVAudioPlayer(data: Ringer.sound)
+        #expect(player.duration > 20 && player.duration < 30)
+    }
+}
+
+@MainActor @Suite struct HealthWriterTests {
+    private let device = HKDevice(name: "Watch", manufacturer: nil, model: nil, hardwareVersion: nil, firmwareVersion: nil, softwareVersion: nil, localIdentifier: nil, udiDeviceIdentifier: nil)
+
+    @Test func everyKindHasAnAppleHealthType() {
+        #expect(Set(HealthWriter.types.keys) == Set(HealthKind.allCases))
+    }
+
+    /// A unit that does not fit its type makes HealthKit raise an exception.
+    @Test(arguments: HealthKind.allCases.filter { $0 != .sleep && $0 != .workout })
+    func quantitiesKeepTheirTimesAndAreIdentified(_ kind: HealthKind) throws {
+        let items = [Quantity(start: 1_000, end: 2_000, value: 0.97), Quantity(start: 3_000, end: 3_000, value: .nan)]
+        let sample = try #require(HealthWriter.samples(kind, items, device: device).first)
+        #expect(HealthWriter.samples(kind, items, device: device).count == 1)
+        #expect(sample.startDate == Date(timeIntervalSince1970: 1) && sample.endDate == Date(timeIntervalSince1970: 2))
+        #expect(sample.metadata?[HKMetadataKeySyncIdentifier] as? String == "wearsync-\(kind.rawValue)-1000-2000")
+    }
+
+    @Test func sleepStagesAreTranslated() throws {
+        // One session "n1", light then REM.
+        let hex = "000000000000000a08000100026e3100000000000000070100020200000000000003e800000000000007d00400000000000007d00000000000000bb8"
+        let digits = Array(hex)
+        let data = Data(stride(from: 0, to: digits.count, by: 2).map { UInt8(String(digits[$0...$0 + 1]), radix: 16)! })
+        guard case .sleep(let sessions) = try HealthBatch(decoding: data).records else { throw CocoaError(.coderInvalidValue) }
+        let samples = HealthWriter.samples(sessions[0], device: device)
+        #expect(samples.map(\.value) == [HKCategoryValueSleepAnalysis.asleepCore.rawValue, HKCategoryValueSleepAnalysis.asleepREM.rawValue])
+        #expect(samples[1].endDate == Date(timeIntervalSince1970: 3))
+    }
+}
+
+@MainActor @Suite struct InfoPlistTests {
+    @Test func bluetoothIsDeclared() {
+        let info = Bundle.main.infoDictionary ?? [:]
+        #expect((info["UIBackgroundModes"] as? [String]) == ["bluetooth-central"])
+        #expect((info["NSBluetoothAlwaysUsageDescription"] as? String)?.isEmpty == false)
+        #expect((info["NSHealthUpdateUsageDescription"] as? String)?.isEmpty == false)
+    }
+}

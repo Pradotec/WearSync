@@ -1,0 +1,208 @@
+package com.pradotec.wearsync
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.graphics.createBitmap
+import com.pradotec.wearsync.ancs.Category
+import com.pradotec.wearsync.ancs.InboxChange
+import com.pradotec.wearsync.ancs.InboxItem
+import com.pradotec.wearsync.protocol.NotificationSettings
+import com.pradotec.wearsync.protocol.Vibration
+import com.pradotec.wearsync.ui.MainActivity
+
+/** Turns inbox changes into Wear OS notifications. */
+class Notifier(private val context: Context) {
+    private val manager = NotificationManagerCompat.from(context)
+
+    /** What is on screen, to avoid reposting identical content: Android rate-limits updates. */
+    private val shown = mutableMapOf<Int, String>()
+
+    init {
+        val system = context.getSystemService(NotificationManager::class.java)
+        system.createNotificationChannels(
+            listOf(
+                channel(NORMAL, "Notifications", longArrayOf(0, 60)),
+                channel(STRONG, "Notifications, strong", longArrayOf(0, 250, 120, 250)),
+                channel(CALLS, "Calls", longArrayOf(0, 500, 500)),
+                NotificationChannel(LINK, "Connection", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(FIND, "Find my watch", NotificationManager.IMPORTANCE_HIGH).apply {
+                    vibrationPattern = longArrayOf(0, 800, 400)
+                    enableVibration(true)
+                    setBypassDnd(true)
+                    setSound(
+                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+                    )
+                },
+            ),
+        )
+    }
+
+    val allowed: Boolean
+        get() = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
+            manager.areNotificationsEnabled()
+
+    fun apply(changes: List<InboxChange>, settings: NotificationSettings) = changes.forEach { change ->
+        when (change) {
+            is InboxChange.Cancel -> {
+                shown.remove(change.id)
+                manager.cancel(change.id)
+            }
+            // A disconnected item keeps its notification as it is: only its actions stop working.
+            is InboxChange.Post -> if (change.item.live) post(change.item, change.alert, settings)
+        }
+    }
+
+    fun clear() {
+        shown.keys.forEach(manager::cancel)
+        shown.clear()
+    }
+
+    @SuppressLint("MissingPermission") // `allowed` checks it.
+    private fun post(item: InboxItem, alert: Boolean, settings: NotificationSettings) {
+        val notification = item.notification
+        val content = "${item.appName}\u0000${settings.hideContent}\u0000${notification.fingerprint}"
+        if (!allowed || (!alert && shown[item.id] == content)) return
+        // Android drops an app's notifications beyond 50: keep room for new ones over the old backlog.
+        if (!alert && item.id !in shown && shown.size >= MAX_QUIET) return
+        shown[item.id] = content
+
+        val call = notification.category == Category.INCOMING_CALL
+        val hidden = settings.hideContent && !call
+        val title = if (hidden) item.appName else notification.title.ifBlank { item.appName.ifBlank { "iPhone notification" } }
+        val text = if (hidden) "New notification" else
+            listOf(notification.subtitle, notification.message).filter(String::isNotBlank).joinToString("\n")
+        val channel = when {
+            call -> CALLS
+            settings.vibration == Vibration.STRONG -> STRONG
+            else -> NORMAL
+        }
+        val built = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(monogram(item.appName, notification.appId))
+            .setColor(ACCENT)
+            .setSubText(item.appName)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setWhen(item.receivedAtMs)
+            .setGroup(if (call) null else notification.appId)
+            .setCategory(category(notification.category))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSilent(!alert || (settings.vibration == Vibration.OFF && !call))
+            .setOngoing(call)
+            .setLocalOnly(true)
+            .setContentIntent(open(item.id))
+            .setDeleteIntent(broadcast(ActionReceiver.DISMISS, item.id))
+            // iOS decides which actions exist and what they are called.
+            .apply {
+                notification.positiveLabel?.let { addAction(0, it, broadcast(ActionReceiver.POSITIVE, item.id)) }
+                notification.negativeLabel?.let { addAction(0, it, broadcast(ActionReceiver.NEGATIVE, item.id)) }
+            }
+            .build()
+        // Keep vibrating until the call is answered, declined or stops: iOS then removes it.
+        if (call) built.flags = built.flags or Notification.FLAG_INSISTENT
+        manager.notify(item.id, built)
+    }
+
+    fun linkNotification(text: String): Notification = NotificationCompat.Builder(context, LINK)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle("WearSync")
+        .setContentText(text)
+        .setOngoing(true)
+        .setSilent(true)
+        .setLocalOnly(true)
+        .setContentIntent(open(null))
+        .build()
+
+    @SuppressLint("MissingPermission")
+    fun ring(active: Boolean) {
+        if (!active) return manager.cancel(FIND_ID)
+        if (!allowed) return
+        val stop = broadcast(ActionReceiver.STOP_RINGING, 0)
+        val notification = NotificationCompat.Builder(context, FIND)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Your iPhone is looking for this watch")
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setTimeoutAfter(RING_MS)
+            .setDeleteIntent(stop)
+            .addAction(0, "Found it", stop)
+            .build()
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        manager.notify(FIND_ID, notification)
+    }
+
+    private fun channel(id: String, name: String, pattern: LongArray) =
+        NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+            vibrationPattern = pattern
+            enableVibration(true)
+            setSound(null, null)
+        }
+
+    private fun open(itemId: Int?): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = "open-${itemId ?: "home"}" // distinct PendingIntents per item
+            itemId?.let { putExtra(MainActivity.EXTRA_ITEM, it) }
+        }
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun broadcast(action: String, id: Int): PendingIntent {
+        val intent = Intent(context, ActionReceiver::class.java).setAction(action).putExtra(ActionReceiver.EXTRA_ID, id)
+        return PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun category(category: Category) = when (category) {
+        Category.INCOMING_CALL -> NotificationCompat.CATEGORY_CALL
+        Category.MISSED_CALL -> NotificationCompat.CATEGORY_MISSED_CALL
+        Category.SOCIAL, Category.VOICEMAIL -> NotificationCompat.CATEGORY_MESSAGE
+        Category.EMAIL -> NotificationCompat.CATEGORY_EMAIL
+        Category.SCHEDULE -> NotificationCompat.CATEGORY_EVENT
+        else -> NotificationCompat.CATEGORY_STATUS
+    }
+
+    /** iOS exposes no app icon over ANCS, so apps are told apart by a letter and a stable colour. */
+    private fun monogram(name: String, appId: String): Bitmap {
+        val size = 96
+        val bitmap = createBitmap(size, size)
+        val hue = (appId.hashCode() and 0xFFFF) % 360f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.HSVToColor(floatArrayOf(hue, 0.6f, 0.75f)) }
+        Canvas(bitmap).apply {
+            drawCircle(size / 2f, size / 2f, size / 2f, paint)
+            paint.apply { color = Color.WHITE; textSize = 52f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+            val letter = name.firstOrNull()?.uppercase() ?: "?"
+            drawText(letter, size / 2f, size / 2f - (paint.ascent() + paint.descent()) / 2, paint)
+        }
+        return bitmap
+    }
+
+    companion object {
+        const val LINK_ID = 1_000_000_001
+        private const val FIND_ID = 1_000_000_002
+        const val RING_MS = 60_000L
+        private const val MAX_QUIET = 40
+        private const val ACCENT = 0xFF1E90FF.toInt()
+        private const val NORMAL = "notifications"
+        private const val STRONG = "notifications_strong"
+        private const val CALLS = "calls"
+        private const val LINK = "link"
+        private const val FIND = "find"
+    }
+}

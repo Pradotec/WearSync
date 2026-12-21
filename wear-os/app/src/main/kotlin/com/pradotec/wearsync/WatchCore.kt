@@ -1,0 +1,432 @@
+package com.pradotec.wearsync
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import com.pradotec.wearsync.ancs.AncsNotification
+import com.pradotec.wearsync.ancs.AncsSession
+import com.pradotec.wearsync.ancs.Category
+import com.pradotec.wearsync.ancs.InboxChange
+import com.pradotec.wearsync.ancs.InboxItem
+import com.pradotec.wearsync.ancs.NotificationInbox
+import com.pradotec.wearsync.bluetooth.LinkController
+import com.pradotec.wearsync.bluetooth.LinkLog
+import com.pradotec.wearsync.bluetooth.LinkProblem
+import com.pradotec.wearsync.bluetooth.LinkStateMachine
+import com.pradotec.wearsync.health.HealthSync
+import com.pradotec.wearsync.protocol.BatteryStatus
+import com.pradotec.wearsync.protocol.ByteReader
+import com.pradotec.wearsync.protocol.ChannelEvent
+import com.pradotec.wearsync.protocol.DeviceInfo
+import com.pradotec.wearsync.protocol.Fragmenter
+import com.pradotec.wearsync.protocol.HealthKind
+import com.pradotec.wearsync.protocol.HealthStatus
+import com.pradotec.wearsync.protocol.KnownApp
+import com.pradotec.wearsync.protocol.LinkStatus
+import com.pradotec.wearsync.protocol.Message
+import com.pradotec.wearsync.protocol.MessageType
+import com.pradotec.wearsync.protocol.NotificationSettings
+import com.pradotec.wearsync.protocol.Reassembler
+import com.pradotec.wearsync.protocol.SecureChannel
+import com.pradotec.wearsync.protocol.WireException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Everything the watch UI shows. */
+data class WatchState(
+    val link: LinkStateMachine.State = LinkStateMachine.State.STOPPED,
+    val problem: LinkProblem? = null,
+    /** An iPhone app is trusted, or an iPhone has given access to its notifications. */
+    val paired: Boolean = false,
+    val pairing: Boolean = false,
+    val pairingCode: String? = null,
+    val appConnected: Boolean = false,
+    val phone: DeviceInfo? = null,
+    val phoneBattery: Int? = null,
+    val phoneCharging: Boolean = false,
+    val notifications: List<InboxItem> = emptyList(),
+    val history: List<InboxItem> = emptyList(),
+    val received: Long = 0,
+    val ringingPhone: Boolean = false,
+    val settings: NotificationSettings = NotificationSettings(),
+    val health: HealthStatus? = null,
+    val mtu: Int = 0,
+    val lastPacketAtMs: Long? = null,
+)
+
+/**
+ * Connects Bluetooth, ANCS, the secure channel and Android notifications. One serialized thread owns all
+ * of the mutable state; public functions may be called from anywhere.
+ */
+class WatchCore(private val context: Context) : LinkController.Host, AncsSession.Listener {
+    private val thread = HandlerThread("wearsync").apply { start() }
+    private val handler = Handler(thread.looper)
+    private val storage = Storage(context)
+    private val notifier = Notifier(context)
+    private val link = LinkController(context, handler, this)
+
+    /** Works on its own threads; everything it reports comes back to this one. */
+    val health: HealthSync = HealthSync(
+        context, storage, HealthSync.PassiveListenerServiceClass(HealthDataService::class.java),
+        onStatus = { status ->
+            handler.post {
+                update { it.copy(health = status) }
+                sendHealthStatus()
+            }
+        },
+        send = { batch -> handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_BATCH, batch)) } },
+        log = LinkLog::add,
+    )
+
+    private val ancs = AncsSession(this)
+    private val inbox = NotificationInbox()
+    private var ancsTimeout = 0
+    private val ancsTimer = Runnable { ancs.onTimeout(ancsTimeout) }
+    private val replayTimer = Runnable { ancs.onReplayWindowElapsed() }
+
+    private val channel by lazy {
+        SecureChannel(SecureChannel.Role.RESPONDER, storage.identity, { storage.trustedPeer?.contentEquals(it) == true })
+    }
+    private val fragmenter = Fragmenter()
+    private val reassembler = Reassembler()
+
+    private var running = false
+    private var battery: BatteryStatus? = null
+    private val pairingTimer = Runnable { endPairing() }
+    private val ringTimer = Runnable { stopRingingPhone() }
+
+    private val mutable = MutableStateFlow(WatchState())
+    val state: StateFlow<WatchState> = mutable
+
+    init {
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired) } }
+    }
+
+    val notificationsAllowed get() = notifier.allowed
+    fun linkNotification(text: String) = notifier.linkNotification(text)
+
+    // Commands from the service, the notifications and the UI.
+
+    fun start() = handler.post {
+        if (!running) {
+            running = true
+            context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), null, handler)
+        }
+        link.start()
+        health.start()
+    }
+
+    fun stop() = handler.post {
+        if (!running) return@post
+        running = false
+        context.unregisterReceiver(batteryReceiver)
+        health.stop()
+        link.stop()
+    }
+
+    fun startPairing() = handler.post {
+        channel.pairingOpen = true
+        update { it.copy(pairing = true) }
+        link.setPairing(true)
+        handler.removeCallbacks(pairingTimer)
+        handler.postDelayed(pairingTimer, PAIRING_WINDOW_MS)
+    }
+
+    fun cancelPairing() = handler.post { endPairing() }
+
+    fun answerPairing(accept: Boolean) = handler.post {
+        update { it.copy(pairingCode = null) }
+        perform(channel.decide(accept))
+    }
+
+    fun forgetPhone() = handler.post {
+        perform(channel.send(MessageType.UNPAIR))
+        // Leave the message a chance to go out before the link closes.
+        handler.postDelayed({ erasePhone() }, 500)
+    }
+
+    fun reconnect() = handler.post { link.restart() }
+
+    fun ringPhone(ring: Boolean) = handler.post {
+        if (!ring) return@post stopRingingPhone()
+        if (!channel.isEstablished) return@post
+        perform(channel.send(MessageType.FIND_START))
+        update { it.copy(ringingPhone = true) }
+        handler.postDelayed(ringTimer, Notifier.RING_MS)
+    }
+
+    fun stopRinging() = handler.post {
+        notifier.ring(false)
+        perform(channel.send(MessageType.FIND_STOP))
+    }
+
+    /** Runs the iOS action whose label the user tapped. */
+    fun act(id: Int, positive: Boolean) = handler.post {
+        val item = inbox.find(id) ?: return@post
+        val sent = item.live && ancs.performAction(item.notification.uid, positive)
+        LinkLog.add(if (sent) "action sent" else "action impossible: not connected")
+    }
+
+    /** The user swiped a notification away on the watch. */
+    fun dismiss(id: Int) = handler.post {
+        val item = inbox.find(id) ?: return@post
+        val notification = item.notification
+        // The negative action clears a notification, but declines a call: never do that implicitly.
+        val clearable = notification.negativeLabel != null && notification.category != Category.INCOMING_CALL
+        if (item.live && clearable && storage.settings.dismissOnPhone) ancs.performAction(notification.uid, positive = false)
+        show(inbox.dismiss(id))
+    }
+
+    fun permissionsChanged() = handler.post {
+        link.start()
+        health.permissionsChanged()
+        sendStatus()
+    }
+
+    // LinkController.Host
+
+    override var phoneAddress: String?
+        get() = storage.phoneAddress
+        set(value) {
+            storage.phoneAddress = value
+            update { it.copy(paired = isPaired) }
+        }
+
+    override fun onLinkChanged(state: LinkStateMachine.State, problem: LinkProblem?) {
+        val changed = mutable.value.link != state || mutable.value.problem != problem
+        update { it.copy(link = state, problem = problem, mtu = link.mtu) }
+        if (changed) sendStatus()
+    }
+
+    override fun onAncsReady() {
+        handler.postDelayed(replayTimer, AncsSession.REPLAY_WINDOW_MS)
+        // Paired without the iPhone app: receiving notifications is success enough.
+        if (mutable.value.pairing && !channel.isEstablished && mutable.value.pairingCode == null && storage.trustedPeer != null) endPairing()
+    }
+
+    override fun onAncsReset() {
+        handler.removeCallbacks(ancsTimer)
+        handler.removeCallbacks(replayTimer)
+        ancs.reset()
+        show(inbox.linkLost())
+        update { it.copy(phoneBattery = null, phoneCharging = false) }
+    }
+
+    override fun onNotificationSource(value: ByteArray) {
+        packetSeen()
+        ancs.onNotificationSource(value)
+    }
+
+    override fun onDataSource(value: ByteArray) = ancs.onDataSource(value)
+
+    override fun onControlPointRefused(command: ByteArray) {
+        // A refused user action says nothing about the attribute request in progress.
+        if (command.first().toInt() != ACTION_COMMAND) ancs.onControlPointError()
+    }
+
+    override fun onPhoneBattery(percent: Int) = update { it.copy(phoneBattery = percent) }
+
+    override fun onAppChannel(open: Boolean) {
+        channel.reset()
+        reassembler.reset()
+        health.onDisconnected()
+        handler.removeCallbacks(ringTimer)
+        update { it.copy(appConnected = false, pairingCode = null, ringingPhone = false) }
+    }
+
+    override fun onFragment(fragment: ByteArray) {
+        packetSeen()
+        try {
+            reassembler.feed(fragment)?.let { perform(channel.receive(it)) }
+        } catch (e: WireException) {
+            LinkLog.add("fragment dropped: ${e.message}")
+        }
+    }
+
+    // AncsSession.Listener
+
+    override fun writeControlPoint(command: ByteArray) = link.writeControlPoint(command)
+
+    override fun scheduleTimeout(token: Int) {
+        ancsTimeout = token
+        handler.removeCallbacks(ancsTimer)
+        handler.postDelayed(ancsTimer, AncsSession.REQUEST_TIMEOUT_MS)
+    }
+
+    override fun onNotification(notification: AncsNotification, updated: Boolean) {
+        update { it.copy(received = it.received + 1) }
+        show(inbox.post(notification, ::isBlocked))
+    }
+
+    override fun onRemoved(uid: Long) = show(inbox.removed(uid))
+
+    override fun onAppName(appId: String, name: String) {
+        show(inbox.rename(appId, name))
+        sendKnownApps()
+    }
+
+    override fun onBacklogDrained() {
+        show(inbox.backlogDrained())
+        sendStatus()
+    }
+
+    // Secure channel
+
+    private fun perform(events: List<ChannelEvent>): Unit = events.forEach { event ->
+        when (event) {
+            is ChannelEvent.Transmit -> link.send { max -> fragmenter.split(event.packet, max) }
+            is ChannelEvent.ApprovalNeeded -> update { it.copy(pairingCode = event.code) }
+            is ChannelEvent.Received -> onMessage(event.message)
+            is ChannelEvent.Failed -> {
+                LinkLog.add("secure channel failed: ${event.reason}")
+                update { it.copy(appConnected = false, pairingCode = null) }
+            }
+            is ChannelEvent.Established -> {
+                LinkLog.add("secure channel established (new=${event.newlyPaired})")
+                if (event.newlyPaired) {
+                    storage.trustedPeer = event.peerKey
+                    endPairing()
+                }
+                update { it.copy(appConnected = true, paired = true, pairingCode = null) }
+                perform(channel.send(MessageType.DEVICE_INFO, watchInfo().encode()))
+                battery?.let { perform(channel.send(MessageType.BATTERY, it.encode())) }
+                sendKnownApps()
+                sendStatus()
+                sendHealthStatus()
+            }
+        }
+    }
+
+    private fun onMessage(message: Message): Unit = try {
+        when (message.type) {
+            MessageType.PING -> perform(channel.send(MessageType.PONG, message.payload))
+            MessageType.DEVICE_INFO -> DeviceInfo.decode(message.payload).let { info -> update { it.copy(phone = info) } }
+            MessageType.BATTERY -> BatteryStatus.decode(message.payload).let { status ->
+                val charging = status.state == BatteryStatus.State.CHARGING || status.state == BatteryStatus.State.FULL
+                update { it.copy(phoneBattery = status.percent ?: it.phoneBattery, phoneCharging = charging) }
+            }
+            MessageType.NOTIFICATION_SETTINGS -> applySettings(NotificationSettings.decode(message.payload))
+            MessageType.FIND_START -> notifier.ring(true)
+            MessageType.FIND_STOP -> {
+                notifier.ring(false)
+                handler.removeCallbacks(ringTimer)
+                update { it.copy(ringingPhone = false) }
+            }
+            MessageType.HEALTH_REQUEST -> health.onRequest(HealthKind.fromMask(ByteReader(message.payload).u32()))
+            MessageType.HEALTH_ACK -> health.onAcknowledged(ByteReader(message.payload).u64())
+            MessageType.UNPAIR -> erasePhone()
+            else -> Unit // from a newer version
+        }
+    } catch (_: WireException) {
+        LinkLog.add("message ${message.type} malformed")
+    }
+
+    private fun applySettings(settings: NotificationSettings) {
+        storage.settings = settings
+        update { it.copy(settings = settings) }
+        show(inbox.applyFilter(::isBlocked))
+        // Content may have to be hidden, or shown again, on what is already displayed.
+        show(inbox.active.map { InboxChange.Post(it, alert = false) })
+    }
+
+    private fun erasePhone() {
+        channel.reset()
+        storage.forgetPhone()
+        health.clear()
+        notifier.clear()
+        inbox.clearAll()
+        update {
+            it.copy(
+                paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0,
+                notifications = emptyList(), history = emptyList(), settings = NotificationSettings(),
+            )
+        }
+        link.restart()
+    }
+
+    private fun endPairing() {
+        handler.removeCallbacks(pairingTimer)
+        channel.pairingOpen = false
+        update { it.copy(pairing = false, pairingCode = null) }
+        link.setPairing(false)
+    }
+
+    private fun stopRingingPhone() {
+        handler.removeCallbacks(ringTimer)
+        if (!mutable.value.ringingPhone) return
+        perform(channel.send(MessageType.FIND_STOP))
+        update { it.copy(ringingPhone = false) }
+    }
+
+    private fun sendKnownApps() {
+        if (!channel.isEstablished) return
+        val apps = inbox.knownApps.map { (id, name) -> KnownApp(id, name) }.sortedBy { it.id }.take(MAX_KNOWN_APPS)
+        perform(channel.send(MessageType.NOTIFICATION_APPS, KnownApp.encodeAll(apps)))
+    }
+
+    private fun sendStatus() {
+        if (!channel.isEstablished) return
+        val current = mutable.value
+        val notifications = when {
+            !notifier.allowed -> LinkStatus.Notifications.NOT_ALLOWED_ON_WATCH
+            current.link == LinkStateMachine.State.READY -> LinkStatus.Notifications.ACTIVE
+            current.link == LinkStateMachine.State.LIMITED -> LinkStatus.Notifications.UNAVAILABLE
+            else -> LinkStatus.Notifications.UNKNOWN
+        }
+        perform(channel.send(MessageType.LINK_STATUS, LinkStatus(notifications, current.received, link.mtu).encode()))
+    }
+
+    private fun sendHealthStatus() {
+        val status = mutable.value.health ?: return
+        if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_STATUS, status.encode()))
+    }
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            val status = BatteryStatus(
+                percent = if (level >= 0 && scale > 0) (level * 100 / scale).coerceIn(0, 100) else null,
+                state = when (intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
+                    BatteryManager.BATTERY_STATUS_CHARGING -> BatteryStatus.State.CHARGING
+                    BatteryManager.BATTERY_STATUS_FULL -> BatteryStatus.State.FULL
+                    BatteryManager.BATTERY_STATUS_DISCHARGING, BatteryManager.BATTERY_STATUS_NOT_CHARGING -> BatteryStatus.State.DISCHARGING
+                    else -> BatteryStatus.State.UNKNOWN
+                },
+            )
+            // The broadcast also fires for voltage and temperature.
+            if (status == battery) return
+            battery = status
+            if (channel.isEstablished) perform(channel.send(MessageType.BATTERY, status.encode()))
+        }
+    }
+
+    private val isPaired get() = storage.trustedPeer != null || storage.phoneAddress != null
+
+    private fun isBlocked(appId: String) = storage.settings.let { !it.enabled || appId in it.blockedApps }
+
+    private fun watchInfo() =
+        DeviceInfo("${Build.MANUFACTURER} ${Build.MODEL}", "Android ${Build.VERSION.RELEASE}", BuildConfig.VERSION_NAME)
+
+    private fun show(changes: List<InboxChange>) {
+        notifier.apply(changes, storage.settings)
+        update { it.copy(notifications = inbox.active, history = inbox.history) }
+    }
+
+    private fun packetSeen() = update { it.copy(lastPacketAtMs = System.currentTimeMillis()) }
+
+    private fun update(change: (WatchState) -> WatchState) {
+        mutable.value = change(mutable.value)
+    }
+
+    private companion object {
+        const val PAIRING_WINDOW_MS = 180_000L
+        const val ACTION_COMMAND = 2
+        const val MAX_KNOWN_APPS = 300
+    }
+}

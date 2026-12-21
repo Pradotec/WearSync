@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>WearSync connects to your watch over Bluetooth to share notifications, health data, battery levels and Find My Phone.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>WearSync saves the heart rate, steps, sleep, workouts and other data measured by your watch to Apple Health.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>WearSync shows the data it saved from your watch.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>UILaunchScreen</key>
+	<dict/>
+</dict>
+</plist>

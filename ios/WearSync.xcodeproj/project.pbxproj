@@ -1,0 +1,324 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		575300000000000000000001 /* WearSyncCore in Frameworks */ = {isa = PBXBuildFile; productRef = 575300000000000000000002 /* WearSyncCore */; };
+		575300000000000000000004 /* WearSyncCore in Frameworks */ = {isa = PBXBuildFile; productRef = 575300000000000000000005 /* WearSyncCore */; };
+		575300000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 575300000000000000000050 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 575300000000000000000040;
+			remoteInfo = WearSync;
+		};
+		575300000000000000000011 /* WearSync.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WearSync.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		575300000000000000000012 /* WearSyncTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WearSyncTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		575300000000000000000013 /* WearSync-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "WearSync-Info.plist"; path = "Config/WearSync-Info.plist"; sourceTree = "<group>"; };
+		575300000000000000000020 /* WearSync */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WearSync; sourceTree = "<group>"; };
+		575300000000000000000021 /* WearSyncTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WearSyncTests; sourceTree = "<group>"; };
+		575300000000000000000030 = {
+			isa = PBXGroup;
+			children = (
+				575300000000000000000020 /* WearSync */,
+				575300000000000000000021 /* WearSyncTests */,
+				575300000000000000000013 /* WearSync-Info.plist */,
+				575300000000000000000031 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		575300000000000000000031 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				575300000000000000000011 /* WearSync.app */,
+				575300000000000000000012 /* WearSyncTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		575300000000000000000040 /* WearSync */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 575300000000000000000072;
+			buildPhases = (
+				575300000000000000000041,
+				575300000000000000000042,
+				575300000000000000000043,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				575300000000000000000020 /* WearSync */,
+			);
+			name = WearSync;
+			packageProductDependencies = (
+				575300000000000000000002 /* WearSyncCore */,
+			);
+			productName = WearSync;
+			productReference = 575300000000000000000011 /* WearSync.app */;
+			productType = "com.apple.product-type.application";
+		};
+		575300000000000000000044 /* WearSyncTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 575300000000000000000073;
+			buildPhases = (
+				575300000000000000000045,
+				575300000000000000000046,
+				575300000000000000000047,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				575300000000000000000048 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				575300000000000000000021 /* WearSyncTests */,
+			);
+			name = WearSyncTests;
+			packageProductDependencies = (
+				575300000000000000000005 /* WearSyncCore */,
+			);
+			productName = WearSyncTests;
+			productReference = 575300000000000000000012 /* WearSyncTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		575300000000000000000048 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 575300000000000000000040 /* WearSync */;
+			targetProxy = 575300000000000000000010 /* PBXContainerItemProxy */;
+		};
+		575300000000000000000050 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					575300000000000000000044 = {
+						TestTargetID = 575300000000000000000040;
+					};
+				};
+			};
+			buildConfigurationList = 575300000000000000000071;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 575300000000000000000030;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				575300000000000000000003 /* XCLocalSwiftPackageReference "WearSyncCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 575300000000000000000031 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				575300000000000000000040 /* WearSync */,
+				575300000000000000000044 /* WearSyncTests */,
+			);
+		};
+		575300000000000000000041 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000042 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				575300000000000000000001 /* WearSyncCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000043 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000045 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000046 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				575300000000000000000004 /* WearSyncCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000047 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000060 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		575300000000000000000061 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		575300000000000000000062 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Config/WearSync.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/WearSync-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = WearSync;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pradotec.wearsync;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		575300000000000000000063 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Config/WearSync.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/WearSync-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = WearSync;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pradotec.wearsync;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		575300000000000000000064 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pradotec.wearsync.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WearSync.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WearSync";
+			};
+			name = Debug;
+		};
+		575300000000000000000065 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pradotec.wearsync.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WearSync.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WearSync";
+			};
+			name = Release;
+		};
+		575300000000000000000071 /* Project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				575300000000000000000060 /* Debug */,
+				575300000000000000000061 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		575300000000000000000072 /* WearSync */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				575300000000000000000062 /* Debug */,
+				575300000000000000000063 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		575300000000000000000073 /* WearSyncTests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				575300000000000000000064 /* Debug */,
+				575300000000000000000065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		575300000000000000000003 /* XCLocalSwiftPackageReference "WearSyncCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = WearSyncCore;
+		};
+		575300000000000000000002 /* WearSyncCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WearSyncCore;
+		};
+		575300000000000000000005 /* WearSyncCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WearSyncCore;
+		};
+	};
+	rootObject = 575300000000000000000050 /* Project object */;
+}

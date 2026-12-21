@@ -1,0 +1,65 @@
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        TabView {
+            Tab("Dashboard", systemImage: "square.grid.2x2.fill") { NavigationStack { DashboardView() } }
+            Tab("Devices", systemImage: "applewatch") { NavigationStack { DevicesView() } }
+            Tab("Notifications", systemImage: "bell.badge.fill") { NavigationStack { NotificationsView() } }
+            Tab("Health", systemImage: "heart.fill") { NavigationStack { HealthView() } }
+            Tab("Settings", systemImage: "gearshape.fill") { NavigationStack { SettingsView() } }
+        }
+        .sheet(isPresented: .constant(model.link.pairingCode != nil)) {
+            PairingCodeView(code: model.link.pairingCode ?? "")
+        }
+        .fullScreenCover(isPresented: .constant(model.ringer.isRinging)) { RingingView() }
+    }
+}
+
+private struct PairingCodeView: View {
+    @Environment(AppModel.self) private var model
+    let code: String
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Image(systemName: "lock.shield.fill").font(.system(size: 52)).foregroundStyle(.tint).accessibilityHidden(true)
+            Text("Compare the codes").font(.title2.bold())
+            Text("\(code.prefix(3)) \(code.suffix(3))")
+                .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
+                .accessibilityLabel(code.map(String.init).joined(separator: " "))
+            Text("Your watch must show the same code. If it does not, someone may be interfering: do not pair.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            VStack(spacing: 12) {
+                Button { model.link.answerPairing(true) } label: { Text("The codes match").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                Button("They are different", role: .destructive) { model.link.answerPairing(false) }
+            }
+            .controlSize(.large)
+        }
+        .padding(28)
+        .presentationDetents([.medium, .large])
+        .interactiveDismissDisabled()
+    }
+}
+
+private struct RingingView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 32) {
+            Image(systemName: "iphone.radiowaves.left.and.right")
+                .font(.system(size: 88))
+                .foregroundStyle(.tint)
+                .symbolEffect(.pulse)
+                .accessibilityHidden(true)
+            Text("Your watch is looking for this iPhone").font(.title2.bold()).multilineTextAlignment(.center)
+            Button { model.ringer.silence() } label: { Text("Found it").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+        }
+        .padding(32)
+    }
+}

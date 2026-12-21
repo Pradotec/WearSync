@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: The tag must match VERSION
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+
+  android:
+    needs: version
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
+  ios:
+    needs: version
+    uses: ./.github/workflows/ios.yml
+    secrets: inherit
+
+  publish:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          path: artifacts
+          pattern: "{wear-os-apk,ios-ipa}"
+          merge-multiple: true
+      - name: Publish as a draft, to be checked by a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd artifacts && sha256sum * > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" artifacts/* --draft --generate-notes --title "WearSync ${GITHUB_REF_NAME#v}"
