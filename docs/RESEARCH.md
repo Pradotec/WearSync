@@ -11,6 +11,10 @@ Read in December 2026. Statements about hardware are those of each project's aut
 | [AncsBridgeWear](https://github.com/cloudsliberty/AncsBridgeWear) | **none** | `2f0f2f9` | minimal ANCS client |
 | [galaxy-watch-ios](https://github.com/asp616848/galaxy-watch-ios) | MIT | `378ed0c` | calls, music and Apple Health on a Galaxy Watch6 |
 | [watchbridge](https://github.com/rajtiwariee/watchbridge) | MIT | `eb48923` | ANCS without an iPhone app |
+| [Watchbridge (Suireos)](https://github.com/Suireos/Watchbridge) | Apache-2.0 | December 2026 | ANCS and AMS on OnePlus and Oppo watches |
+| [galaxios](https://github.com/sherifrahim/galaxios) | MIT | December 2026 | the most complete one, on Galaxy Watches |
+| [WristLink](https://github.com/slymn08183/WristLink) | MIT | December 2026 | calls, music and health on a Galaxy Watch4 |
+| [galaxy-bridge](https://github.com/codemastervy/galaxy-bridge) | MIT | December 2026 | includes a study of first setup from an iPhone |
 | [SyncWear](https://github.com/neeldedkawala/SyncWear) | **none** | `500f3b4` | presentation page only, no source code |
 | [wearos-ios-ble-sensor-bridge](https://github.com/DrFrankSChen/wearos-ios-ble-sensor-bridge) | **none** | `f4a386b` | sensor streaming |
 
@@ -46,6 +50,19 @@ with a free Apple account signed by Xcode.
 
 **watchbridge** pairs from the iPhone's Bluetooth settings, without an iPhone app. WearBridge offers it too and
 reports that iOS 26 no longer lists the watch there, but that any Bluetooth app can make the first connection.
+
+**Watchbridge (Suireos)** is the only one written for OnePlus and Oppo. Its warning about lost bonds is handled, as
+described in [BLUETOOTH.md](BLUETOOTH.md#bond-lost-on-oneplus-and-oppo).
+
+**WristLink** answers through `TelecomManager` when the watch's phone system rings, as WearSync now does.
+
+**galaxios** installs its iPhone app from Windows with a free Apple account, Apple Health included.
+
+**galaxy-bridge** found in the firmware of a Galaxy Watch a way to be set up by an iPhone. Its documentation says no
+reset watch has completed it, and nothing says that OnePlus's firmware has it.
+
+[ECG-Directo](https://github.com/merastarchaser/ECG-Directo) and [Termica](https://github.com/merastarchaser/Termica)
+read sensors of a OnePlus Watch 4 (OPWWE261, Android 16) from an ordinary app with the standard health permissions.
 
 ## Platform findings
 

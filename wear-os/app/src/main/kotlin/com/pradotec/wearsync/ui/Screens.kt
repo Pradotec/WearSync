@@ -3,6 +3,8 @@ package com.pradotec.wearsync.ui
 import android.bluetooth.BluetoothManager
 import android.os.Build
 import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -25,6 +28,8 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.FilledTonalIconButton
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -33,6 +38,8 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.pradotec.wearsync.BuildConfig
+import com.pradotec.wearsync.HandsFree
+import com.pradotec.wearsync.R
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.ancs.InboxItem
@@ -41,6 +48,8 @@ import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
 import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.HealthSync
+import com.pradotec.wearsync.media.NowPlaying
+import com.pradotec.wearsync.media.RemoteCommand
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
 import java.util.Date
@@ -66,6 +75,8 @@ private object Route {
     const val NOTIFICATION = "notification"
     const val PAIRING = "pairing"
     const val HEALTH = "health"
+    const val MUSIC = "music"
+    const val CALLS = "calls"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
 }
@@ -78,6 +89,10 @@ fun WatchApp(
     missingHealth: List<String>,
     onRequestHealth: () -> Unit,
     showHealth: Boolean,
+    showMusic: Boolean,
+    onMusicShown: () -> Unit,
+    callsAllowed: Boolean,
+    onRequestCalls: () -> Unit,
     openItem: Int?,
     onItemOpened: () -> Unit,
 ) {
@@ -87,6 +102,10 @@ fun WatchApp(
     LaunchedEffect(openItem) {
         openItem?.let { navigation.navigate("${Route.NOTIFICATION}/$it") }
         onItemOpened()
+    }
+    LaunchedEffect(showMusic) {
+        if (showMusic) navigation.navigate(Route.MUSIC) { launchSingleTop = true }
+        onMusicShown()
     }
     LaunchedEffect(showHealth) { if (showHealth) navigation.navigate(Route.HEALTH) }
     LaunchedEffect(state.pairingCode) {
@@ -107,6 +126,8 @@ fun WatchApp(
             }
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
             composable(Route.HEALTH) { HealthScreen(state, missingHealth, onRequestHealth) }
+            composable(Route.MUSIC) { MusicScreen(state, core) }
+            composable(Route.CALLS) { CallsScreen(callsAllowed, core, onRequestCalls) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
         }
@@ -170,6 +191,8 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
         }
         if (state.paired) {
             action("Notifications", detail = "${state.notifications.size} on iPhone") { open(Route.NOTIFICATIONS) }
+            action("Music", detail = state.media.title.ifBlank { null }) { open(Route.MUSIC) }
+            action("Calls") { open(Route.CALLS) }
             if (state.appConnected) {
                 action(if (state.ringingPhone) "Stop ringing" else "Find iPhone") { core.ringPhone(!state.ringingPhone) }
             }
@@ -193,6 +216,7 @@ private fun help(state: WatchState): String? = when (state.problem) {
     LinkProblem.PERMISSION_MISSING -> "Allow access to nearby devices."
     LinkProblem.ADVERTISING_UNSUPPORTED -> "This watch cannot advertise over Bluetooth LE, which WearSync needs."
     LinkProblem.BONDING_FAILED -> "Bluetooth pairing failed. On the iPhone, forget this watch in Settings > Bluetooth, then pair again."
+    LinkProblem.BOND_LOST -> "This watch lost its Bluetooth pairing. Turn Bluetooth off and on again on the watch. If that is not enough, forget this watch in the iPhone's Bluetooth settings and pair again."
     LinkProblem.NOTIFICATIONS_NOT_SHARED -> "On the iPhone, open Settings > Bluetooth, tap the info button next to this watch and turn on Share System Notifications."
     LinkProblem.SETUP_FAILED -> "The connection could not be completed."
     null -> null
@@ -338,6 +362,69 @@ fun CallScreen(item: InboxItem, core: WatchCore) = ListScreen(item.appName) {
     call.negativeLabel?.let { action(it) { core.act(item.id, positive = false) } }
     action("Silence") { core.silenceCall() }
 }
+
+@Composable
+fun OngoingCallScreen(caller: String, core: WatchCore) = ListScreen("Call") {
+    item { Text(caller, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge) }
+    note("If you hear nothing here, choose this watch as the audio output on the iPhone.")
+    action("End call", primary = true) { core.endCall() }
+}
+
+@Composable
+private fun CallsScreen(allowed: Boolean, core: WatchCore, onRequest: () -> Unit) {
+    val status = if (allowed) core.handsFree.status else HandsFree.Status.NOT_ALLOWED
+    ListScreen("Calls") {
+        when (status) {
+            HandsFree.Status.NOT_ALLOWED -> {
+                note("To talk on the watch during phone calls, WearSync must be allowed to answer them.")
+                action("Allow", primary = true, onClick = onRequest)
+            }
+            HandsFree.Status.NOT_CONNECTED -> {
+                note("The iPhone does not use this watch for call sound yet.")
+                note("On the iPhone, open Settings > Bluetooth and tap this watch if it says Not Connected. On the watch, keep the Bluetooth settings open meanwhile.")
+            }
+            HandsFree.Status.CONNECTED -> note("Ready: phone calls answered here can be heard on the watch.")
+        }
+        note("WhatsApp, Snapchat and other Internet calls ring here, but iOS keeps their sound on the iPhone.")
+    }
+}
+
+@Composable
+private fun MusicScreen(state: WatchState, core: WatchCore) {
+    val media = state.media
+    ListScreen(media.app.ifBlank { "Music" }) {
+        if (state.link != LinkStateMachine.State.READY) return@ListScreen note("The iPhone is not connected.")
+        if (media.isEmpty) note("Start something on the iPhone.") else {
+            item {
+                Text(
+                    media.title,
+                    Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            if (media.artist.isNotBlank()) note(media.artist)
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                MediaButton(media, core, RemoteCommand.PREVIOUS, R.drawable.ic_previous, "Previous")
+                if (media.playing) MediaButton(media, core, RemoteCommand.PAUSE, R.drawable.ic_pause, "Pause")
+                else MediaButton(media, core, RemoteCommand.PLAY, R.drawable.ic_play, "Play")
+                MediaButton(media, core, RemoteCommand.NEXT, R.drawable.ic_next, "Next")
+            }
+        }
+        if (media.commands != null && media.accepts(RemoteCommand.VOLUME_UP)) {
+            action("Volume up", detail = media.volume?.let { "${(it * 100).toInt()}%" }) { core.media(RemoteCommand.VOLUME_UP) }
+            action("Volume down") { core.media(RemoteCommand.VOLUME_DOWN) }
+        }
+    }
+}
+
+@Composable
+private fun MediaButton(media: NowPlaying, core: WatchCore, command: RemoteCommand, icon: Int, label: String) =
+    FilledTonalIconButton({ core.media(command) }, enabled = media.accepts(command)) { Icon(painterResource(icon), label) }
 
 @Composable
 private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) = ListScreen("Settings") {

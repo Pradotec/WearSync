@@ -6,6 +6,8 @@ enum class LinkProblem {
     PERMISSION_MISSING,
     ADVERTISING_UNSUPPORTED,
     BONDING_FAILED,
+    /** The watch no longer has the keys of an iPhone it was bonded with. */
+    BOND_LOST,
     /** Connected, but iOS hides ANCS: "Share System Notifications" is off for this watch. */
     NOTIFICATIONS_NOT_SHARED,
     SETUP_FAILED,
@@ -39,7 +41,7 @@ class LinkStateMachine {
         data object RadioOn : Event
         data object RadioOff : Event
         data class AdvertisingFailed(val unsupported: Boolean) : Event
-        data class CentralConnected(val bonded: Boolean) : Event
+        data class CentralConnected(val bonded: Boolean, val known: Boolean = false) : Event
         data object CentralDisconnected : Event
         data object Bonded : Event
         data object BondFailed : Event
@@ -77,6 +79,7 @@ class LinkStateMachine {
 
     private var failures = 0
     private var bondRequested = false
+    private var knownPhone = false
     private var limitedChecks = 0
 
     fun handle(event: Event): List<Effect> = when (event) {
@@ -111,12 +114,13 @@ class LinkStateMachine {
                 // both ends at once makes pairing fail, so the watch only steps in if nothing happens.
                 state = State.BONDING
                 bondRequested = false
+                knownPhone = event.known
                 listOf(Effect.StopAdvertising, Effect.StartTimer(BOND_GRACE_MS))
             }
         }
         Event.CentralDisconnected -> if (state.isLinked) linkLost() else emptyList()
         Event.Bonded -> if (state == State.BONDING) open() else emptyList()
-        Event.BondFailed -> if (state == State.BONDING) recover(LinkProblem.BONDING_FAILED) else emptyList()
+        Event.BondFailed -> if (state == State.BONDING) recover(bondProblem()) else emptyList()
 
         Event.ClientOpened -> if (state == State.OPENING) discover() else emptyList()
         Event.ClientLost -> when {
@@ -150,7 +154,7 @@ class LinkStateMachine {
         Event.OperationFailed -> if (state.isLinked) recover(LinkProblem.SETUP_FAILED) else emptyList()
 
         Event.TimerFired -> when (state) {
-            State.BONDING -> if (bondRequested) recover(LinkProblem.BONDING_FAILED) else {
+            State.BONDING -> if (bondRequested) recover(bondProblem()) else {
                 bondRequested = true
                 listOf(Effect.RequestBond, Effect.StartTimer(BOND_TIMEOUT_MS))
             }
@@ -160,6 +164,8 @@ class LinkStateMachine {
             else -> emptyList()
         }
     }
+
+    private fun bondProblem() = if (knownPhone) LinkProblem.BOND_LOST else LinkProblem.BONDING_FAILED
 
     private fun advertise(): List<Effect> {
         state = State.ADVERTISING

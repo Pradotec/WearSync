@@ -44,6 +44,15 @@ class LinkStateMachineTest {
     }
 
     @Test
+    fun `keys lost for a known iPhone are told apart from a failed pairing`() {
+        play(Event.Start(null), Event.CentralConnected(bonded = false, known = true), Event.BondFailed)
+        assertEquals(LinkProblem.BOND_LOST, link.problem)
+        ready()
+        play(Event.TimerFired, Event.CentralConnected(true), Event.ClientOpened, Event.Discovered(true), Event.Subscribed)
+        assertNull(link.problem)
+    }
+
+    @Test
     fun `going out of range advertises again immediately`() {
         ready()
         val effects = play(Event.CentralDisconnected)

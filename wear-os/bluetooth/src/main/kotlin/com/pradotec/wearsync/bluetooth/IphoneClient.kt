@@ -11,10 +11,13 @@ import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Handler
 import com.pradotec.wearsync.ancs.AncsUuids
+import com.pradotec.wearsync.media.AmsClient
+import com.pradotec.wearsync.media.AmsUuids
+import com.pradotec.wearsync.media.RemoteCommand
 import java.util.UUID
 
 /**
- * GATT client for the services iOS itself exposes: ANCS and the standard Battery Service. Every
+ * GATT client for the services iOS itself exposes: ANCS, AMS and the standard Battery Service. Every
  * operation goes through one queue, because Android silently drops overlapping ones.
  */
 @SuppressLint("MissingPermission")
@@ -36,6 +39,9 @@ internal class IphoneClient(
         fun onDataSource(value: ByteArray)
         fun onControlPointRefused(command: ByteArray, status: Int)
         fun onPhoneBattery(percent: Int)
+        fun onMediaUpdate(value: ByteArray)
+        fun onMediaCommands(value: ByteArray)
+        fun onMediaAttribute(entity: Int, attribute: Int, value: String)
     }
 
     private class Operation(val name: String, val required: Boolean, val start: (BluetoothGatt) -> Boolean, val done: (Int) -> Unit)
@@ -44,6 +50,7 @@ internal class IphoneClient(
     private var running: Operation? = null
     private var retries = 0
     private var closed = false
+    private var mediaValue: ByteArray? = null
     private val timeout = Runnable { complete(GATT_TIMEOUT) }
 
     // The overload with a handler delivers every callback on the link thread.
@@ -77,10 +84,54 @@ internal class IphoneClient(
         enableNotifications(service.getCharacteristic(AncsUuids.NOTIFICATION_SOURCE), "notification source", required = true) {
             listener.onSubscribed()
         }
+        subscribeBattery()
+        subscribeMedia()
+    }
+
+    private fun subscribeBattery() {
         val battery = gatt?.getService(BATTERY_SERVICE)?.getCharacteristic(BATTERY_LEVEL) ?: return
         enqueue(Operation("read battery", false, { it.readCharacteristic(battery) }) {})
         enableNotifications(battery, "battery", required = false)
     }
+
+    private fun subscribeMedia() {
+        enableNotifications(ams?.getCharacteristic(AmsUuids.REMOTE_COMMAND), "media commands", required = false)
+        enableNotifications(ams?.getCharacteristic(AmsUuids.ENTITY_UPDATE), "media", required = false) { registerMedia() }
+    }
+
+    /** Chooses what iOS reports. Harmless to repeat. */
+    fun registerMedia() {
+        val updates = ams?.getCharacteristic(AmsUuids.ENTITY_UPDATE) ?: return
+        AmsClient.REGISTRATIONS.forEach { write(updates, it, "media registration") }
+    }
+
+    fun sendMediaCommand(command: RemoteCommand) {
+        val remote = ams?.getCharacteristic(AmsUuids.REMOTE_COMMAND) ?: return
+        write(remote, byteArrayOf(command.id.toByte()), "media command")
+    }
+
+    /** AMS reads take two steps: choose the attribute, then read it. The queue keeps them together. */
+    fun readMedia(entity: Int, attribute: Int) {
+        val characteristic = ams?.getCharacteristic(AmsUuids.ENTITY_ATTRIBUTE) ?: return
+        var chosen = false
+        write(characteristic, byteArrayOf(entity.toByte(), attribute.toByte()), "media attribute") { chosen = true }
+        enqueue(Operation("read media", false, {
+            mediaValue = null
+            it.readCharacteristic(characteristic)
+        }) { status ->
+            val value = mediaValue
+            when {
+                !chosen -> Unit // the value of another attribute
+                status == BluetoothGatt.GATT_SUCCESS && value != null -> listener.onMediaAttribute(entity, attribute, value.decodeToString())
+                status == AMS_EMPTY -> listener.onMediaAttribute(entity, attribute, "")
+            }
+        })
+    }
+
+    private fun write(target: BluetoothGattCharacteristic, value: ByteArray, name: String, then: () -> Unit = {}) =
+        enqueue(Operation(name, false, {
+            it.writeCharacteristic(target, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
+        }) { status -> if (status == BluetoothGatt.GATT_SUCCESS) then() })
 
     fun writeControlPoint(command: ByteArray) {
         val control = ancs?.getCharacteristic(AncsUuids.CONTROL_POINT) ?: return
@@ -90,6 +141,7 @@ internal class IphoneClient(
     }
 
     private val ancs get() = gatt?.getService(AncsUuids.SERVICE)
+    private val ams get() = gatt?.getService(AmsUuids.SERVICE)
 
     private fun enableNotifications(characteristic: BluetoothGattCharacteristic?, name: String, required: Boolean, then: () -> Unit = {}) {
         val descriptor = characteristic?.getDescriptor(CLIENT_CONFIG)
@@ -133,7 +185,7 @@ internal class IphoneClient(
         val finished = running ?: return
         handler.removeCallbacks(timeout)
         running = null
-        if (status != BluetoothGatt.GATT_SUCCESS) {
+        if (status != BluetoothGatt.GATT_SUCCESS && status != AMS_EMPTY) {
             LinkLog.add("${finished.name} failed: $status")
             if (finished.required || status == GATT_TIMEOUT) {
                 return listener.onOperationFailed(finished.name, status)
@@ -192,6 +244,9 @@ internal class IphoneClient(
             when (uuid) {
                 AncsUuids.NOTIFICATION_SOURCE -> listener.onNotificationSource(value)
                 AncsUuids.DATA_SOURCE -> listener.onDataSource(value)
+                AmsUuids.ENTITY_UPDATE -> listener.onMediaUpdate(value)
+                AmsUuids.REMOTE_COMMAND -> listener.onMediaCommands(value)
+                AmsUuids.ENTITY_ATTRIBUTE -> mediaValue = value
                 BATTERY_LEVEL -> value.firstOrNull()?.toInt()?.takeIf { it in 0..100 }?.let(listener::onPhoneBattery)
             }
         }
@@ -202,6 +257,8 @@ internal class IphoneClient(
         val BATTERY_LEVEL: UUID = UUID.fromString("00002A19-0000-1000-8000-00805F9B34FB")
         const val MTU = 517
         const val GATT_TIMEOUT = -1
+        /** Not a failure: the player gives no such attribute. */
+        const val AMS_EMPTY = 0xA2
         const val OPERATION_TIMEOUT_MS = 12_000L
         const val RETRY_DELAY_MS = 150L
         const val MAX_RETRIES = 20

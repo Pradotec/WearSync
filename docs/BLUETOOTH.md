@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Link | peripheral, advertises | central, connects |
 | WearSync service | GATT server | GATT client (the app) |
-| ANCS and battery | GATT client | GATT server (iOS itself) |
+| ANCS, AMS and battery | GATT client | GATT server (iOS itself) |
 
 There is one Low Energy link with two GATT relations. The iPhone app asks CoreBluetooth for a pending
 connection, which never expires and survives the app being suspended, so iOS reconnects by itself when the
@@ -45,6 +45,27 @@ Phone, FaceTime and apps using the iOS call screen are marked as calls by iOS. O
 send a notification: the watch recognises short French and English announcements ("Appel entrant", "is calling")
 from a list of calling apps in `CallDetector`. Both open the call screen and vibrate for up to 60 seconds, even
 if the iPhone is silent, unless Do Not Disturb is on on the watch. Wordings are to be confirmed in test T-10.
+
+### Sound of phone calls
+
+Bluetooth Low Energy carries no call sound. It needs the classic hands-free profile, which only Wear OS itself can
+use. When iOS has connected it, the watch's phone system rings at the same time as ANCS: "Answer" then goes through
+Android's `TelecomManager`, which brings the sound to the watch. If that has no effect after three seconds, or if
+there is no such connection, the iOS action is used and the sound stays on the iPhone. The Calls screen tells which
+applies. iOS shows Internet calls to hands-free devices for an instant only, so they always stay on the iPhone.
+
+## Music
+
+Apple Media Service, on the same link as ANCS and without the iPhone app, for whatever app is playing. The watch
+shows it in its own media controls and in WearSync. Buttons follow the commands the player accepts. Two behaviours
+reported by [galaxy-watch-ios](https://github.com/asp616848/galaxy-watch-ios) are handled: registration is repeated
+after four seconds, and the track is read again whenever the position changes.
+
+## Bond lost on OnePlus and Oppo
+
+[Watchbridge](https://github.com/Suireos/Watchbridge), developed for these watches, reports that they can drop the
+keys of a bonded iPhone during a working session, which makes the next one fail until Bluetooth is switched off and
+on. Apps may no longer do that themselves, so WearSync recognises the case (`BOND_LOST`) and asks the user to.
 
 ## No notification lost
 

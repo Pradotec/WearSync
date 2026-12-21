@@ -29,6 +29,8 @@ Android API 36 is an assumption drawn from "Wear OS 6".
 | --- | --- | --- |
 | Can apps advertise over LE? | **WearSync cannot work without it** | Diagnostics, "Can advertise" |
 | Do Settings open from the welcome screen? | first setup without Android | the watch, before setup |
+| Does iOS use the watch as a hands-free device? The watch does this with Android phones | call sound | Calls screen |
+| Does the watch lose its bond? Reported on OnePlus and Oppo by Watchbridge | reconnection | `BOND_LOST` in Diagnostics |
 | GATT server and client on one link | the whole architecture | state `READY` |
 | Does iOS bond and offer ANCS? | notifications | state `READY` rather than `LIMITED` |
 | Does the service survive the night? | reliability | T-08 in [TESTING.md](TESTING.md) |

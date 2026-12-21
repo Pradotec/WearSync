@@ -51,8 +51,18 @@ With a Mac: open `ios/WearSync.xcodeproj`, select your team in Signing & Capabil
 identifier if Xcode asks for a unique one, connect the iPhone and press Run. Builds signed with a free Apple
 account expire after 7 days.
 
-Without a Mac: CI builds an **unsigned** IPA. iOS does not install it as is; it must first be signed with a
-certificate that allows HealthKit.
+Without a Mac, from Windows with a free Apple account. [Galaxios](https://github.com/sherifrahim/galaxios/blob/main/SETUP.md),
+a similar app, reports that Apple Health works this way. WearSync has not tried it yet.
+
+1. Install iTunes, then [Impactor](https://github.com/claration/impactor/releases), an open-source signing tool. It
+   asks for an Apple account: prefer a secondary one.
+2. Download `ios-ipa` from the latest successful *iOS* run and extract it.
+3. Connect the iPhone, unlock it and tap Trust. In Impactor, open the `.ipa`, tick Auto Refresh and install.
+4. On the iPhone, turn on Settings > Privacy & Security > Developer Mode, then allow the account in Settings >
+   General > VPN & Device Management.
+
+Such an app stops opening after 7 days. Auto Refresh renews it when the iPhone is connected to the PC with Impactor
+running.
 
 ## Pairing without the iPhone app
 
@@ -75,6 +85,13 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 3. Accept the Bluetooth pairing on both, and allow the iPhone to share notifications.
 4. Compare the six digits. Accept on both only if they are the same.
 5. On the iPhone: Health > Connect to Apple Health > turn on all categories.
+
+## To hear phone calls on the watch
+
+1. On the watch: WearSync > Calls > Allow.
+2. On the iPhone: Settings > Bluetooth. If the watch says "Not Connected", tap it, with the Bluetooth settings open
+   on the watch.
+3. The Calls screen says "Ready" once iOS uses the watch for calls. Whether it does on a OnePlus Watch 4 is unknown.
 
 ## To receive every notification
 

@@ -43,5 +43,8 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-17 Find | Ring each device from the other | Rings; note silent mode and background behaviour |
 | T-18 Battery | A normal day with and without WearSync | Record both |
 | T-19 Pairing without the iPhone app | Forget the watch, pair with "No iPhone app", then restart the watch, then the iPhone | Notifications arrive, and again after each restart |
+| T-20 Call sound | Calls screen until "Ready", then answer and decline phone calls on the watch, end them from each side | Both people hear each other through the watch; its call screen closes at the end |
+| T-21 Music | Apple Music, Spotify, a podcast: every button, volume, change of track from each device | Right track within two seconds, in WearSync and in the watch's media controls |
+| T-22 Bond | Several days of use, with restarts of both devices | Reconnects; if Diagnostics says the bond was lost, note whether switching Bluetooth off and on is enough |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

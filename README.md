@@ -14,13 +14,15 @@ No account, no server, no analytics. The watch app has no Internet permission.
 | --- | --- | --- |
 | Notifications of every app allowed in iOS | written | read directly from iOS, even with the iPhone app closed |
 | Clearing, actions, filters, vibration, history | written | iOS decides which actions exist |
-| Calls: phone, FaceTime, WhatsApp, Snapchat and others | written | rings with continuous vibration; answer and decline when iOS offers them; audio stays on the iPhone |
+| Calls: phone, FaceTime, WhatsApp, Snapchat and others | written | rings with continuous vibration; answer and decline when iOS offers them |
+| Sound of phone calls on the watch | written | if iOS connects to the watch as a hands-free device; Internet calls stay on the iPhone |
+| Music: track, play, pause, skip, volume | written | whatever app is playing on the iPhone |
 | Heart rate, steps, distance, floors to Apple Health | written | depends on the watch's sensors and permissions |
 | Sleep to Apple Health | written | with stages only if a sleep app on the watch shares them |
 | Workouts, resting heart rate, blood oxygen, active energy | written | same condition |
 | Battery, both ways | written | |
 | Find my iPhone, find my watch | written | not after a force-quit of the iPhone app |
-| Music, contacts, icons, replies | not started | [roadmap](docs/ROADMAP.md) |
+| Contacts, icons, replies | not started | [roadmap](docs/ROADMAP.md) |
 
 "Written" means implemented and tested as far as possible without the devices.
 

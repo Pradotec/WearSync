@@ -15,6 +15,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import com.pradotec.wearsync.bluetooth.LinkStateMachine.Effect
 import com.pradotec.wearsync.bluetooth.LinkStateMachine.Event
+import com.pradotec.wearsync.media.RemoteCommand
 
 /**
  * Runs [LinkStateMachine] against the real Bluetooth stack. Everything happens on [handler]'s thread:
@@ -34,6 +35,9 @@ class LinkController(private val context: Context, private val handler: Handler,
         fun onDataSource(value: ByteArray)
         fun onControlPointRefused(command: ByteArray)
         fun onPhoneBattery(percent: Int)
+        fun onMediaUpdate(value: ByteArray)
+        fun onMediaCommands(value: ByteArray)
+        fun onMediaAttribute(entity: Int, attribute: Int, value: String)
         /** The iPhone app opened or closed its channel. */
         fun onAppChannel(open: Boolean)
         fun onFragment(fragment: ByteArray)
@@ -79,6 +83,10 @@ class LinkController(private val context: Context, private val handler: Handler,
     fun writeControlPoint(command: ByteArray) {
         client?.writeControlPoint(command)
     }
+
+    fun registerMedia() = client?.registerMedia()
+    fun sendMediaCommand(command: RemoteCommand) = client?.sendMediaCommand(command)
+    fun readMedia(entity: Int, attribute: Int) = client?.readMedia(entity, attribute)
 
     /** Sends one packet to the iPhone app, split for the current MTU. */
     fun send(split: (maxFragment: Int) -> List<ByteArray>) {
@@ -171,7 +179,7 @@ class LinkController(private val context: Context, private val handler: Handler,
 
     private fun accept(candidate: BluetoothDevice) {
         device = candidate
-        submit(Event.CentralConnected(candidate.bondState == BluetoothDevice.BOND_BONDED))
+        submit(Event.CentralConnected(candidate.bondState == BluetoothDevice.BOND_BONDED, known = candidate.address == host.phoneAddress))
     }
 
     private inner class PeripheralEvents : WatchPeripheral.Listener {
@@ -234,6 +242,9 @@ class LinkController(private val context: Context, private val handler: Handler,
         override fun onDataSource(value: ByteArray) = host.onDataSource(value)
         override fun onControlPointRefused(command: ByteArray, status: Int) = host.onControlPointRefused(command)
         override fun onPhoneBattery(percent: Int) = host.onPhoneBattery(percent)
+        override fun onMediaUpdate(value: ByteArray) = host.onMediaUpdate(value)
+        override fun onMediaCommands(value: ByteArray) = host.onMediaCommands(value)
+        override fun onMediaAttribute(entity: Int, attribute: Int, value: String) = host.onMediaAttribute(entity, attribute, value)
     }
 
     private fun registerReceiver() {
@@ -264,6 +275,9 @@ class LinkController(private val context: Context, private val handler: Handler,
             submit(Event.Bonded)
         } else if (changed == device && previous == BluetoothDevice.BOND_BONDING && state == BluetoothDevice.BOND_NONE) {
             submit(Event.BondFailed)
+        } else if (changed == device && previous == BluetoothDevice.BOND_BONDED && state == BluetoothDevice.BOND_NONE) {
+            // Reported on OnePlus and Oppo watches. The current session goes on; the next one may fail.
+            LinkLog.add("the watch lost the bond while connected")
         }
     }
 

@@ -52,5 +52,5 @@ the watch until Apple Health confirms it.
 
 - No Room or SwiftData: notifications stay in memory for privacy, and the health queue is one SQLite table.
 - No `WearSyncExtensions`: only Accessory Notifications needs extensions.
-- No `media` module: it would be empty. See the roadmap.
+- `media` holds Apple Media Service only; Android's media session is in `app`.
 - `ios/WearSyncCore` is separate so that the protocol is also tested on Linux, against the Kotlin one.

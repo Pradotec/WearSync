@@ -8,8 +8,10 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import com.pradotec.wearsync.ancs.AncsNotification
 import com.pradotec.wearsync.ancs.AncsSession
+import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.ancs.NotificationInbox
@@ -19,6 +21,9 @@ import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
 import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.HealthSync
+import com.pradotec.wearsync.media.AmsClient
+import com.pradotec.wearsync.media.NowPlaying
+import com.pradotec.wearsync.media.RemoteCommand
 import com.pradotec.wearsync.protocol.BatteryStatus
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ChannelEvent
@@ -55,6 +60,9 @@ data class WatchState(
     val ringingPhone: Boolean = false,
     /** Item of the call ringing now. */
     val ringingCall: Int? = null,
+    /** Caller of the phone call answered on the watch. */
+    val ongoingCall: String? = null,
+    val media: NowPlaying = NowPlaying(),
     val settings: NotificationSettings = NotificationSettings(),
     val health: HealthStatus? = null,
     val mtu: Int = 0,
@@ -65,13 +73,22 @@ data class WatchState(
  * Connects Bluetooth, ANCS, the secure channel and Android notifications. One serialized thread owns all
  * of the mutable state; public functions may be called from anywhere.
  */
-class WatchCore(private val context: Context) : LinkController.Host, AncsSession.Listener {
+class WatchCore(private val context: Context) : LinkController.Host, AncsSession.Listener, AmsClient.Listener {
     private val thread = HandlerThread("wearsync").apply { start() }
     private val handler = Handler(thread.looper)
     private val storage = Storage(context)
     private val notifier = Notifier(context)
     private val ringer = CallRinger(context, handler) { id -> update { it.copy(ringingCall = id) } }
+    val handsFree = HandsFree(context, handler) { caller ->
+        update { it.copy(ongoingCall = caller) }
+        notifier.ongoingCall(caller)
+    }
     private val link = LinkController(context, handler, this)
+
+    private val ams = AmsClient(SystemClock::elapsedRealtime, this)
+    private val mediaControls = MediaControls(context, handler, ::media)
+    private val mediaRegistration = Runnable { link.registerMedia() }
+    private val trackRefresh = Runnable { AmsClient.TRACK_ATTRIBUTES.forEach { (entity, attribute) -> link.readMedia(entity, attribute) } }
 
     /** Works on its own threads; everything it reports comes back to this one. */
     val health: HealthSync = HealthSync(
@@ -131,6 +148,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         health.stop()
         link.stop()
         ringer.stop()
+        handsFree.stop()
     }
 
     fun startPairing(mode: Pairing) = handler.post {
@@ -164,6 +182,12 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         handler.postDelayed(ringTimer, Notifier.RING_MS)
     }
 
+    fun media(command: RemoteCommand) {
+        handler.post { link.sendMediaCommand(command) }
+    }
+
+    fun endCall() = handler.post { if (!handsFree.end()) LinkLog.add("the call could not be ended from the watch") }
+
     fun silenceCall() = handler.post { ringer.stop() }
 
     fun stopRinging() = handler.post {
@@ -173,10 +197,25 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** Runs the iOS action whose label the user tapped. */
     fun act(id: Int, positive: Boolean) = handler.post {
+        val item = inbox.find(id)
+        val onWatch = item != null && item.live && actOnWatch(item, positive)
+        // After the call screen knows about an answered call, or it would close itself.
         ringer.stop(id)
-        val item = inbox.find(id) ?: return@post
+        if (item == null || onWatch) return@post
         val sent = item.live && ancs.performAction(item.notification.uid, positive)
         LinkLog.add(if (sent) "action sent" else "action impossible: not connected")
+    }
+
+    /** Answering through the watch's phone system brings the sound to the watch; the iOS action does not. */
+    private fun actOnWatch(item: InboxItem, positive: Boolean): Boolean {
+        val call = item.notification
+        if (call.category != Category.INCOMING_CALL || call.appId != HandsFree.PHONE_APP || !handsFree.isRinging) return false
+        val done = if (positive) handsFree.answer(call.title.ifBlank { "Phone call" }) else handsFree.end()
+        // Still ringing: the watch's phone system did nothing, so let the iPhone do it.
+        if (done) handler.postDelayed({
+            if (handsFree.isRinging && inbox.find(item.id)?.live == true) ancs.performAction(call.uid, positive)
+        }, ANSWER_CHECK_MS)
+        return done
     }
 
     /** The user swiped a notification away on the watch. */
@@ -212,6 +251,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     override fun onAncsReady() {
         handler.postDelayed(replayTimer, AncsSession.REPLAY_WINDOW_MS)
+        // iOS may ignore a registration made right after connecting.
+        handler.postDelayed(mediaRegistration, MEDIA_REGISTRATION_MS)
+        handler.postDelayed(trackRefresh, MEDIA_REGISTRATION_MS)
         // Receiving notifications is success, except for a first pairing with the app, still to be approved.
         val current = mutable.value
         val awaitsApp = current.pairing == Pairing.WITH_APP && storage.trustedPeer == null
@@ -221,7 +263,10 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     override fun onAncsReset() {
         handler.removeCallbacks(ancsTimer)
         handler.removeCallbacks(replayTimer)
+        handler.removeCallbacks(mediaRegistration)
+        handler.removeCallbacks(trackRefresh)
         ancs.reset()
+        ams.reset()
         show(inbox.linkLost())
         update { it.copy(phoneBattery = null, phoneCharging = false) }
     }
@@ -239,6 +284,26 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     }
 
     override fun onPhoneBattery(percent: Int) = update { it.copy(phoneBattery = percent) }
+
+    override fun onMediaUpdate(value: ByteArray) = ams.onEntityUpdate(value)
+    override fun onMediaCommands(value: ByteArray) = ams.onCommands(value)
+    override fun onMediaAttribute(entity: Int, attribute: Int, value: String) = ams.onAttribute(entity, attribute, value)
+
+    // AmsClient.Listener
+
+    override fun onNowPlaying(state: NowPlaying) {
+        update { it.copy(media = state) }
+        mediaControls.update(state)
+    }
+
+    override fun readAttribute(entity: Int, attribute: Int) {
+        link.readMedia(entity, attribute)
+    }
+
+    override fun onTrackMayHaveChanged() {
+        handler.removeCallbacks(trackRefresh)
+        handler.postDelayed(trackRefresh, TRACK_REFRESH_MS)
+    }
 
     override fun onAppChannel(open: Boolean) {
         channel.reset()
@@ -447,6 +512,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private companion object {
         const val PAIRING_WINDOW_MS = 180_000L
         const val ACTION_COMMAND = 2
+        const val ANSWER_CHECK_MS = 3_000L
+        const val MEDIA_REGISTRATION_MS = 4_000L
+        const val TRACK_REFRESH_MS = 700L
         const val MAX_KNOWN_APPS = 300
     }
 }

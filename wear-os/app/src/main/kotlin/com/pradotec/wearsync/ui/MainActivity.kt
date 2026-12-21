@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pradotec.wearsync.HandsFree
 import com.pradotec.wearsync.LinkService
 import com.pradotec.wearsync.bluetooth.LinkController
 import com.pradotec.wearsync.core
@@ -20,6 +21,8 @@ class MainActivity : ComponentActivity() {
     private var missingPermissions by mutableStateOf(emptyList<String>())
 
     private var showHealth by mutableStateOf(false)
+    private var showMusic by mutableStateOf(false)
+    private var callsAllowed by mutableStateOf(false)
     private var missingHealth by mutableStateOf(emptyList<String>())
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissions() }
@@ -36,6 +39,10 @@ class MainActivity : ComponentActivity() {
                     missingHealth = missingHealth,
                     onRequestHealth = { permissions.launch(missingHealth.toTypedArray()) },
                     showHealth = showHealth,
+                    showMusic = showMusic,
+                    onMusicShown = { showMusic = false },
+                    callsAllowed = callsAllowed,
+                    onRequestCalls = { permissions.launch(HandsFree.PERMISSIONS.toTypedArray()) },
                     openItem = openItem,
                     onItemOpened = { openItem = null },
                 )
@@ -64,17 +71,20 @@ class MainActivity : ComponentActivity() {
             background -> listOf(HealthSync.BACKGROUND_PERMISSION)
             else -> foreground
         }
+        callsAllowed = core.handsFree.allowed
         LinkService.start(this)
         core.permissionsChanged()
     }
 
     private fun readIntent(intent: Intent) {
         if (intent.action == Intent.ACTION_VIEW_PERMISSION_USAGE) showHealth = true
+        if (intent.action == ACTION_MUSIC) showMusic = true
         if (intent.hasExtra(EXTRA_ITEM)) openItem = intent.getIntExtra(EXTRA_ITEM, 0)
     }
 
     companion object {
         const val EXTRA_ITEM = "item"
+        const val ACTION_MUSIC = "com.pradotec.wearsync.MUSIC"
         private val REQUIRED = LinkController.PERMISSIONS + Manifest.permission.POST_NOTIFICATIONS
     }
 }

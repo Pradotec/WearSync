@@ -98,6 +98,7 @@ class ActionReceiver : BroadcastReceiver() {
             POSITIVE -> context.core.act(id, positive = true)
             NEGATIVE -> context.core.act(id, positive = false)
             DISMISS -> context.core.dismiss(id)
+            END_CALL -> context.core.endCall()
             STOP_RINGING -> context.core.stopRinging()
         }
     }
@@ -106,6 +107,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val POSITIVE = "com.pradotec.wearsync.POSITIVE"
         const val NEGATIVE = "com.pradotec.wearsync.NEGATIVE"
         const val DISMISS = "com.pradotec.wearsync.DISMISS"
+        const val END_CALL = "com.pradotec.wearsync.END_CALL"
         const val STOP_RINGING = "com.pradotec.wearsync.STOP_RINGING"
         const val EXTRA_ID = "id"
     }

@@ -17,4 +17,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "wearsync-wear-os"
-include(":protocol", ":ancs", ":bluetooth", ":health", ":app")
+include(":protocol", ":ancs", ":media", ":bluetooth", ":health", ":app")

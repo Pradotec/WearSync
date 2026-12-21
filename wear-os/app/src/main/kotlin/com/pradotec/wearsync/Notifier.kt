@@ -135,6 +135,26 @@ class Notifier(private val context: Context) {
         .setContentIntent(open(null))
         .build()
 
+    /** The way back to the call screen, and to hang up, while a call is on the watch. */
+    @SuppressLint("MissingPermission")
+    fun ongoingCall(caller: String?) {
+        if (caller == null) return manager.cancel(CALL_ID)
+        if (!allowed) return
+        manager.notify(
+            CALL_ID,
+            NotificationCompat.Builder(context, LINK)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(caller)
+                .setContentText("Call in progress")
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setOngoing(true)
+                .setLocalOnly(true)
+                .setContentIntent(callScreen())
+                .addAction(0, "End", broadcast(ActionReceiver.END_CALL, 0))
+                .build(),
+        )
+    }
+
     @SuppressLint("MissingPermission")
     fun ring(active: Boolean) {
         if (!active) return manager.cancel(FIND_ID)
@@ -204,6 +224,7 @@ class Notifier(private val context: Context) {
     companion object {
         const val LINK_ID = 1_000_000_001
         private const val FIND_ID = 1_000_000_002
+        private const val CALL_ID = 1_000_000_004
         const val RING_MS = 60_000L
         private const val MAX_QUIET = 40
         private const val ACCENT = 0xFF1E90FF.toInt()

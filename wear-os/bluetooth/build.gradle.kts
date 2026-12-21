@@ -22,6 +22,7 @@ kotlin.compilerOptions {
 dependencies {
     api(project(":protocol"))
     api(project(":ancs"))
+    api(project(":media"))
     api(libs.coroutines.core)
     testImplementation(libs.junit)
 }
