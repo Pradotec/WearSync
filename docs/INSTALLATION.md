@@ -26,6 +26,23 @@ With a free account, apps stop opening after 7 days unless renewed from siboot. 
 the iPhone app. Whether Apple Health is allowed this way is not verified. Before iOS 27, siboot needs a pairing file
 made once on a computer.
 
+## With a `.p12` certificate and its `.mobileprovision`
+
+Sign on the iPhone itself, so that the certificate is not sent anywhere. The profile must include this iPhone, unless
+it is an enterprise one.
+
+1. Open [Feather](https://github.com/claration/Feather/releases), an open-source signing app. If the iPhone has no
+   signing app yet, Feather must first be installed by other means, such as siboot above. Websites that sign it for you
+   receive the certificate and its password.
+2. In Feather's settings, add the `.p12`, the `.mobileprovision` and the password.
+3. Open the certificate's details, then View Entitlements. Apple Health needs `com.apple.developer.healthkit` there.
+   Without it, everything but Health should work.
+4. Import WearSync's `.ipa`, sign and install it. If iOS refuses it, set the app's identifier to the one in the
+   profile's `application-identifier`, without the team prefix, and sign again.
+5. Do the same with ADB Client to install the watch app, as in steps 4 and 5 above.
+
+The apps stop opening when the certificate expires or Apple revokes it. Not tried yet with WearSync.
+
 ## A new watch, without an Android phone
 
 OnePlus only supports first setup from an Android phone. [OpenWatch](https://github.com/Hale-MTU/OpenWatch/blob/main/docs/how-to/wear-os-sideload.md)
@@ -130,4 +147,5 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 
 All optional. Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
 `ANDROID_KEY_PASSWORD`. Apple: `APPLE_CERTIFICATE_BASE64`, `APPLE_CERTIFICATE_PASSWORD`,
-`APPLE_PROVISIONING_PROFILE_BASE64`.
+`APPLE_PROVISIONING_PROFILE_BASE64`, used only while the repository is private: anyone can download the files of a
+public one, and a signed app names the account and its devices.

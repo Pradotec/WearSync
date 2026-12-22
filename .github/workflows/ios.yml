@@ -62,7 +62,9 @@ jobs:
           # An ad-hoc signature is not installable; it only carries the HealthKit entitlement to re-signing tools.
           codesign --force --sign - --entitlements Config/WearSync.entitlements "$RUNNER_TEMP/unsigned/Payload/WearSync.app"
           cd "$RUNNER_TEMP/unsigned" && zip -qry "$RUNNER_TEMP/out/WearSync-iOS-$(cat "$GITHUB_WORKSPACE/VERSION")-unsigned.ipa" Payload
+      # In a public repository anyone could download the signed app, whose profile names the account and devices.
       - name: Sign, when a certificate is configured
+        if: github.event.repository.private
         env:
           CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
