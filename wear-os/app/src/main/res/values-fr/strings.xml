@@ -103,4 +103,23 @@
     <string name="connected_iphone">Connecté à l’iPhone</string>
     <string name="connected_off">Connecté, notifications désactivées</string>
     <string name="waiting_iphone">En attente de l’iPhone</string>
+    <string name="reply">Répondre</string>
+    <string name="reply_sending">Envoi par l’iPhone</string>
+    <string name="reply_sent">Envoyé par l’iPhone</string>
+    <string name="reply_failed">Message non envoyé</string>
+    <string name="reply_failed_to">Message à %1$s non envoyé</string>
+    <string name="reply_unknown">L’expéditeur est introuvable sous ce nom dans les contacts de l’iPhone.</string>
+    <string name="reply_several">Plusieurs contacts portent ce nom. Rien n’a été envoyé, pour ne pas écrire à la mauvaise personne.</string>
+    <string name="reply_refused">L’iPhone n’a pas accepté le message. Restez à côté de lui. Dans Réglages &gt; Bluetooth, touchez le bouton d’information à côté de cette montre et activez les notifications et les contacts, s’ils sont proposés.</string>
+    <string name="reply_uncertain_title">Message peut-être non envoyé</string>
+    <string name="reply_uncertain">La connexion a été coupée pendant l’envoi. Vérifiez dans Messages avant de recommencer.</string>
+    <string-array name="quick_replies">
+        <item>OK</item>
+        <item>Oui</item>
+        <item>Non</item>
+        <item>J’arrive</item>
+        <item>Je t’appelle plus tard</item>
+        <item>Merci</item>
+        <item>👍</item>
+    </string-array>
 </resources>

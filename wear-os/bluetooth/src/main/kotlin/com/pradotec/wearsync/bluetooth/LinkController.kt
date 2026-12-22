@@ -46,6 +46,7 @@ class LinkController(private val context: Context, private val handler: Handler,
     private val manager = context.getSystemService(BluetoothManager::class.java)
     private val machine = LinkStateMachine()
     private val peripheral = WatchPeripheral(context, handler, PeripheralEvents())
+    private val records = ClassicRecords(manager?.adapter)
     private var client: IphoneClient? = null
     private var device: BluetoothDevice? = null
     private var appDevice: BluetoothDevice? = null
@@ -62,11 +63,14 @@ class LinkController(private val context: Context, private val handler: Handler,
 
     fun start() {
         registerReceiver()
-        submit(Event.Start(currentProblem()))
+        val problem = currentProblem()
+        if (problem == null) records.publish()
+        submit(Event.Start(problem))
     }
 
     fun stop() {
         submit(Event.Stop)
+        records.withdraw()
         if (receiverRegistered) context.unregisterReceiver(receiver)
         receiverRegistered = false
     }
@@ -258,8 +262,14 @@ class LinkController(private val context: Context, private val handler: Handler,
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 BluetoothAdapter.ACTION_STATE_CHANGED -> when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)) {
-                    BluetoothAdapter.STATE_ON -> if (currentProblem() == null) submit(Event.RadioOn)
-                    BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> submit(Event.RadioOff)
+                    BluetoothAdapter.STATE_ON -> if (currentProblem() == null) {
+                        records.publish()
+                        submit(Event.RadioOn)
+                    }
+                    BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> {
+                        records.withdraw()
+                        submit(Event.RadioOff)
+                    }
                 }
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> onBondChanged(intent)
             }

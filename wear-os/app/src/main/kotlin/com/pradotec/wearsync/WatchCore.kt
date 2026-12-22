@@ -1,5 +1,6 @@
 package com.pradotec.wearsync
 
+import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.ancs.NotificationInbox
+import com.pradotec.wearsync.bluetooth.ClassicPhone
 import com.pradotec.wearsync.bluetooth.LinkController
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.bluetooth.LinkProblem
@@ -24,6 +26,8 @@ import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.media.AmsClient
 import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.media.RemoteCommand
+import com.pradotec.wearsync.messages.Messaging
+import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.BatteryStatus
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ChannelEvent
@@ -41,6 +45,10 @@ import com.pradotec.wearsync.protocol.SecureChannel
 import com.pradotec.wearsync.protocol.WireException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.Executors
+
+/** The last answer given to a message. */
+data class Reply(val itemId: Int, val text: String, /** Null while it is being sent. */ val result: ReplyResult?)
 
 /** Everything the watch UI shows. */
 data class WatchState(
@@ -63,6 +71,7 @@ data class WatchState(
     /** Caller of the phone call answered on the watch. */
     val ongoingCall: String? = null,
     val media: NowPlaying = NowPlaying(),
+    val reply: Reply? = null,
     val settings: NotificationSettings = NotificationSettings(),
     val health: HealthStatus? = null,
     val mtu: Int = 0,
@@ -84,6 +93,10 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         notifier.ongoingCall(caller)
     }
     private val link = LinkController(context, handler, this)
+
+    private val messaging = Messaging(ClassicPhone(context.getSystemService(BluetoothManager::class.java)?.adapter) { storage.phoneAddress })
+    /** Answers wait for each other here: a session may take seconds. */
+    private val messagingThread = Executors.newSingleThreadExecutor()
 
     private val ams = AmsClient(SystemClock::elapsedRealtime, this)
     private val mediaControls = MediaControls(context, handler, ::media)
@@ -193,6 +206,19 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     fun stopRinging() = handler.post {
         notifier.ring(false)
         perform(channel.send(MessageType.FIND_STOP))
+    }
+
+    /** [sender] comes from what the user answered, not from [id], which another message may have taken since. */
+    fun reply(id: Int, sender: String, text: String) = handler.post {
+        update { it.copy(reply = Reply(id, text, result = null)) }
+        messagingThread.execute {
+            val result = messaging.reply(sender, text)
+            handler.post {
+                LinkLog.add("reply: $result")
+                update { it.copy(reply = Reply(id, text, result)) }
+                notifier.replied(inbox.find(id)?.takeIf { it.notification.title == sender }, id, sender, text, result, storage.settings)
+            }
+        }
     }
 
     /** Runs the iOS action whose label the user tapped. */
@@ -417,7 +443,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         ringer.stop()
         update {
             it.copy(
-                paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0,
+                paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(),
             )
         }

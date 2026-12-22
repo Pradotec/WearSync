@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.2.0.apk
+   adb install -r WearSync-WearOS-0.3.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -134,6 +134,14 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 2. On the iPhone: Settings > Bluetooth. If the watch says "Not Connected", tap it, with the Bluetooth settings open
    on the watch.
 3. The Calls screen says "Ready" once iOS uses the watch for calls. Whether it does on a OnePlus Watch 4 is unknown.
+
+## To reply to messages from the watch
+
+1. On the iPhone: Settings > Bluetooth > ⓘ next to the watch. Turn on "Show Notifications" and "Sync Contacts" if they
+   are listed. If they are not and replies are refused, forget the watch there, then pair again.
+2. Open a message from the Messages app on the watch and tap Reply: voice, keyboard or a short answer.
+
+This works for Messages only, with one person at a time, who must be in the contacts or appear as a number.
 
 ## To receive every notification
 

@@ -1,4 +1,4 @@
-# WearSync 0.2.0
+# WearSync 0.3.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -13,6 +13,8 @@
 ## Nouveautés / Changes
 
 - Notifications de l'iPhone sur la montre, avec ou sans l'app iPhone / iPhone notifications, with or without the iPhone app.
+- Nouveau : répondre depuis la montre aux messages de l'app Messages, à une personne à la fois / New: reply to Messages
+  from the watch, to one person at a time.
 - Appels : vibration continue, écran d'appel, et son des appels téléphoniques sur la montre quand iOS l'accepte comme
   kit mains libres / Calls: ringing, call screen, and phone call sound on the watch when iOS accepts it as hands-free.
 - Musique : morceau en cours, lecture, pause, pistes, volume / Music: current track, playback, volume.

@@ -61,6 +61,20 @@ shows it in its own media controls and in WearSync. Buttons follow the commands 
 reported by [galaxy-watch-ios](https://github.com/asp616848/galaxy-watch-ios) are handled: registration is repeated
 after four seconds, and the track is read again whenever the position changes.
 
+## Replies to Messages
+
+ANCS cannot carry a text. WearSync answers as a car does, over classic Bluetooth and without the iPhone app: the
+phone book profile (PBAP) gives the sender's address, and the message profile (MAP) hands the text to iOS, which sends
+it as an iMessage or SMS. [galaxios](https://github.com/sherifrahim/galaxios) reports that this works on a Galaxy Watch;
+the implementation here is separate. Each session opens for one reply and closes.
+
+- The sender is the title of the notification. A number or an e-mail address is used as it is. A name must match exactly
+  one contact; if several share it, nothing is sent.
+- Group conversations have a subtitle in ANCS and get no "Reply".
+- If the link breaks after the text left the watch, WearSync says so and never repeats it by itself.
+- The watch declares itself as a client of both profiles, without which iOS may not offer "Sync Contacts" and "Show
+  Notifications". iOS may read this only when pairing.
+
 ## Bond lost on OnePlus and Oppo
 
 [Watchbridge](https://github.com/Suireos/Watchbridge), developed for these watches, reports that they can drop the

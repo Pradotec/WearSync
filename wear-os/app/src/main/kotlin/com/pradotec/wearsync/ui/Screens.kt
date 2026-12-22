@@ -1,8 +1,13 @@
 package com.pradotec.wearsync.ui
 
 import android.bluetooth.BluetoothManager
+import android.app.RemoteInput
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
 import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,9 +45,13 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import androidx.wear.input.RemoteInputIntentHelper
+import com.pradotec.wearsync.ActionReceiver
 import com.pradotec.wearsync.BuildConfig
 import com.pradotec.wearsync.HandsFree
+import com.pradotec.wearsync.Notifier
 import com.pradotec.wearsync.R
+import com.pradotec.wearsync.Reply
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.ancs.InboxItem
@@ -52,6 +62,7 @@ import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.media.RemoteCommand
+import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
 import java.util.Date
@@ -124,7 +135,7 @@ fun WatchApp(
             }
             composable("${Route.NOTIFICATION}/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.toIntOrNull()
-                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, core) { navigation.popBackStack() }
+                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state.reply?.takeIf { it.itemId == id }, core) { navigation.popBackStack() }
             }
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
             composable(Route.HEALTH) { HealthScreen(state, missingHealth, onRequestHealth) }
@@ -311,9 +322,15 @@ private fun NotificationCard(item: InboxItem, hidden: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun NotificationScreen(item: InboxItem?, core: WatchCore, close: () -> Unit) {
+private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore, close: () -> Unit) {
     if (item == null) return ListScreen(R.string.notification) { note(R.string.gone) }
     val notification = item.notification
+    val replyLabel = stringResource(R.string.reply)
+    val quickReplies = stringArrayResource(R.array.quick_replies)
+    val writer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
+        val text = answer.data?.let(RemoteInput::getResultsFromIntent)?.getCharSequence(ActionReceiver.KEY_TEXT)?.toString()?.trim()
+        if (!text.isNullOrEmpty()) core.reply(item.id, notification.title, text)
+    }
     ListScreen(item.appName) {
         item { Text(notification.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium) }
         if (notification.subtitle.isNotBlank()) {
@@ -321,6 +338,25 @@ private fun NotificationScreen(item: InboxItem?, core: WatchCore, close: () -> U
         }
         item { Text(notification.message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium) }
         note { time(item.receivedAtMs) }
+        if (Messaging.canReply(notification.appId, notification.title, notification.subtitle)) {
+            if (reply != null) {
+                note { reply.text }
+                note(reply.result?.let(Notifier::describe) ?: R.string.reply_sending)
+            }
+            if (reply == null || reply.result != null) action(R.string.reply, primary = true) {
+                val intent: Intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
+                val input = RemoteInput.Builder(ActionReceiver.KEY_TEXT)
+                    .setLabel(replyLabel)
+                    .setChoices(quickReplies)
+                    .build()
+                RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(input))
+                try {
+                    writer.launch(intent)
+                } catch (_: ActivityNotFoundException) {
+                    LinkLog.add("this watch has no text input screen")
+                }
+            }
+        }
         if (item.live) {
             notification.positiveLabel?.let { action({ it }, primary = true) { core.act(item.id, positive = true); close() } }
             notification.negativeLabel?.let { action({ it }) { core.act(item.id, positive = false); close() } }

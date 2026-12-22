@@ -104,4 +104,23 @@
     <string name="connected_iphone">Connected to iPhone</string>
     <string name="connected_off">Connected, notifications off</string>
     <string name="waiting_iphone">Waiting for iPhone</string>
+    <string name="reply">Reply</string>
+    <string name="reply_sending">Sending through the iPhone</string>
+    <string name="reply_sent">Sent by the iPhone</string>
+    <string name="reply_failed">Message not sent</string>
+    <string name="reply_failed_to">Message to %1$s not sent</string>
+    <string name="reply_unknown">The sender was not found in the iPhone’s contacts under this name.</string>
+    <string name="reply_several">Several contacts have this name. Nothing was sent, so that it does not reach the wrong person.</string>
+    <string name="reply_refused">The iPhone did not accept the message. Stay near it. In Settings &gt; Bluetooth, tap the information button next to this watch and turn on notifications and contacts, if they are listed.</string>
+    <string name="reply_uncertain_title">Message perhaps not sent</string>
+    <string name="reply_uncertain">The connection broke while sending. Check in Messages before trying again.</string>
+    <string-array name="quick_replies">
+        <item>OK</item>
+        <item>Yes</item>
+        <item>No</item>
+        <item>On my way</item>
+        <item>I’ll call you later</item>
+        <item>Thank you</item>
+        <item>👍</item>
+    </string-array>
 </resources>

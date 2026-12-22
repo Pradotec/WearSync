@@ -15,12 +15,16 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
 import androidx.core.graphics.createBitmap
 import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
+import com.pradotec.wearsync.messages.Messaging
+import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.Vibration
 import com.pradotec.wearsync.ui.CallActivity
@@ -86,7 +90,37 @@ class Notifier(private val context: Context) {
         // Android drops an app's notifications beyond 50: keep room for new ones over the old backlog.
         if (!alert && item.id !in shown && shown.size >= MAX_QUIET) return
         shown[item.id] = content
+        manager.notify(item.id, build(item, alert, settings, sent = null))
+    }
 
+    /** Ends the "sending" state Android shows, and says what became of the answer. */
+    @SuppressLint("MissingPermission")
+    fun replied(item: InboxItem?, id: Int, sender: String, text: String, result: ReplyResult, settings: NotificationSettings) {
+        if (!allowed) return
+        if (item != null) manager.notify(id, build(item, alert = false, settings, sent = text.takeIf { result == ReplyResult.SENT }))
+        if (result == ReplyResult.SENT) return
+        val reason = context.getString(describe(result))
+        val title = when {
+            result == ReplyResult.UNCERTAIN -> context.getString(R.string.reply_uncertain_title)
+            settings.hideContent -> context.getString(R.string.reply_failed)
+            else -> context.getString(R.string.reply_failed_to, sender)
+        }
+        manager.notify(
+            REPLY_ID,
+            NotificationCompat.Builder(context, NORMAL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(reason)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(reason))
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setAutoCancel(true)
+                .setLocalOnly(true)
+                .build(),
+        )
+    }
+
+    private fun build(item: InboxItem, alert: Boolean, settings: NotificationSettings, sent: String?): Notification {
+        val notification = item.notification
         val call = notification.isCall
         val hidden = settings.hideContent && !call
         val title = if (hidden) item.appName else notification.title.ifBlank { item.appName.ifBlank { "iPhone notification" } }
@@ -97,7 +131,7 @@ class Notifier(private val context: Context) {
             settings.vibration == Vibration.STRONG -> STRONG
             else -> NORMAL
         }
-        val built = NotificationCompat.Builder(context, channel)
+        return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(monogram(item.appName, notification.appId))
             .setColor(ACCENT)
@@ -118,11 +152,30 @@ class Notifier(private val context: Context) {
             .setDeleteIntent(broadcast(ActionReceiver.DISMISS, item.id))
             // iOS decides which actions exist and what they are called.
             .apply {
+                sent?.let { setRemoteInputHistory(arrayOf(it)) }
+                if (Messaging.canReply(notification.appId, notification.title, notification.subtitle)) addAction(replyAction(item))
                 notification.positiveLabel?.let { addAction(0, it, broadcast(ActionReceiver.POSITIVE, item.id)) }
                 notification.negativeLabel?.let { addAction(0, it, broadcast(ActionReceiver.NEGATIVE, item.id)) }
             }
             .build()
-        manager.notify(item.id, built)
+    }
+
+    private fun replyAction(item: InboxItem): NotificationCompat.Action {
+        val intent = Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.REPLY)
+            .putExtra(ActionReceiver.EXTRA_ID, item.id)
+            .putExtra(ActionReceiver.EXTRA_SENDER, item.notification.title)
+        // Mutable, because Android adds the text to it. It can only reach this app's own receiver.
+        val pending = PendingIntent.getBroadcast(context, item.id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return NotificationCompat.Action.Builder(0, context.getString(R.string.reply), pending)
+            .addRemoteInput(
+                RemoteInput.Builder(ActionReceiver.KEY_TEXT)
+                    .setLabel(context.getString(R.string.reply))
+                    .setChoices(context.resources.getStringArray(R.array.quick_replies))
+                    .build(),
+            )
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            .setShowsUserInterface(false)
+            .build()
     }
 
     fun linkNotification(text: String): Notification = NotificationCompat.Builder(context, LINK)
@@ -225,6 +278,16 @@ class Notifier(private val context: Context) {
         const val LINK_ID = 1_000_000_001
         private const val FIND_ID = 1_000_000_002
         private const val CALL_ID = 1_000_000_004
+        private const val REPLY_ID = 1_000_000_005
+
+        @StringRes
+        fun describe(result: ReplyResult): Int = when (result) {
+            ReplyResult.SENT -> R.string.reply_sent
+            ReplyResult.UNKNOWN_CONTACT -> R.string.reply_unknown
+            ReplyResult.SEVERAL_CONTACTS -> R.string.reply_several
+            ReplyResult.REFUSED -> R.string.reply_refused
+            ReplyResult.UNCERTAIN -> R.string.reply_uncertain
+        }
         const val RING_MS = 60_000L
         private const val MAX_QUIET = 40
         private const val ACCENT = 0xFF1E90FF.toInt()

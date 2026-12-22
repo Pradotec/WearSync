@@ -3,7 +3,8 @@
 ## Layers
 
 1. **Bluetooth bonding.** Every WearSync characteristic requires an encrypted link, and ANCS requires bonding.
-   Notifications and music rely on this layer alone: Apple defines ANCS and AMS, and nothing can be added to it.
+   Notifications, music and replies rely on this layer alone: their protocols are fixed, and nothing can be added to
+   them.
 2. **WearSync channel.** Everything between the apps, health data included, is encrypted again end to end.
 
 Notifications and the app channel are independent: an app paired without approval gets nothing.
@@ -36,6 +37,7 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | --- | --- | --- |
 | Keys | Keychain, this device only, after first unlock | encrypted by an Android Keystore key |
 | Notifications | never seen by the app | memory only, the last 50 |
+| Contacts | never read by the app | read from iOS for each reply to a name, then discarded |
 | Health | Apple Health | encrypted queue, deleted once saved, 30 days at most |
 | Backups | Keychain items excluded | disabled |
 

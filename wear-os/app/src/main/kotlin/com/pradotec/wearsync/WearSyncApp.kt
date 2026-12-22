@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import androidx.core.app.RemoteInput
 import androidx.health.services.client.PassiveListenerService
 import androidx.health.services.client.data.DataPointContainer
 import androidx.health.services.client.data.UserActivityInfo
@@ -97,6 +98,11 @@ class ActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             POSITIVE -> context.core.act(id, positive = true)
             NEGATIVE -> context.core.act(id, positive = false)
+            REPLY -> {
+                val sender = intent.getStringExtra(EXTRA_SENDER) ?: return
+                val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_TEXT)?.toString()?.trim()
+                if (!text.isNullOrEmpty()) context.core.reply(id, sender, text)
+            }
             DISMISS -> context.core.dismiss(id)
             END_CALL -> context.core.endCall()
             STOP_RINGING -> context.core.stopRinging()
@@ -109,6 +115,9 @@ class ActionReceiver : BroadcastReceiver() {
         const val DISMISS = "com.pradotec.wearsync.DISMISS"
         const val END_CALL = "com.pradotec.wearsync.END_CALL"
         const val STOP_RINGING = "com.pradotec.wearsync.STOP_RINGING"
+        const val REPLY = "com.pradotec.wearsync.REPLY"
         const val EXTRA_ID = "id"
+        const val EXTRA_SENDER = "sender"
+        const val KEY_TEXT = "text"
     }
 }

@@ -23,6 +23,7 @@ dependencies {
     api(project(":protocol"))
     api(project(":ancs"))
     api(project(":media"))
+    api(project(":messages"))
     api(libs.coroutines.core)
     testImplementation(libs.junit)
 }
