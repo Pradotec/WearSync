@@ -191,7 +191,7 @@ final class WatchLink: NSObject {
         }
         guard let peripheral else {
             // iOS forgot this identifier, as after a network settings reset.
-            fail("iOS no longer knows this watch. Forget it here, then pair it again.")
+            fail(String(localized: "iOS no longer knows this watch. Forget it here, then pair it again."))
             submit(.pause)
             return
         }
@@ -209,7 +209,7 @@ final class WatchLink: NSObject {
 
     private func add(_ peripheral: CBPeripheral, name: String?, rssi: Int?) {
         discovered[peripheral.identifier] = peripheral
-        let candidate = Candidate(id: peripheral.identifier, name: name ?? "Wear OS watch", rssi: rssi)
+        let candidate = Candidate(id: peripheral.identifier, name: name ?? String(localized: "Wear OS watch"), rssi: rssi)
         if let index = candidates.firstIndex(where: { $0.id == candidate.id }) {
             candidates[index] = candidate
         } else {
@@ -287,11 +287,11 @@ final class WatchLink: NSObject {
 
     private static func explanation(_ reason: RejectReason) -> String {
         switch reason {
-        case .pairingClosed: "The watch is not in pairing mode. On the watch, open WearSync and tap Pair iPhone, then try again."
-        case .declined: "Pairing was declined."
-        case .tooManyAttempts: "Too many attempts. Restart pairing on the watch."
-        case .authentication: "The watch could not prove its identity. Forget it and pair again."
-        case .protocolError: "The watch and iPhone apps do not understand each other. Update both."
+        case .pairingClosed: String(localized: "The watch is not in pairing mode. On the watch, open WearSync and tap Pair iPhone, then try again.")
+        case .declined: String(localized: "Pairing was declined.")
+        case .tooManyAttempts: String(localized: "Too many attempts. Restart pairing on the watch.")
+        case .authentication: String(localized: "The watch could not prove its identity. Forget it and pair again.")
+        case .protocolError: String(localized: "The watch and iPhone apps do not understand each other. Update both.")
         }
     }
 }
@@ -333,7 +333,7 @@ extension WatchLink: @preconcurrency CBCentralManagerDelegate {
         log.add("connection failed: \((error as NSError?)?.code ?? 0)")
         if (error as? CBError)?.code == .peerRemovedPairingInformation {
             // Connecting again would fail for ever.
-            fail("The watch no longer remembers this iPhone. In Settings > Bluetooth, forget the watch, then pair it again.")
+            fail(String(localized: "The watch no longer remembers this iPhone. In Settings > Bluetooth, forget the watch, then pair it again."))
             submit(.pause)
         } else {
             submit(.connectionFailed)

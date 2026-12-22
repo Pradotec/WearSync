@@ -1,0 +1,57 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSBluetoothAlwaysUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync se connecte à votre montre en Bluetooth pour partager les notifications, les données de santé, le niveau des batteries et la fonction Trouver mon iPhone."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync connects to your watch over Bluetooth to share notifications, health data, battery levels and Find My Phone."
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync affiche les données qu’il a enregistrées depuis votre montre."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync shows the data it saved from your watch."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync enregistre dans l’app Santé la fréquence cardiaque, les pas, le sommeil, les entraînements et les autres données mesurées par votre montre."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync saves the heart rate, steps, sleep, workouts and other data measured by your watch to Apple Health."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -37,9 +37,10 @@ jobs:
           path: artifacts
           pattern: "{wear-os-apk,ios-ipa}"
           merge-multiple: true
-      - name: Publish as a draft, to be checked by a person
+      # A pre-release, until the test plan has been run on real devices.
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd artifacts && sha256sum * > SHA256SUMS)
-          gh release create "$GITHUB_REF_NAME" artifacts/* --draft --generate-notes --title "WearSync ${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" artifacts/* --prerelease --notes-file CHANGELOG.md --title "WearSync ${GITHUB_REF_NAME#v}"

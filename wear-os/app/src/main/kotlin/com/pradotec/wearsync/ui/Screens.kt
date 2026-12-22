@@ -3,6 +3,7 @@ package com.pradotec.wearsync.ui
 import android.bluetooth.BluetoothManager
 import android.os.Build
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -135,6 +137,9 @@ fun WatchApp(
 }
 
 @Composable
+private fun ListScreen(@StringRes title: Int, content: TransformingLazyColumnScope.() -> Unit) = ListScreen(stringResource(title), content)
+
+@Composable
 private fun ListScreen(title: String, content: TransformingLazyColumnScope.() -> Unit) {
     val list = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = list) { padding ->
@@ -145,22 +150,36 @@ private fun ListScreen(title: String, content: TransformingLazyColumnScope.() ->
     }
 }
 
-private fun TransformingLazyColumnScope.note(text: String, color: Color? = null) = item {
+private fun TransformingLazyColumnScope.note(@StringRes text: Int) = note { stringResource(text) }
+
+private fun TransformingLazyColumnScope.note(text: @Composable () -> String) = item {
     Text(
-        text,
+        text(),
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodySmall,
-        color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
-private fun TransformingLazyColumnScope.action(label: String, detail: String? = null, primary: Boolean = false, onClick: () -> Unit) = item {
-    val secondary: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = detail?.let { { Text(it) } }
+private fun TransformingLazyColumnScope.action(
+    @StringRes label: Int,
+    detail: (@Composable () -> String)? = null,
+    primary: Boolean = false,
+    onClick: () -> Unit,
+) = action({ stringResource(label) }, detail, primary, onClick)
+
+private fun TransformingLazyColumnScope.action(
+    label: @Composable () -> String,
+    detail: (@Composable () -> String)? = null,
+    primary: Boolean = false,
+    onClick: () -> Unit,
+) = item {
+    val secondary: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = detail?.let { { Text(it()) } }
     if (primary) {
-        Button(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { Text(label) }
+        Button(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { Text(label()) }
     } else {
-        FilledTonalButton(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { Text(label) }
+        FilledTonalButton(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { Text(label()) }
     }
 }
 
@@ -169,7 +188,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
     ListScreen("WearSync") {
         item {
             Text(
-                status(state),
+                stringResource(status(state)),
                 Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
@@ -177,48 +196,50 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
             )
         }
         state.phoneBattery?.let { level ->
-            note("iPhone $level%" + if (state.phoneCharging) ", charging" else "")
+            note { stringResource(if (state.phoneCharging) R.string.phone_charging else R.string.phone_battery, level) }
         }
         if (permissionsMissing) {
-            note("WearSync needs Bluetooth and notification access.")
-            action("Allow", primary = true, onClick = onRequestPermissions)
+            note(R.string.needs_access)
+            action(R.string.allow, primary = true, onClick = onRequestPermissions)
         } else {
             help(state)?.let { note(it) }
-            if (!state.paired) action("Pair iPhone", primary = true) {
+            if (!state.paired) action(R.string.pair_iphone, primary = true) {
                 core.startPairing(Pairing.WITH_APP)
                 open(Route.PAIRING)
             }
         }
         if (state.paired) {
-            action("Notifications", detail = "${state.notifications.size} on iPhone") { open(Route.NOTIFICATIONS) }
-            action("Music", detail = state.media.title.ifBlank { null }) { open(Route.MUSIC) }
-            action("Calls") { open(Route.CALLS) }
+            action(R.string.notifications, detail = { stringResource(R.string.on_iphone, state.notifications.size) }) { open(Route.NOTIFICATIONS) }
+            action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }
+            action(R.string.calls) { open(Route.CALLS) }
             if (state.appConnected) {
-                action(if (state.ringingPhone) "Stop ringing" else "Find iPhone") { core.ringPhone(!state.ringingPhone) }
+                action(if (state.ringingPhone) R.string.stop_ringing else R.string.find_iphone) { core.ringPhone(!state.ringingPhone) }
             }
         }
-        action("Health") { open(Route.HEALTH) }
-        action("Settings") { open(Route.SETTINGS) }
+        action(R.string.health) { open(Route.HEALTH) }
+        action(R.string.settings) { open(Route.SETTINGS) }
     }
 
-private fun status(state: WatchState) = when (state.link) {
-    LinkStateMachine.State.READY -> "Connected"
-    LinkStateMachine.State.LIMITED -> "Connected, no notifications"
-    LinkStateMachine.State.STOPPED -> "Not running"
-    LinkStateMachine.State.UNAVAILABLE -> "Bluetooth unavailable"
-    LinkStateMachine.State.ADVERTISING -> if (state.paired) "Looking for iPhone" else "Not paired"
-    LinkStateMachine.State.RECOVERING -> "Trying again soon"
-    else -> "Connecting"
+@StringRes
+private fun status(state: WatchState): Int = when (state.link) {
+    LinkStateMachine.State.READY -> R.string.connected
+    LinkStateMachine.State.LIMITED -> R.string.connected_limited
+    LinkStateMachine.State.STOPPED -> R.string.not_running
+    LinkStateMachine.State.UNAVAILABLE -> R.string.bluetooth_unavailable
+    LinkStateMachine.State.ADVERTISING -> if (state.paired) R.string.looking else R.string.not_paired
+    LinkStateMachine.State.RECOVERING -> R.string.retrying
+    else -> R.string.connecting
 }
 
-private fun help(state: WatchState): String? = when (state.problem) {
-    LinkProblem.BLUETOOTH_OFF -> "Turn on Bluetooth."
-    LinkProblem.PERMISSION_MISSING -> "Allow access to nearby devices."
-    LinkProblem.ADVERTISING_UNSUPPORTED -> "This watch cannot advertise over Bluetooth LE, which WearSync needs."
-    LinkProblem.BONDING_FAILED -> "Bluetooth pairing failed. On the iPhone, forget this watch in Settings > Bluetooth, then pair again."
-    LinkProblem.BOND_LOST -> "This watch lost its Bluetooth pairing. Turn Bluetooth off and on again on the watch. If that is not enough, forget this watch in the iPhone's Bluetooth settings and pair again."
-    LinkProblem.NOTIFICATIONS_NOT_SHARED -> "On the iPhone, open Settings > Bluetooth, tap the info button next to this watch and turn on Share System Notifications."
-    LinkProblem.SETUP_FAILED -> "The connection could not be completed."
+@StringRes
+private fun help(state: WatchState): Int? = when (state.problem) {
+    LinkProblem.BLUETOOTH_OFF -> R.string.help_bluetooth_off
+    LinkProblem.PERMISSION_MISSING -> R.string.help_permission
+    LinkProblem.ADVERTISING_UNSUPPORTED -> R.string.help_advertising
+    LinkProblem.BONDING_FAILED -> R.string.help_bonding
+    LinkProblem.BOND_LOST -> R.string.help_bond_lost
+    LinkProblem.NOTIFICATIONS_NOT_SHARED -> R.string.help_not_shared
+    LinkProblem.SETUP_FAILED -> R.string.help_setup
     null -> null
 }
 
@@ -228,10 +249,10 @@ private fun PairingScreen(state: WatchState, core: WatchCore, close: () -> Unit)
     LaunchedEffect(state.pairing, state.pairingCode, state.appConnected) {
         if (state.pairing == Pairing.CLOSED && state.pairingCode == null && state.appConnected) close()
     }
-    ListScreen("Pair iPhone") {
+    ListScreen(R.string.pair_iphone) {
         val code = state.pairingCode
         if (code != null) {
-            note("Does the iPhone show this code?")
+            note(R.string.same_code)
             item {
                 Text(
                     "${code.take(3)} ${code.drop(3)}",
@@ -241,40 +262,40 @@ private fun PairingScreen(state: WatchState, core: WatchCore, close: () -> Unit)
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            action("Yes, pair", primary = true) { core.answerPairing(true) }
-            action("No") { core.answerPairing(false) }
+            action(R.string.yes_pair, primary = true) { core.answerPairing(true) }
+            action(R.string.no) { core.answerPairing(false) }
         } else if (state.pairing != Pairing.CLOSED) {
             if (state.pairing == Pairing.WITH_APP) {
-                note("On the iPhone, open WearSync, then Devices, and choose this watch.")
+                note(R.string.pair_with_app)
             } else {
-                note("On the iPhone, open Settings > Bluetooth and tap this watch. If it is not listed, connect to it once with a Bluetooth app such as nRF Connect. Then accept the pairing.")
+                note(R.string.pair_without_app)
             }
             if (state.link != LinkStateMachine.State.ADVERTISING) note(status(state))
             help(state)?.let { note(it) }
             if (state.pairing == Pairing.WITH_APP) {
-                action("No iPhone app") { core.startPairing(Pairing.WITHOUT_APP) }
-                note("Notifications and calls only, without Health.")
+                action(R.string.no_iphone_app) { core.startPairing(Pairing.WITHOUT_APP) }
+                note(R.string.without_app_limits)
             }
-            action("Cancel") {
+            action(R.string.cancel) {
                 core.cancelPairing()
                 close()
             }
         } else if (state.link == LinkStateMachine.State.READY) {
-            note("Connected. The iPhone's notifications arrive on this watch.")
-            action("Done", primary = true, onClick = close)
+            note(R.string.pairing_works)
+            action(R.string.done, primary = true, onClick = close)
         } else {
-            note("Pairing is closed.")
-            action("Start again", primary = true) { core.startPairing(Pairing.WITH_APP) }
+            note(R.string.pairing_closed)
+            action(R.string.start_again, primary = true) { core.startPairing(Pairing.WITH_APP) }
         }
     }
 }
 
 @Composable
-private fun NotificationsScreen(state: WatchState, open: (Int) -> Unit) = ListScreen("Notifications") {
-    if (state.notifications.isEmpty()) note("Nothing on the iPhone right now.")
+private fun NotificationsScreen(state: WatchState, open: (Int) -> Unit) = ListScreen(R.string.notifications) {
+    if (state.notifications.isEmpty()) note(R.string.no_notifications)
     items(state.notifications, key = { it.id }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
     if (state.history.isNotEmpty()) {
-        item { ListHeader { Text("Earlier") } }
+        item { ListHeader { Text(stringResource(R.string.earlier)) } }
         items(state.history, key = { "past-${it.id}" }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
     }
 }
@@ -291,7 +312,7 @@ private fun NotificationCard(item: InboxItem, hidden: Boolean, onClick: () -> Un
 
 @Composable
 private fun NotificationScreen(item: InboxItem?, core: WatchCore, close: () -> Unit) {
-    if (item == null) return ListScreen("Notification") { note("It is no longer on the iPhone.") }
+    if (item == null) return ListScreen(R.string.notification) { note(R.string.gone) }
     val notification = item.notification
     ListScreen(item.appName) {
         item { Text(notification.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium) }
@@ -299,50 +320,52 @@ private fun NotificationScreen(item: InboxItem?, core: WatchCore, close: () -> U
             item { Text(notification.subtitle, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall) }
         }
         item { Text(notification.message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium) }
-        note(time(item.receivedAtMs))
+        note { time(item.receivedAtMs) }
         if (item.live) {
-            notification.positiveLabel?.let { action(it, primary = true) { core.act(item.id, positive = true); close() } }
-            notification.negativeLabel?.let { action(it) { core.act(item.id, positive = false); close() } }
+            notification.positiveLabel?.let { action({ it }, primary = true) { core.act(item.id, positive = true); close() } }
+            notification.negativeLabel?.let { action({ it }) { core.act(item.id, positive = false); close() } }
         }
     }
 }
 
 @Composable
-private fun HealthScreen(state: WatchState, missing: List<String>, onRequest: () -> Unit) = ListScreen("Health") {
-    note("With your permission, WearSync reads health data on this watch and sends it, encrypted, to Apple Health on your iPhone. It goes nowhere else.")
+private fun HealthScreen(state: WatchState, missing: List<String>, onRequest: () -> Unit) = ListScreen(R.string.health) {
+    note(R.string.health_intro)
     if (missing.isNotEmpty()) {
         val background = missing == listOf(HealthSync.BACKGROUND_PERMISSION)
-        action(if (background) "Allow all the time" else "Allow health access", primary = true, onClick = onRequest)
-        if (background) note("Needed to measure when this screen is closed, for example at night.")
+        action(if (background) R.string.allow_always else R.string.allow_health, primary = true, onClick = onRequest)
+        if (background) note(R.string.always_reason)
     }
-    val health = state.health ?: return@ListScreen note("Checking what this watch can measure.")
+    val health = state.health ?: return@ListScreen note(R.string.health_checking)
     items(HealthKind.entries) { kind ->
         val text = when (kind) {
-            in health.permitted -> if (kind == HealthKind.SLEEP) sleepSource(health.sleep) else "on"
-            in health.available -> "not allowed"
-            else -> "not offered by this watch"
+            in health.permitted -> if (kind == HealthKind.SLEEP) sleepSource(health.sleep) else R.string.health_on
+            in health.available -> R.string.health_denied
+            else -> R.string.health_absent
         }
-        Text("${label(kind)}: $text", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.health_line, stringResource(label(kind)), stringResource(text)), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall)
     }
-    note(if (health.pending == 0) "Nothing waiting to be sent." else "${health.pending} batches waiting for the iPhone.")
+    if (health.pending == 0) note(R.string.nothing_pending) else note { stringResource(R.string.health_pending, health.pending) }
 }
 
-private fun sleepSource(source: SleepSource) = when (source) {
-    SleepSource.SESSIONS -> "on, with sessions from a sleep app"
-    SleepSource.SYSTEM_STATE -> "on, asleep or awake only"
-    SleepSource.NONE -> "waiting for a sleep app to share data"
+@StringRes
+private fun sleepSource(source: SleepSource): Int = when (source) {
+    SleepSource.SESSIONS -> R.string.sleep_sessions
+    SleepSource.SYSTEM_STATE -> R.string.sleep_state
+    SleepSource.NONE -> R.string.sleep_none
 }
 
-private fun label(kind: HealthKind) = when (kind) {
-    HealthKind.HEART_RATE -> "Heart rate"
-    HealthKind.STEPS -> "Steps"
-    HealthKind.DISTANCE -> "Distance"
-    HealthKind.FLOORS -> "Floors"
-    HealthKind.ACTIVE_ENERGY -> "Active energy"
-    HealthKind.RESTING_HEART_RATE -> "Resting heart rate"
-    HealthKind.OXYGEN_SATURATION -> "Blood oxygen"
-    HealthKind.SLEEP -> "Sleep"
-    HealthKind.WORKOUT -> "Workouts"
+@StringRes
+private fun label(kind: HealthKind): Int = when (kind) {
+    HealthKind.HEART_RATE -> R.string.heart_rate
+    HealthKind.STEPS -> R.string.steps
+    HealthKind.DISTANCE -> R.string.distance
+    HealthKind.FLOORS -> R.string.floors
+    HealthKind.ACTIVE_ENERGY -> R.string.active_energy
+    HealthKind.RESTING_HEART_RATE -> R.string.resting_heart_rate
+    HealthKind.OXYGEN_SATURATION -> R.string.blood_oxygen
+    HealthKind.SLEEP -> R.string.sleep
+    HealthKind.WORKOUT -> R.string.workouts
 }
 
 @Composable
@@ -350,51 +373,51 @@ fun CallScreen(item: InboxItem, core: WatchCore) = ListScreen(item.appName) {
     val call = item.notification
     item {
         Text(
-            call.title.ifBlank { "Incoming call" },
+            call.title.ifBlank { stringResource(R.string.incoming_call) },
             Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleLarge,
         )
     }
-    if (call.message.isNotBlank()) note(call.message)
+    if (call.message.isNotBlank()) note { call.message }
     // iOS names the actions it offers, which some apps do not have.
-    call.positiveLabel?.let { action(it, primary = true) { core.act(item.id, positive = true) } }
-    call.negativeLabel?.let { action(it) { core.act(item.id, positive = false) } }
-    action("Silence") { core.silenceCall() }
+    call.positiveLabel?.let { action({ it }, primary = true) { core.act(item.id, positive = true) } }
+    call.negativeLabel?.let { action({ it }) { core.act(item.id, positive = false) } }
+    action(R.string.silence) { core.silenceCall() }
 }
 
 @Composable
-fun OngoingCallScreen(caller: String, core: WatchCore) = ListScreen("Call") {
+fun OngoingCallScreen(caller: String, core: WatchCore) = ListScreen(R.string.call) {
     item { Text(caller, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge) }
-    note("If you hear nothing here, choose this watch as the audio output on the iPhone.")
-    action("End call", primary = true) { core.endCall() }
+    note(R.string.call_no_sound)
+    action(R.string.end_call, primary = true) { core.endCall() }
 }
 
 @Composable
 private fun CallsScreen(allowed: Boolean, core: WatchCore, onRequest: () -> Unit) {
     val status = if (allowed) core.handsFree.status else HandsFree.Status.NOT_ALLOWED
-    ListScreen("Calls") {
+    ListScreen(R.string.calls) {
         when (status) {
             HandsFree.Status.NOT_ALLOWED -> {
-                note("To talk on the watch during phone calls, WearSync must be allowed to answer them.")
-                action("Allow", primary = true, onClick = onRequest)
+                note(R.string.calls_permission)
+                action(R.string.allow, primary = true, onClick = onRequest)
             }
             HandsFree.Status.NOT_CONNECTED -> {
-                note("The iPhone does not use this watch for call sound yet.")
-                note("On the iPhone, open Settings > Bluetooth and tap this watch if it says Not Connected. On the watch, keep the Bluetooth settings open meanwhile.")
+                note(R.string.calls_not_connected)
+                note(R.string.calls_connect)
             }
-            HandsFree.Status.CONNECTED -> note("Ready: phone calls answered here can be heard on the watch.")
+            HandsFree.Status.CONNECTED -> note(R.string.calls_ready)
         }
-        note("WhatsApp, Snapchat and other Internet calls ring here, but iOS keeps their sound on the iPhone.")
+        note(R.string.calls_internet)
     }
 }
 
 @Composable
 private fun MusicScreen(state: WatchState, core: WatchCore) {
     val media = state.media
-    ListScreen(media.app.ifBlank { "Music" }) {
-        if (state.link != LinkStateMachine.State.READY) return@ListScreen note("The iPhone is not connected.")
-        if (media.isEmpty) note("Start something on the iPhone.") else {
+    ListScreen(media.app.ifBlank { stringResource(R.string.music) }) {
+        if (state.link != LinkStateMachine.State.READY) return@ListScreen note(R.string.not_connected)
+        if (media.isEmpty) note(R.string.start_music) else {
             item {
                 Text(
                     media.title,
@@ -405,46 +428,46 @@ private fun MusicScreen(state: WatchState, core: WatchCore) {
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            if (media.artist.isNotBlank()) note(media.artist)
+            if (media.artist.isNotBlank()) note { media.artist }
         }
         item {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-                MediaButton(media, core, RemoteCommand.PREVIOUS, R.drawable.ic_previous, "Previous")
-                if (media.playing) MediaButton(media, core, RemoteCommand.PAUSE, R.drawable.ic_pause, "Pause")
-                else MediaButton(media, core, RemoteCommand.PLAY, R.drawable.ic_play, "Play")
-                MediaButton(media, core, RemoteCommand.NEXT, R.drawable.ic_next, "Next")
+                MediaButton(media, core, RemoteCommand.PREVIOUS, R.drawable.ic_previous, R.string.previous)
+                if (media.playing) MediaButton(media, core, RemoteCommand.PAUSE, R.drawable.ic_pause, R.string.pause)
+                else MediaButton(media, core, RemoteCommand.PLAY, R.drawable.ic_play, R.string.play)
+                MediaButton(media, core, RemoteCommand.NEXT, R.drawable.ic_next, R.string.next)
             }
         }
         if (media.commands != null && media.accepts(RemoteCommand.VOLUME_UP)) {
-            action("Volume up", detail = media.volume?.let { "${(it * 100).toInt()}%" }) { core.media(RemoteCommand.VOLUME_UP) }
-            action("Volume down") { core.media(RemoteCommand.VOLUME_DOWN) }
+            action(R.string.volume_up, detail = media.volume?.let { volume -> { "${(volume * 100).toInt()}%" } }) { core.media(RemoteCommand.VOLUME_UP) }
+            action(R.string.volume_down) { core.media(RemoteCommand.VOLUME_DOWN) }
         }
     }
 }
 
 @Composable
-private fun MediaButton(media: NowPlaying, core: WatchCore, command: RemoteCommand, icon: Int, label: String) =
-    FilledTonalIconButton({ core.media(command) }, enabled = media.accepts(command)) { Icon(painterResource(icon), label) }
+private fun MediaButton(media: NowPlaying, core: WatchCore, command: RemoteCommand, icon: Int, @StringRes label: Int) =
+    FilledTonalIconButton({ core.media(command) }, enabled = media.accepts(command)) { Icon(painterResource(icon), stringResource(label)) }
 
 @Composable
-private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) = ListScreen("Settings") {
-    note("Notification preferences are set in the iPhone app.")
-    action(if (state.paired) "Pair another iPhone" else "Pair iPhone") {
+private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) = ListScreen(R.string.settings) {
+    note(R.string.settings_on_iphone)
+    action(if (state.paired) R.string.pair_another else R.string.pair_iphone) {
         core.startPairing(Pairing.WITH_APP)
         open(Route.PAIRING)
     }
     if (state.paired) {
-        action("Reconnect") { core.reconnect() }
+        action(R.string.reconnect) { core.reconnect() }
         item {
             Button(
                 { core.forgetPhone() },
                 Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Forget iPhone") }
+            ) { Text(stringResource(R.string.forget_iphone)) }
         }
     }
-    action("Diagnostics") { open(Route.DIAGNOSTICS) }
-    note("WearSync ${BuildConfig.VERSION_NAME}")
+    action(R.string.diagnostics) { open(Route.DIAGNOSTICS) }
+    note { "WearSync ${BuildConfig.VERSION_NAME}" }
 }
 
 @Composable
@@ -465,9 +488,9 @@ private fun DiagnosticsScreen(state: WatchState) {
         "LE 2M PHY" to "${adapter?.isLe2MPhySupported}",
         "Extended advertising" to "${adapter?.isLeExtendedAdvertisingSupported}",
     )
-    ListScreen("Diagnostics") {
+    ListScreen(R.string.diagnostics) {
         items(facts) { (name, value) -> Text("$name: $value", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall) }
-        item { ListHeader { Text("Events") } }
+        item { ListHeader { Text(stringResource(R.string.events)) } }
         items(log.reversed()) { Text("${time(it.atMs)} ${it.text}", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyExtraSmall) }
     }
 }

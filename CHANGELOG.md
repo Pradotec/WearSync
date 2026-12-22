@@ -1,0 +1,25 @@
+# WearSync 0.2.0
+
+**Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
+*Test version: not tried on a real iPhone or watch yet.*
+
+## Fichiers / Files
+
+- `WearSync-iOS-…-unsigned.ipa` : app iPhone, à signer avant de l'installer / iPhone app, to be signed before installing.
+- `WearSync-WearOS-…apk` : app de la montre / watch app.
+
+[Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveautés / Changes
+
+- Notifications de l'iPhone sur la montre, avec ou sans l'app iPhone / iPhone notifications, with or without the iPhone app.
+- Appels : vibration continue, écran d'appel, et son des appels téléphoniques sur la montre quand iOS l'accepte comme
+  kit mains libres / Calls: ringing, call screen, and phone call sound on the watch when iOS accepts it as hands-free.
+- Musique : morceau en cours, lecture, pause, pistes, volume / Music: current track, playback, volume.
+- Santé : les mesures de la montre vont dans l'app Santé, le sommeil seulement si la montre le partage / Health: watch
+  measurements go to Apple Health, sleep only if the watch shares it.
+- Batteries et recherche des deux appareils / Batteries and finding either device.
+- Les deux apps sont en français et en anglais / Both apps are in French and English.
+
+L'APK est signé avec une clé temporaire : pour mettre à jour, il faudra peut-être désinstaller l'ancienne version, puis
+refaire l'association. / The APK has a temporary key: updating may require uninstalling the old one and pairing again.

@@ -37,7 +37,7 @@ class LinkService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(Notifier.LINK_ID, core.linkNotification("Starting"), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        startForeground(Notifier.LINK_ID, core.linkNotification(getString(R.string.starting)), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         core.start()
         scope.launch {
             core.state.map { describe(it.link) }.distinctUntilChanged().collect {
@@ -55,10 +55,10 @@ class LinkService : Service() {
     }
 
     private fun describe(state: LinkStateMachine.State) = when (state) {
-        LinkStateMachine.State.READY -> "Connected to iPhone"
-        LinkStateMachine.State.LIMITED -> "Connected, notifications off"
-        LinkStateMachine.State.UNAVAILABLE -> "Bluetooth unavailable"
-        else -> "Waiting for iPhone"
+        LinkStateMachine.State.READY -> getString(R.string.connected_iphone)
+        LinkStateMachine.State.LIMITED -> getString(R.string.connected_off)
+        LinkStateMachine.State.UNAVAILABLE -> getString(R.string.bluetooth_unavailable)
+        else -> getString(R.string.waiting_iphone)
     }
 
     companion object {

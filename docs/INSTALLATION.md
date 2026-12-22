@@ -10,8 +10,7 @@ No computer is needed with iOS 27, but two third-party tools are. **Not tried ye
 1. Install and open [siboot](https://github.com/FrizzleM/siboot#how-to-use-it), following its instructions. It signs
    apps on the iPhone with a free Apple account. It asks for that account: use a secondary one, and only the official
    address, since its author warns about copies that could steal it.
-2. In Safari, signed in to GitHub, download `ios-ipa` from the latest successful *iOS* run and `wear-os-apk` from the
-   latest successful *Wear OS* run. Tap both in Files to extract them.
+2. In Safari, download the `.ipa` and the `.apk` from the latest [release](https://github.com/Pradotec/WearSync/releases).
 3. In siboot, install WearSync's `.ipa` from Files, then trust the account in Settings > General > VPN & Device
    Management.
 4. In the same way, install the `ADBClient.ipa` of [ADB Client](https://github.com/lionlggnd/ADBClient-iOS), an
@@ -63,7 +62,7 @@ Only do this on your own watch.
 
 ## Watch
 
-1. Download `wear-os-apk` from the latest successful *Wear OS* run in the repository's Actions tab.
+1. Download the `.apk` from the latest [release](https://github.com/Pradotec/WearSync/releases).
 2. On the watch, open Settings > About, tap the build number seven times, then turn on ADB debugging and
    wireless debugging in Developer options. Menu names may differ on OxygenOS Watch.
 3. Choose "Pair new device" on the watch, then use the addresses and code it shows:
@@ -77,7 +76,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.1.0.apk
+   adb install -r WearSync-WearOS-0.2.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.

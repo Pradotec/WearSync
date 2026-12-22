@@ -210,7 +210,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private fun actOnWatch(item: InboxItem, positive: Boolean): Boolean {
         val call = item.notification
         if (call.category != Category.INCOMING_CALL || call.appId != HandsFree.PHONE_APP || !handsFree.isRinging) return false
-        val done = if (positive) handsFree.answer(call.title.ifBlank { "Phone call" }) else handsFree.end()
+        val done = if (positive) handsFree.answer(call.title.ifBlank { context.getString(R.string.phone_call) }) else handsFree.end()
         // Still ringing: the watch's phone system did nothing, so let the iPhone do it.
         if (done) handler.postDelayed({
             if (handsFree.isRinging && inbox.find(item.id)?.live == true) ancs.performAction(call.uid, positive)

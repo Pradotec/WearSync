@@ -37,15 +37,15 @@ class Notifier(private val context: Context) {
         val system = context.getSystemService(NotificationManager::class.java)
         system.createNotificationChannels(
             listOf(
-                channel(NORMAL, "Notifications", longArrayOf(0, 60)),
-                channel(STRONG, "Notifications, strong", longArrayOf(0, 250, 120, 250)),
+                channel(NORMAL, context.getString(R.string.notifications), longArrayOf(0, 60)),
+                channel(STRONG, context.getString(R.string.notifications_strong), longArrayOf(0, 250, 120, 250)),
                 // CallRinger vibrates: a channel can only do it once.
-                NotificationChannel(CALLS, "Calls", NotificationManager.IMPORTANCE_HIGH).apply {
+                NotificationChannel(CALLS, context.getString(R.string.calls), NotificationManager.IMPORTANCE_HIGH).apply {
                     enableVibration(false)
                     setSound(null, null)
                 },
-                NotificationChannel(LINK, "Connection", NotificationManager.IMPORTANCE_LOW),
-                NotificationChannel(FIND, "Find my watch", NotificationManager.IMPORTANCE_HIGH).apply {
+                NotificationChannel(LINK, context.getString(R.string.connection), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(FIND, context.getString(R.string.find_watch), NotificationManager.IMPORTANCE_HIGH).apply {
                     vibrationPattern = longArrayOf(0, 800, 400)
                     enableVibration(true)
                     setBypassDnd(true)
@@ -90,7 +90,7 @@ class Notifier(private val context: Context) {
         val call = notification.isCall
         val hidden = settings.hideContent && !call
         val title = if (hidden) item.appName else notification.title.ifBlank { item.appName.ifBlank { "iPhone notification" } }
-        val text = if (hidden) "New notification" else
+        val text = if (hidden) context.getString(R.string.new_notification) else
             listOf(notification.subtitle, notification.message).filter(String::isNotBlank).joinToString("\n")
         val channel = when {
             call -> CALLS
@@ -145,12 +145,12 @@ class Notifier(private val context: Context) {
             NotificationCompat.Builder(context, LINK)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(caller)
-                .setContentText("Call in progress")
+                .setContentText(context.getString(R.string.call_in_progress))
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setOngoing(true)
                 .setLocalOnly(true)
                 .setContentIntent(callScreen())
-                .addAction(0, "End", broadcast(ActionReceiver.END_CALL, 0))
+                .addAction(0, context.getString(R.string.end_call), broadcast(ActionReceiver.END_CALL, 0))
                 .build(),
         )
     }
@@ -162,12 +162,12 @@ class Notifier(private val context: Context) {
         val stop = broadcast(ActionReceiver.STOP_RINGING, 0)
         val notification = NotificationCompat.Builder(context, FIND)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Your iPhone is looking for this watch")
+            .setContentTitle(context.getString(R.string.looking_for_watch))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setTimeoutAfter(RING_MS)
             .setDeleteIntent(stop)
-            .addAction(0, "Found it", stop)
+            .addAction(0, context.getString(R.string.found), stop)
             .build()
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
         manager.notify(FIND_ID, notification)

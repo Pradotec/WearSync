@@ -17,7 +17,6 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 - **Contacts**: only if a need remains, since iOS already sends the caller's name.
 - **Workout details**: distance and energy inside the workout.
 - **Health from iPhone to watch**: showing the iPhone's steps on the watch.
-- French interface.
 
 ## Not possible with public APIs
 

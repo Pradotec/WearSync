@@ -25,7 +25,7 @@ class MediaControls(private val context: Context, private val handler: Handler, 
     private var session: MediaSession? = null
 
     init {
-        notifications.createNotificationChannel(NotificationChannel(CHANNEL, "Music", NotificationManager.IMPORTANCE_LOW))
+        notifications.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.music), NotificationManager.IMPORTANCE_LOW))
     }
 
     fun update(playing: NowPlaying) {
