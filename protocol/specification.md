@@ -112,6 +112,20 @@ have an id.
 | 7 oxygen saturation | 0 to 1 | same |
 | 8 sleep | | id string, version u64, detailed u8, count u16, then stage u8 (0 asleep, 1 awake, 2 light, 3 deep, 4 REM), start u64, end u64 |
 | 9 workout | | id string, version u64, activity u8, start u64, end u64 |
+| 10 workout recorded by WearSync | | see below, one per batch |
+
+A recorded workout holds everything the watch measured during it. The watch does not send its passive heart rate and
+distance for the same time, which would count twice. Times other than the first two are u32 milliseconds since the start:
+
+`id string | activity u8 | flags u8 (1 indoor) | start u64 | end u64` then five lists, each preceded by its u16 count:
+
+1. pauses: start, end
+2. energy: start, end, kilocalories f32, with those burned at rest
+3. distance: start, end, metres f32
+4. heart rate: time, beats per minute f32
+5. route: time, latitude i32 and longitude i32 in 1e-7 degrees, altitude f32 in metres or NaN, accuracy f32 in metres
+
+A long workout is thinned to fit in one packet; its totals stay the same.
 
 The watch sends one batch and waits. The iPhone sends HEALTH_ACK only after Apple Health saved it, and the
 watch only then deletes it. Without an answer the batch is sent again after the next HEALTH_REQUEST. The

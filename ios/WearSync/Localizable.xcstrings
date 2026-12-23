@@ -1486,17 +1486,6 @@
         }
       }
     },
-    "WearSync only asks to write what your watch measured. It cannot read the rest of your health data.": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "WearSync demande seulement à écrire ce que votre montre a mesuré. Il ne peut pas lire vos autres données de santé."
-          }
-        }
-      }
-    },
     "WearSync removes its keys and settings on both devices. To remove the Bluetooth pairing too, also forget the watch in Settings > Bluetooth.": {
       "extractionState": "manual",
       "localizations": {
@@ -1504,6 +1493,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "WearSync supprime ses clés et ses réglages des deux appareils. Pour supprimer aussi l’association Bluetooth, oubliez la montre dans Réglages > Bluetooth."
+          }
+        }
+      }
+    },
+    "WearSync writes what your watch measured. It only reads your weight, to leave the energy your body uses at rest out of workouts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync enregistre ce que votre montre a mesuré. L’app lit seulement votre poids, pour retirer des entraînements l’énergie dépensée au repos."
           }
         }
       }

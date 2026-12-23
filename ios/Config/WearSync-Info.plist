@@ -7,7 +7,7 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>WearSync saves the heart rate, steps, sleep, workouts and other data measured by your watch to Apple Health.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>WearSync shows the data it saved from your watch.</string>
+	<string>WearSync shows the data it saved from your watch, and reads your weight to work out the active energy of your workouts.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>WearSync shows your next events on your watch.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>

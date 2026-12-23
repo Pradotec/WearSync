@@ -1,4 +1,4 @@
-# WearSync 0.4.0
+# WearSync 0.5.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,16 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.5.0 / New in 0.5.0
+
+- Entraînements enregistrés par WearSync : 12 activités, avec cœur, distance, allure, calories et parcours GPS, envoyés
+  dans l'app Santé / Workouts recorded by WearSync: 12 kinds, with heart rate, distance, pace, energy and GPS route.
+- Anneaux d'activité sur la montre : pas, minutes actives, heures avec mouvement, avec objectifs réglables / Activity
+  rings on the watch: steps, active minutes, moving hours, with goals.
+- Les pas du jour sur les cadrans qui l'acceptent / Today's steps on watch faces that accept them.
+
+Ces nouveautés demandent aussi la nouvelle app iPhone pour l'envoi vers Santé. / Saving to Health needs the new iPhone app.
 
 ## Nouveau dans la 0.4.0 / New in 0.4.0
 

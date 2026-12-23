@@ -64,5 +64,9 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-25 Calendar | Turn it on in the iPhone app's Settings, add, move and delete an event, complete a reminder on the watch | Same agenda on both within a minute with the iPhone app running; one alert per event; note the delay with the app in the background |
 | T-26 Watch face | Add the iPhone battery and next event to a watch face, and the WearSync tile | Right values, updated after a change; tapping opens WearSync |
 | T-27 iPhone left behind | Turn it on, leave the iPhone and walk away, with the watch's screen off; then a normal day | One vibration about a minute after the loss, gone on return; note false alerts |
+| T-28 Workouts | A run outdoors of 20 minutes with a pause, next to a phone or watch that measures it too; then a treadmill and a strength workout | Time, distance, heart rate and route close to the other device; in Apple Health once, with its route; note the battery used |
+| T-29 Workout interruptions | During one: iPhone away, a call, WearSync stopped in the watch's settings, screen off for 10 minutes | Goes on, or keeps what was recorded; arrives once the iPhone is back |
+| T-30 Rings | A day of wear, a brisk walk of 10 minutes, a workout | Steps equal to the watch's own; active minutes and hours plausible; new at midnight |
+| T-31 No double count | Compare the distance of a day with a run in Apple Health and in the watch's own app | Same distance, the run counted once |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

@@ -20,8 +20,10 @@ import com.pradotec.wearsync.protocol.HealthBatch
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.HealthStatus
 import com.pradotec.wearsync.protocol.Quantity
+import com.pradotec.wearsync.protocol.RecordedWorkout
 import com.pradotec.wearsync.protocol.SleepSession
 import com.pradotec.wearsync.protocol.SleepSource
+import com.pradotec.wearsync.protocol.WireException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.File
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Collects health data on the watch and hands it to the iPhone, one acknowledged batch at a time.
@@ -42,9 +47,10 @@ import java.time.Instant
  */
 class HealthSync(
     private val context: Context,
-    vault: Vault,
+    private val vault: Vault,
     private val listener: PassiveListenerServiceClass,
     private val onStatus: (HealthStatus) -> Unit,
+    private val onDay: (DayActivity) -> Unit,
     private val send: (ByteArray) -> Unit,
     private val log: (String) -> Unit,
 ) {
@@ -52,6 +58,27 @@ class HealthSync(
     private val mutex = Mutex()
     private val queue = HealthQueue(context, vault)
     private val importer = HealthConnectImporter(context, queue)
+    private val dayFile = File(context.noBackupFilesDir, "day")
+    private var day = readDay()
+
+    val workouts = WorkoutRecorder(
+        context, vault,
+        object : WorkoutRecorder.Listener {
+            override fun onStarted(startMs: Long, heartRate: Boolean, distance: Boolean) = run("workout") {
+                queue.setWindow(HealthQueue.Window(startMs, Long.MAX_VALUE, heartRate, distance))
+            }
+            override fun onDiscarded(startMs: Long) = run("workout") { queue.removeWindow(startMs) }
+            override fun onFinished(workout: RecordedWorkout) = run("workout") {
+                queue.windows().firstOrNull { it.startMs == workout.startMs }?.let { queue.setWindow(it.copy(endMs = workout.endMs)) }
+                queue.add(HealthBatch.Recorded(workout))
+                setDay(today().let { it.copy(activeMs = it.activeMs + workout.activeMs) })
+                report()
+                sendNext()
+            }
+        },
+        log,
+    )
+
     private val passive by lazy { HealthServices.getClient(context).passiveMonitoringClient }
 
     private val heartRate = SampleThinner()
@@ -74,6 +101,8 @@ class HealthSync(
         if (job != null) return
         job = scope.launch {
             guarded("sleep recovery") { if (rebooted()) sleep.onInterrupted()?.let(::storeSleep) }
+            guarded("activity") { onDay(today()) }
+            workouts.recover()
             guarded("registration") { register() }
             while (isActive) {
                 guarded("import") { import() }
@@ -119,6 +148,7 @@ class HealthSync(
 
     fun clear() = run("erasure") {
         queue.clear()
+        setDay(DayActivity(LocalDate.now()))
         report()
     }
 
@@ -128,12 +158,20 @@ class HealthSync(
             val at = it.getTimeInstant(boot).toEpochMilli()
             Quantity(at, at, it.value)
         }
-        store(HealthKind.HEART_RATE, heartRate.reduce(beats))
+        // A workout has its own, more precise measurements: Apple Health would add up both.
+        val windows = queue.windows()
+        store(HealthKind.HEART_RATE, heartRate.reduce(beats.filter { beat -> windows.none { it.heartRate && beat in it } }))
         SUMMED.forEach { (kind, type) ->
             val points = data.getData(type).map {
                 Quantity(it.getStartInstant(boot).toEpochMilli(), it.getEndInstant(boot).toEpochMilli(), it.value.toDouble())
             }
-            store(kind, sums.getValue(kind).add(points))
+            val kept = if (kind == HealthKind.DISTANCE) points.filter { point -> windows.none { it.distance && point in it } } else points
+            store(kind, sums.getValue(kind).add(kept))
+            if (kind == HealthKind.STEPS) setDay(today().withSteps(points, ZoneId.systemDefault()) { step -> windows.none { step in it } })
+        }
+        data.getData(DataType.STEPS_DAILY).lastOrNull()?.let {
+            val total = Quantity(it.getStartInstant(boot).toEpochMilli(), it.getEndInstant(boot).toEpochMilli(), it.value.toDouble())
+            setDay(today().withTotal(total, ZoneId.systemDefault()))
         }
         closeSums(force = false)
         sleep.onSignOfLife(System.currentTimeMillis())
@@ -163,8 +201,9 @@ class HealthSync(
         if (allowed.isEmpty() && !maySleep) {
             passive.clearPassiveListenerServiceAsync().await()
         } else {
+            val daily = setOf(DataType.STEPS_DAILY).filter { HealthKind.STEPS in allowed && it in capabilities.supportedDataTypesPassiveMonitoring }
             val config = PassiveListenerConfig.builder()
-                .setDataTypes(allowed.values.toSet())
+                .setDataTypes(allowed.values.toSet() + daily)
                 .setShouldUserActivityInfoBeRequested(maySleep)
                 .build()
             passive.setPassiveListenerServiceAsync(listener.value, config).await()
@@ -184,6 +223,7 @@ class HealthSync(
 
     private suspend fun import() {
         queue.prune(System.currentTimeMillis() - RETENTION_MS).let { if (it > 0) log("health: $it old batches dropped") }
+        queue.windows().filter { it.endMs < System.currentTimeMillis() - WINDOW_MS }.forEach { queue.removeWindow(it.startMs) }
         closeSums(force = false)
         importer.import(importer.permitted())
         sendNext()
@@ -202,6 +242,21 @@ class HealthSync(
         val source = if (queue.state(SESSIONS_FOUND) != null) SleepSource.SESSIONS else status.sleep
         onStatus(status.copy(sleep = source, pending = queue.count()))
     }
+
+    private fun today() = day.on(LocalDate.now())
+
+    private fun setDay(value: DayActivity) {
+        if (value == day) return
+        day = value
+        dayFile.writeBytes(vault.seal(value.encode()))
+        onDay(value)
+    }
+
+    private fun readDay(): DayActivity = try {
+        dayFile.takeIf { it.exists() }?.readBytes()?.let(vault::open)?.let(DayActivity::decode)
+    } catch (_: WireException) {
+        null
+    } ?: DayActivity(LocalDate.now())
 
     private fun store(kind: HealthKind, items: List<Quantity>) =
         items.chunked(MAX_BATCH).forEach { queue.add(HealthBatch.Quantities(kind, it)) }
@@ -242,6 +297,9 @@ class HealthSync(
         private const val IMPORT_INTERVAL_MS = 30 * 60_000L
         private const val RETENTION_MS = 30L * 24 * 3_600_000
         private const val MAX_BATCH = 300
+
+        /** Passive measurements may come late, but not that late. */
+        private const val WINDOW_MS = 3L * 24 * 3_600_000
         private const val ASLEEP_SINCE = "asleepSince"
         private const val LAST_SEEN = "lastSeen"
         internal const val SESSIONS_FOUND = "sessionsFound"
@@ -253,7 +311,7 @@ class HealthSync(
         )
         private val MEASURED: Map<HealthKind, DataType<*, *>> = SUMMED + (HealthKind.HEART_RATE to DataType.HEART_RATE_BPM)
 
-        private val HEART_RATE_PERMISSION =
+        internal val HEART_RATE_PERMISSION =
             if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE" else Manifest.permission.BODY_SENSORS
 
         /** Asked first. */

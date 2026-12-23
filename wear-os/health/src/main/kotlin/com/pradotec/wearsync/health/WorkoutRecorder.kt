@@ -1,0 +1,322 @@
+package com.pradotec.wearsync.health
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.SystemClock
+import androidx.concurrent.futures.await
+import androidx.health.services.client.ExerciseUpdateCallback
+import androidx.health.services.client.HealthServices
+import androidx.health.services.client.data.Availability
+import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.DeltaDataType
+import androidx.health.services.client.data.ExerciseConfig
+import androidx.health.services.client.data.ExerciseEndReason
+import androidx.health.services.client.data.ExerciseLapSummary
+import androidx.health.services.client.data.ExerciseState
+import androidx.health.services.client.data.ExerciseTrackedStatus
+import androidx.health.services.client.data.ExerciseType
+import androidx.health.services.client.data.ExerciseUpdate
+import androidx.health.services.client.data.IntervalDataPoint
+import androidx.health.services.client.data.LocationAccuracy
+import androidx.health.services.client.data.LocationAvailability
+import com.pradotec.wearsync.protocol.Quantity
+import com.pradotec.wearsync.protocol.RecordedWorkout
+import com.pradotec.wearsync.protocol.TrackPoint
+import com.pradotec.wearsync.protocol.WireException
+import com.pradotec.wearsync.protocol.WorkoutActivity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.time.Instant
+
+/** The workouts on offer. No swimming: the watch would need its water mode, which has no public API. */
+enum class WorkoutChoice(val activity: WorkoutActivity, internal val type: ExerciseType, val indoor: Boolean) {
+    RUN(WorkoutActivity.RUNNING, ExerciseType.RUNNING, false),
+    WALK(WorkoutActivity.WALKING, ExerciseType.WALKING, false),
+    HIKE(WorkoutActivity.HIKING, ExerciseType.HIKING, false),
+    BIKE(WorkoutActivity.CYCLING, ExerciseType.BIKING, false),
+    TREADMILL(WorkoutActivity.RUNNING, ExerciseType.RUNNING_TREADMILL, true),
+    INDOOR_BIKE(WorkoutActivity.CYCLING, ExerciseType.BIKING_STATIONARY, true),
+    STRENGTH(WorkoutActivity.STRENGTH, ExerciseType.STRENGTH_TRAINING, true),
+    HIIT(WorkoutActivity.HIIT, ExerciseType.HIGH_INTENSITY_INTERVAL_TRAINING, true),
+    ELLIPTICAL(WorkoutActivity.ELLIPTICAL, ExerciseType.ELLIPTICAL, true),
+    ROWING(WorkoutActivity.ROWING, ExerciseType.ROWING_MACHINE, true),
+    YOGA(WorkoutActivity.YOGA, ExerciseType.YOGA, true),
+    OTHER(WorkoutActivity.OTHER, ExerciseType.WORKOUT, true),
+}
+
+/** The workout under way, or the one that just ended, for the screen. */
+data class WorkoutState(
+    val activity: WorkoutActivity,
+    val indoor: Boolean,
+    val phase: Phase,
+    /** Active time at [asOfMs], on the clock of [SystemClock.elapsedRealtime]. It runs on while [Phase.ACTIVE]. */
+    val activeMs: Long = 0,
+    val asOfMs: Long = 0,
+    val heartRate: Int? = null,
+    val distanceMetres: Double = 0.0,
+    val kilocalories: Double = 0.0,
+    val gps: Gps = Gps.OFF,
+    val problem: Problem? = null,
+) {
+    enum class Phase { STARTING, ACTIVE, PAUSED, SAVED, TOO_SHORT, FAILED }
+    enum class Gps { OFF, SEARCHING, FOUND }
+    enum class Problem { UNSUPPORTED, OTHER_APP, PERMISSION, SYSTEM }
+
+    val running get() = phase <= Phase.PAUSED
+
+    fun activeMsAt(elapsedRealtimeMs: Long) = activeMs + if (phase == Phase.ACTIVE) (elapsedRealtimeMs - asOfMs).coerceAtLeast(0) else 0
+}
+
+/** Records workouts with Health Services, which does the measuring, the GPS and the power saving. */
+class WorkoutRecorder internal constructor(
+    private val context: Context,
+    private val vault: Vault,
+    private val listener: Listener,
+    private val log: (String) -> Unit,
+) {
+    internal interface Listener {
+        /** From now on, passive measurements of these [kinds] would count twice. */
+        fun onStarted(startMs: Long, heartRate: Boolean, distance: Boolean)
+        fun onFinished(workout: RecordedWorkout)
+        fun onDiscarded(startMs: Long)
+    }
+
+    private val dispatcher = Dispatchers.Default.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val mutex = Mutex()
+    private val client by lazy { HealthServices.getClient(context).exerciseClient }
+    private val mutable = MutableStateFlow<WorkoutState?>(null)
+    val state: StateFlow<WorkoutState?> = mutable.asStateFlow()
+
+    /** The workout under way survives the app: it is written here every minute. */
+    private val checkpoint = File(context.noBackupFilesDir, "workout")
+    private var workout: WorkoutLog? = null
+    private var lastSaveMs = 0L
+    private var registered = false
+
+    /** A workout was under way when the app stopped. */
+    val hasUnfinished: Boolean get() = checkpoint.exists()
+
+    fun start(choice: WorkoutChoice) {
+        if (mutable.value?.running == true) return
+        show(WorkoutState(choice.activity, choice.indoor, WorkoutState.Phase.STARTING))
+        run("start") { begin(choice) }
+    }
+
+    private suspend fun begin(choice: WorkoutChoice) {
+        val capabilities = client.getCapabilitiesAsync().await()
+        if (choice.type !in capabilities.supportedExerciseTypes) return fail(WorkoutState.Problem.UNSUPPORTED)
+        // Starting would silently end the other app's workout.
+        if (client.getCurrentExerciseInfoAsync().await().exerciseTrackedStatus == ExerciseTrackedStatus.OTHER_APP_IN_PROGRESS) {
+            return fail(WorkoutState.Problem.OTHER_APP)
+        }
+        if (!granted(Manifest.permission.ACTIVITY_RECOGNITION)) return fail(WorkoutState.Problem.PERMISSION)
+
+        val gps = !choice.indoor && granted(Manifest.permission.ACCESS_FINE_LOCATION)
+        val wanted = buildSet<DataType<*, *>> {
+            if (granted(HealthSync.HEART_RATE_PERMISSION)) add(DataType.HEART_RATE_BPM)
+            add(DataType.CALORIES)
+            if (choice.activity in WITH_DISTANCE) add(DataType.DISTANCE)
+            if (gps) add(DataType.LOCATION)
+        }
+        val types = wanted intersect capabilities.getExerciseTypeCapabilities(choice.type).supportedDataTypes
+        val now = System.currentTimeMillis()
+        val log = WorkoutLog(RecordedWorkout("watch-$now", choice.activity, choice.indoor, now, now))
+        workout = log
+        register()
+        try {
+            client.startExerciseAsync(
+                ExerciseConfig.builder(choice.type)
+                    .setDataTypes(types)
+                    .setIsAutoPauseAndResumeEnabled(false)
+                    .setIsGpsEnabled(DataType.LOCATION in types)
+                    .build(),
+            ).await()
+        } catch (e: Exception) {
+            workout = null
+            throw e
+        }
+        this.log("workout: started with ${types.joinToString { it.name }}")
+        listener.onStarted(now, DataType.HEART_RATE_BPM in types, DataType.DISTANCE in types && choice.activity != WorkoutActivity.CYCLING)
+        update { it.copy(gps = if (DataType.LOCATION in types) WorkoutState.Gps.SEARCHING else WorkoutState.Gps.OFF) }
+        save()
+    }
+
+    fun pause() = run("pause") { client.pauseExerciseAsync().await() }
+    fun resume() = run("resume") { client.resumeExerciseAsync().await() }
+
+    fun end() = run("end") {
+        try {
+            client.endExerciseAsync().await() // the last measurements and the end come through the callback
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            finish(System.currentTimeMillis()) // it had ended already
+        }
+    }
+
+    /** Leaves the summary, or the error. */
+    fun close() = run("close") { if (mutable.value?.running != true) show(null) }
+
+    /** After a restart of the app: goes on with its workout, or keeps what was recorded of it. */
+    fun recover() = run("recovery") {
+        if (workout != null || !checkpoint.exists()) return@run
+        val saved = try {
+            vault.open(checkpoint.readBytes())?.let(RecordedWorkout::decode)
+        } catch (_: WireException) {
+            null
+        }
+        if (saved == null) {
+            checkpoint.delete()
+            return@run
+        }
+        workout = WorkoutLog(saved)
+        if (client.getCurrentExerciseInfoAsync().await().exerciseTrackedStatus == ExerciseTrackedStatus.OWNED_EXERCISE_IN_PROGRESS) {
+            log("workout: resumed after a restart")
+            show(WorkoutState(saved.activity, saved.indoor, WorkoutState.Phase.STARTING))
+            register()
+        } else {
+            log("workout: ended while the app was not running")
+            show(WorkoutState(saved.activity, saved.indoor, WorkoutState.Phase.ACTIVE, saved.activeMs, SystemClock.elapsedRealtime()))
+            finish(saved.endMs)
+        }
+    }
+
+    private fun register() {
+        if (registered) return
+        registered = true
+        client.setUpdateCallback(dispatcher.asExecutor(), callback)
+    }
+
+    private val callback = object : ExerciseUpdateCallback {
+        override fun onRegistered() = Unit
+        override fun onRegistrationFailed(throwable: Throwable) {
+            registered = false
+            log("workout: no updates: ${throwable.javaClass.simpleName}")
+        }
+        override fun onLapSummaryReceived(lapSummary: ExerciseLapSummary) = Unit
+        override fun onExerciseUpdateReceived(update: ExerciseUpdate) = run("update") { onUpdate(update) }
+        override fun onAvailabilityChanged(dataType: DataType<*, *>, availability: Availability) {
+            if (availability !is LocationAvailability) return
+            val found = availability == LocationAvailability.ACQUIRED_TETHERED || availability == LocationAvailability.ACQUIRED_UNTETHERED
+            run("location") { update { it.copy(gps = if (found) WorkoutState.Gps.FOUND else WorkoutState.Gps.SEARCHING) } }
+        }
+    }
+
+    private fun onUpdate(update: ExerciseUpdate) {
+        val log = workout ?: return
+        val boot = Instant.ofEpochMilli(System.currentTimeMillis() - SystemClock.elapsedRealtime())
+        val metrics = update.latestMetrics
+        fun quantities(type: DeltaDataType<Double, IntervalDataPoint<Double>>) = metrics.getData(type).map {
+            Quantity(it.getStartInstant(boot).toEpochMilli(), it.getEndInstant(boot).toEpochMilli(), it.value)
+        }
+        log.onEnergy(quantities(DataType.CALORIES))
+        log.onDistance(quantities(DataType.DISTANCE))
+        log.onHeartRate(metrics.getData(DataType.HEART_RATE_BPM).map { point ->
+            point.getTimeInstant(boot).toEpochMilli().let { Quantity(it, it, point.value) }
+        })
+        log.onRoute(metrics.getData(DataType.LOCATION).map { point ->
+            TrackPoint(
+                point.getTimeInstant(boot).toEpochMilli(), point.value.latitude, point.value.longitude, point.value.altitude.toFloat(),
+                (point.accuracy as? LocationAccuracy)?.horizontalPositionErrorMeters?.toFloat() ?: 0f,
+            )
+        })
+
+        val info = update.exerciseStateInfo
+        val at = boot.plus(update.getUpdateDurationFromBoot()).toEpochMilli()
+        when {
+            info.state.isEnded -> return finish(if (info.endReason == ExerciseEndReason.AUTO_END_MISSING_LISTENER) log.build(at).lastDataMs() else at)
+            info.state.isPaused -> log.onPaused(at)
+            info.state == ExerciseState.ACTIVE -> log.onResumed(at)
+        }
+        val duration = update.activeDurationCheckpoint
+        update {
+            it.copy(
+                phase = when {
+                    info.state.isPaused -> WorkoutState.Phase.PAUSED
+                    info.state == ExerciseState.ACTIVE -> WorkoutState.Phase.ACTIVE
+                    else -> it.phase
+                },
+                activeMs = duration?.activeDuration?.toMillis() ?: it.activeMs,
+                asOfMs = duration?.let { point -> point.time.toEpochMilli() - boot.toEpochMilli() } ?: it.asOfMs,
+                // An old value would pass for the current one.
+                heartRate = log.lastHeartRate?.takeIf { beat -> at - beat.startMs < STALE_MS }?.value?.toInt(),
+                distanceMetres = log.distanceMetres,
+                kilocalories = log.kilocalories,
+            )
+        }
+        if (SystemClock.elapsedRealtime() - lastSaveMs > SAVE_MS) save()
+    }
+
+    private fun RecordedWorkout.lastDataMs() =
+        listOfNotNull(startMs, energy.lastOrNull()?.endMs, distance.lastOrNull()?.endMs, heartRate.lastOrNull()?.endMs).max()
+
+    private fun save() {
+        lastSaveMs = SystemClock.elapsedRealtime()
+        workout?.let { checkpoint.writeBytes(vault.seal(it.build(System.currentTimeMillis()).encode())) }
+    }
+
+    private fun finish(endMs: Long) {
+        val done = workout?.build(endMs) ?: return
+        workout = null
+        val long = done.activeMs >= MIN_MS
+        if (long) listener.onFinished(done) else listener.onDiscarded(done.startMs)
+        checkpoint.delete()
+        log("workout: ended, ${if (long) "kept" else "too short"}")
+        update {
+            it.copy(
+                phase = if (long) WorkoutState.Phase.SAVED else WorkoutState.Phase.TOO_SHORT, activeMs = done.activeMs,
+                distanceMetres = done.distance.sumOf { part -> part.value }, kilocalories = done.energy.sumOf { part -> part.value },
+                heartRate = done.heartRate.takeIf { beats -> beats.isNotEmpty() }?.map { beat -> beat.value }?.average()?.toInt(),
+            )
+        }
+    }
+
+    private fun fail(problem: WorkoutState.Problem) = update { it.copy(phase = WorkoutState.Phase.FAILED, problem = problem) }
+    private fun show(state: WorkoutState?) { mutable.value = state }
+    private fun update(change: (WorkoutState) -> WorkoutState) { mutable.value = mutable.value?.let(change) }
+    private fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun run(what: String, block: suspend () -> Unit) {
+        scope.launch {
+            mutex.withLock {
+                try {
+                    block()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log("workout: $what failed: ${e.javaClass.simpleName}")
+                    if (workout == null) fail(WorkoutState.Problem.SYSTEM)
+                }
+            }
+        }
+    }
+
+    companion object {
+        /** Activities whose distance has a place in Apple Health. */
+        private val WITH_DISTANCE = setOf(WorkoutActivity.RUNNING, WorkoutActivity.WALKING, WorkoutActivity.HIKING, WorkoutActivity.CYCLING)
+        private const val SAVE_MS = 60_000L
+        private const val MIN_MS = 60_000L
+        private const val STALE_MS = 15_000L
+
+        fun permissions(choice: WorkoutChoice) = buildList {
+            add(Manifest.permission.ACTIVITY_RECOGNITION)
+            add(HealthSync.HEART_RATE_PERMISSION)
+            if (!choice.indoor) {
+                add(Manifest.permission.ACCESS_FINE_LOCATION)
+                add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+        }
+    }
+}

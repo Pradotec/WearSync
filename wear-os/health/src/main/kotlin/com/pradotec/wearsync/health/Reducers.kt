@@ -24,6 +24,9 @@ internal class SampleThinner(private val intervalMs: Long = 60_000) {
 internal class IncrementSummer(private val intervalMs: Long = 300_000) {
     private var open: Quantity? = null
 
+    /** The sum that may still grow. */
+    val current: Quantity? get() = open
+
     /** Returns the sums that can no longer change. */
     fun add(increments: List<Quantity>): List<Quantity> = buildList {
         increments.filter { it.value > 0 && it.endMs >= it.startMs }.sortedBy { it.startMs }.forEach { next ->

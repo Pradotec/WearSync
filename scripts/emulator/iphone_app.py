@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 SERVICE, INFO, RX, TX = (UUID(f"5753000{n}-6B1F-4E0B-9C5A-2D7E8F3A1C40") for n in range(1, 5))
 CLIENT_HELLO, SERVER_HELLO, CLIENT_REVEAL, SERVER_FINISHED, REJECT, SEALED = 1, 2, 3, 4, 5, 0x10
 PAIRING_DECISION, AGENDA, REMINDER_DONE = 0x10, 0x80, 0x81
+HEALTH_REQUEST, HEALTH_BATCH, HEALTH_ACK = 0x70, 0x71, 0x72
 
 
 def public(key):
@@ -42,6 +43,27 @@ def agenda(items):
     return struct.pack(">H", len(items)) + b"".join(
         struct.pack(">BQQ", all_day | reminder << 1, int(start * 1000), int(end * 1000)) + string(id) + string(title) + string(location)
         for all_day, reminder, start, end, id, title, location in items)
+
+
+def workout(batch):
+    """The contents of a HEALTH_BATCH with a recorded workout, in short."""
+    assert batch[8:11] == b"\x0a\0\1", f"not a recorded workout: {batch[:16].hex()}"
+    at = 13 + struct.unpack_from(">H", batch, 11)[0]
+    activity, flags, start, end = struct.unpack_from(">BBQQ", batch, at)
+    at += 18
+    lists = []
+    for record in (">II", ">IIf", ">IIf", ">If", ">Iiiff"):
+        count = struct.unpack_from(">H", batch, at)[0]
+        size = struct.calcsize(record)
+        lists.append([struct.unpack_from(record, batch, at + 2 + i * size) for i in range(count)])
+        at += 2 + count * size
+    assert at == len(batch), "unread bytes"
+    pauses, energy, distance, beats, route = lists
+    return {
+        "activity": activity, "active": (end - start - sum(b - a for a, b in pauses)) / 1000, "pauses": len(pauses),
+        "kcal": round(sum(e[2] for e in energy), 1), "metres": round(sum(d[2] for d in distance)), "heart rates": len(beats),
+        "places": len(route),
+    }
 
 
 class Handshake:

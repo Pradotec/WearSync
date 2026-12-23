@@ -14,7 +14,7 @@ struct HealthView: View {
                     Section {
                         Button("Connect to Apple Health") { Task { await health.requestAuthorization() } }
                     } footer: {
-                        Text("WearSync only asks to write what your watch measured. It cannot read the rest of your health data.")
+                        Text("WearSync writes what your watch measured. It only reads your weight, to leave the energy your body uses at rest out of workouts.")
                     }
                 }
                 today(health.summary)
@@ -55,7 +55,7 @@ struct HealthView: View {
 
     private func kinds(_ health: HealthModel) -> some View {
         Section {
-            ForEach(HealthKind.allCases, id: \.self) { kind in
+            ForEach(HealthKind.allCases.filter { $0 != .recordedWorkout }, id: \.self) { kind in
                 LabeledContent(name(kind)) { Text(state(kind, health)).multilineTextAlignment(.trailing) }
             }
         } header: {
@@ -88,7 +88,7 @@ struct HealthView: View {
         case .restingHeartRate: "Resting heart rate"
         case .oxygenSaturation: "Blood oxygen"
         case .sleep: "Sleep"
-        case .workout: "Workouts"
+        case .workout, .recordedWorkout: "Workouts"
         }
     }
 }

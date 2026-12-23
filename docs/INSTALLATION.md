@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.4.0.apk
+   adb install -r WearSync-WearOS-0.5.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -142,6 +142,14 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 2. Open a message from the Messages app on the watch and tap Reply: voice, keyboard or a short answer.
 
 This works for Messages only, with one person at a time, who must be in the contacts or appear as a number.
+
+## Workouts and activity
+
+- Watch: WearSync > Workout > choose one. Allow physical activity, heart rate and, outdoors, the precise location. Pause
+  first to end it. Workouts of less than a minute are not kept.
+- iPhone: allow everything WearSync asks for in Apple Health, weight included, and enter your weight there: without it,
+  workouts have no calories, since the watch only gives a total that includes the body at rest.
+- Watch: WearSync > Activity shows the rings, and Goals changes them.
 
 ## Calendar, watch face and left-behind alert
 

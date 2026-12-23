@@ -326,6 +326,7 @@ class Notifier(private val context: Context) {
     companion object {
         const val LINK_ID = 1_000_000_001
         private const val FIND_ID = 1_000_000_002
+        const val WORKOUT_ID = 1_000_000_007
         private const val SEPARATION_ID = 1_000_000_003
         private const val CALL_ID = 1_000_000_004
         private const val REPLY_ID = 1_000_000_005
@@ -346,7 +347,7 @@ class Notifier(private val context: Context) {
         /** How long an alert may stay on screen. */
         private const val ON_SCREEN_MS = 30_000L
         private const val CALLS = "calls"
-        private const val LINK = "link"
+        const val LINK = "link"
         private const val FIND = "find"
     }
 }

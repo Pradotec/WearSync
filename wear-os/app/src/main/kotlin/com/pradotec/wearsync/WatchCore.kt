@@ -22,6 +22,8 @@ import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
 import com.pradotec.wearsync.bluetooth.Pairing
+import com.pradotec.wearsync.health.DayActivity
+import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.media.AmsClient
 import com.pradotec.wearsync.media.NowPlaying
@@ -47,6 +49,7 @@ import com.pradotec.wearsync.protocol.SecureChannel
 import com.pradotec.wearsync.protocol.WireException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalDate
 import java.util.concurrent.Executors
 
 /** The last answer given to a message. */
@@ -80,6 +83,8 @@ data class WatchState(
     val lastPacketAtMs: Long? = null,
     val agenda: Agenda = Agenda(),
     val separationAlert: Boolean = false,
+    val day: DayActivity = DayActivity(LocalDate.now()),
+    val goals: Goals = Goals(),
 )
 
 /**
@@ -120,6 +125,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 sendHealthStatus()
             }
         },
+        onDay = { day -> handler.post { update { it.copy(day = day) } } },
         send = { batch -> handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_BATCH, batch)) } },
         log = LinkLog::add,
     )
@@ -145,7 +151,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val state: StateFlow<WatchState> = mutable
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -209,6 +215,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         if (!channel.isEstablished) return@post
         perform(channel.send(MessageType.REMINDER_DONE, ByteWriter().string(id).toByteArray()))
         setAgenda(mutable.value.agenda.without(id))
+    }
+
+    fun setGoals(goals: Goals) = handler.post {
+        storage.goals = goals
+        update { it.copy(goals = goals) }
     }
 
     fun setSeparationAlert(enabled: Boolean) = handler.post {

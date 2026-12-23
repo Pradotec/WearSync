@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.pradotec.wearsync.protocol.HealthBatch
 import com.pradotec.wearsync.protocol.HealthKind
+import com.pradotec.wearsync.protocol.Quantity
 import com.pradotec.wearsync.protocol.WireException
 
 /** Encrypts what is written to disk. */
@@ -69,9 +70,36 @@ internal class HealthQueue(context: Context, private val vault: Vault) : SQLiteO
         writableDatabase.insertWithOnConflict("state", null, ContentValues().apply { put("name", name); put("value", value) }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** Workouts recorded by WearSync, from their start to their end or to [Long.MAX_VALUE]. */
+    fun windows(): List<Window> = readableDatabase.rawQuery("SELECT name, value FROM state WHERE name LIKE '$WINDOW%'", null).use { rows ->
+        buildList {
+            while (rows.moveToNext()) {
+                val (start, flags) = rows.getString(0).removePrefix(WINDOW).split("-").map(String::toLong)
+                add(Window(start, rows.getLong(1), heartRate = flags and 1 != 0L, distance = flags and 2 != 0L))
+            }
+        }
+    }
+
+    fun setWindow(window: Window) {
+        removeWindow(window.startMs)
+        setState("$WINDOW${window.startMs}-${(if (window.heartRate) 1 else 0) + (if (window.distance) 2 else 0)}", window.endMs)
+    }
+
+    fun removeWindow(startMs: Long) {
+        writableDatabase.delete("state", "name LIKE ?", arrayOf("$WINDOW$startMs-%"))
+    }
+
+    data class Window(val startMs: Long, val endMs: Long, val heartRate: Boolean, val distance: Boolean) {
+        operator fun contains(item: Quantity) = (item.startMs + item.endMs) / 2 in startMs..endMs
+    }
+
     fun prune(olderThanMs: Long): Int = writableDatabase.delete("batch", "created < ?", arrayOf(olderThanMs.toString()))
 
     fun clear() = transaction { listOf("batch", "imported", "state").forEach { delete(it, null, null) } }
+
+    private companion object {
+        const val WINDOW = "workout-"
+    }
 
     private fun isValid(data: ByteArray) = try {
         HealthBatch.decode(data)

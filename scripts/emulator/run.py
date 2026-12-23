@@ -15,7 +15,8 @@ import iphone_app
 from fake_iphone import FakeIphone, Notification
 
 PACKAGE = "com.pradotec.wearsync"
-PERMISSIONS = ["BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "ANSWER_PHONE_CALLS"]
+PERMISSIONS = ["BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "ANSWER_PHONE_CALLS",
+               "ACTIVITY_RECOGNITION", "health.READ_HEART_RATE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
 apk, output = sys.argv[1], pathlib.Path(sys.argv[2])
 output.mkdir(parents=True, exist_ok=True)
 started = time.monotonic()
@@ -248,7 +249,39 @@ async def scenario(phone):
     await see("Dentiste")
     await aside(screenshot, "7-tile")
 
-    # The iPhone stays behind, then is found again.
+    # A run, with the measurements that Health Services invents for tests.
+    for action in ("USE_SYNTHETIC_PROVIDERS", "synthetic.user.START_RUNNING"):
+        log(await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False))
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
+    await tap("Course")
+    await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
+    await asyncio.sleep(35)
+    await aside(screenshot, "8-workout")
+    log(f"on screen: {[text for text, *_ in await aside(screen)]}")
+    await tap("Pause")
+    await see("En pause", 15)
+    await tap("Reprendre")
+    await until("the workout runs again", lambda: any(text == "Pause" for text, *_ in screen()), 15)
+    await asyncio.sleep(30)
+    await tap("Pause")
+    await tap("Terminer")
+    await see("app Santé", 20)
+    await aside(screenshot, "9-workout-saved")
+    await app.send(iphone_app.HEALTH_REQUEST, (1 << 9).to_bytes(4))
+    batch = await until("the iPhone received the workout", lambda: next((p for t, p in app.received if t == iphone_app.HEALTH_BATCH), None), 20)
+    workout = iphone_app.workout(batch)
+    log(f"workout: {workout}")
+    assert 60 <= workout["active"] < 180 and workout["pauses"] >= 1 and workout["heart rates"] > 0, "the workout is incomplete"
+    await app.send(iphone_app.HEALTH_ACK, batch[:8])
+    await aside(shell, "am broadcast -a whs.synthetic.user.STOP_EXERCISE com.google.android.wearable.healthservices", False)
+    await tap("Terminé")
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.ACTIVITY")
+    await asyncio.sleep(3)
+    await aside(screenshot, "10-rings")
+    log(f"rings: {[text for text, *_ in await aside(screen)]}")
+
+    # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
+    await aside(shell, "dumpsys battery unplug")
     await open_home()
     await tap("Réglages", scrolls=12)
     await tap("iPhone oublié", scrolls=12)

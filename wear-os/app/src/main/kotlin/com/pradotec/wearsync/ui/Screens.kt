@@ -68,6 +68,7 @@ import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
 import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.HealthSync
+import com.pradotec.wearsync.health.WorkoutChoice
 import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.media.RemoteCommand
 import com.pradotec.wearsync.messages.Messaging
@@ -76,6 +77,7 @@ import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 
@@ -103,6 +105,9 @@ internal object Route {
     const val MUSIC = "music"
     const val CALLS = "calls"
     const val AGENDA = "agenda"
+    const val ACTIVITY = "activity"
+    const val GOALS = "goals"
+    const val WORKOUT = "workout"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
 }
@@ -114,6 +119,7 @@ fun WatchApp(
     onRequestPermissions: () -> Unit,
     missingHealth: List<String>,
     onRequestHealth: () -> Unit,
+    onStartWorkout: (WorkoutChoice) -> Unit,
     openScreen: String?,
     onScreenOpened: () -> Unit,
     callsAllowed: Boolean,
@@ -152,6 +158,9 @@ fun WatchApp(
             composable(Route.HEALTH) { HealthScreen(state, missingHealth, onRequestHealth) }
             composable(Route.MUSIC) { MusicScreen(state, core) }
             composable(Route.AGENDA) { AgendaScreen(state, core) }
+            composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
+            composable(Route.GOALS) { GoalsScreen(state.goals, core) }
+            composable(Route.WORKOUT) { WorkoutScreen(core, onStartWorkout) { navigation.popBackStack() } }
             composable(Route.CALLS) { CallsScreen(callsAllowed, core, onRequestCalls) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
@@ -160,10 +169,10 @@ fun WatchApp(
 }
 
 @Composable
-private fun ListScreen(@StringRes title: Int, content: TransformingLazyColumnScope.() -> Unit) = ListScreen(stringResource(title), content)
+internal fun ListScreen(@StringRes title: Int, content: TransformingLazyColumnScope.() -> Unit) = ListScreen(stringResource(title), content)
 
 @Composable
-private fun ListScreen(title: String, content: TransformingLazyColumnScope.() -> Unit) {
+internal fun ListScreen(title: String, content: TransformingLazyColumnScope.() -> Unit) {
     val list = rememberTransformingLazyColumnState()
     ScreenScaffold(scrollState = list) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding) {
@@ -173,9 +182,9 @@ private fun ListScreen(title: String, content: TransformingLazyColumnScope.() ->
     }
 }
 
-private fun TransformingLazyColumnScope.note(@StringRes text: Int) = note { stringResource(text) }
+internal fun TransformingLazyColumnScope.note(@StringRes text: Int) = note { stringResource(text) }
 
-private fun TransformingLazyColumnScope.note(text: @Composable () -> String) = item {
+internal fun TransformingLazyColumnScope.note(text: @Composable () -> String) = item {
     Text(
         text(),
         modifier = Modifier.fillMaxWidth(),
@@ -185,14 +194,14 @@ private fun TransformingLazyColumnScope.note(text: @Composable () -> String) = i
     )
 }
 
-private fun TransformingLazyColumnScope.action(
+internal fun TransformingLazyColumnScope.action(
     @StringRes label: Int,
     detail: (@Composable () -> String)? = null,
     primary: Boolean = false,
     onClick: () -> Unit,
 ) = action({ stringResource(label) }, detail, primary, onClick)
 
-private fun TransformingLazyColumnScope.action(
+internal fun TransformingLazyColumnScope.action(
     label: @Composable () -> String,
     detail: (@Composable () -> String)? = null,
     primary: Boolean = false,
@@ -240,6 +249,8 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
                 action(if (state.ringingPhone) R.string.stop_ringing else R.string.find_iphone) { core.ringPhone(!state.ringingPhone) }
             }
         }
+        action(R.string.activity, detail = { stringResource(R.string.steps_today, state.day.on(LocalDate.now()).steps) }) { open(Route.ACTIVITY) }
+        action(R.string.workout) { open(Route.WORKOUT) }
         action(R.string.health) { open(Route.HEALTH) }
         action(R.string.settings) { open(Route.SETTINGS) }
     }
@@ -386,7 +397,7 @@ private fun HealthScreen(state: WatchState, missing: List<String>, onRequest: ()
         if (background) note(R.string.always_reason)
     }
     val health = state.health ?: return@ListScreen note(R.string.health_checking)
-    items(HealthKind.entries) { kind ->
+    items(HealthKind.entries - HealthKind.RECORDED_WORKOUT) { kind ->
         val text = when (kind) {
             in health.permitted -> if (kind == HealthKind.SLEEP) sleepSource(health.sleep) else R.string.health_on
             in health.available -> R.string.health_denied
@@ -414,7 +425,7 @@ private fun label(kind: HealthKind): Int = when (kind) {
     HealthKind.RESTING_HEART_RATE -> R.string.resting_heart_rate
     HealthKind.OXYGEN_SATURATION -> R.string.blood_oxygen
     HealthKind.SLEEP -> R.string.sleep
-    HealthKind.WORKOUT -> R.string.workouts
+    HealthKind.WORKOUT, HealthKind.RECORDED_WORKOUT -> R.string.workouts
 }
 
 @Composable

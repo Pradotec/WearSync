@@ -128,6 +128,48 @@
     <string name="separation_detail">Vibrates when it is out of reach</string>
     <string name="left_behind">Do you have your iPhone?</string>
     <string name="left_behind_detail">It has been out of reach for almost a minute.</string>
+    <string name="activity">Activity</string>
+    <string name="steps_today">%1$d steps today</string>
+    <string name="activity_needs_access">Allow health access to count your steps.</string>
+    <string name="ring_steps">%1$d of %2$d steps</string>
+    <string name="ring_active">%1$d of %2$d active min</string>
+    <string name="ring_hours">%1$d of %2$d moving hours</string>
+    <string name="rings_meaning">Active: brisk walking or a workout. Moving hour: at least 250 steps. These are not Apple’s rings.</string>
+    <string name="goals">Goals</string>
+    <string name="goal_steps">Steps: %1$d</string>
+    <string name="goal_active">Active minutes: %1$d</string>
+    <string name="goal_hours">Moving hours: %1$d</string>
+    <string name="workout">Workout</string>
+    <string name="workout_running">Workout under way</string>
+    <string name="running">Running</string>
+    <string name="walking">Walking</string>
+    <string name="hiking">Hiking</string>
+    <string name="cycling">Cycling</string>
+    <string name="treadmill">Treadmill</string>
+    <string name="indoor_bike">Indoor bike</string>
+    <string name="strength">Strength</string>
+    <string name="hiit" translatable="false">HIIT</string>
+    <string name="elliptical">Elliptical</string>
+    <string name="rowing">Rowing machine</string>
+    <string name="yoga" translatable="false">Yoga</string>
+    <string name="other_workout">Other workout</string>
+    <string name="workout_starting">Starting…</string>
+    <string name="workout_paused">Paused</string>
+    <string name="gps_searching">Looking for GPS…</string>
+    <string name="resume">Resume</string>
+    <string name="end_workout">End</string>
+    <string name="current_heart_rate" translatable="false">%1$d BPM</string>
+    <string name="average_heart_rate">%1$d BPM on average</string>
+    <string name="kilometres" translatable="false">%1$.2f km</string>
+    <string name="speed" translatable="false">%1$.1f km/h</string>
+    <string name="pace" translatable="false">%1$s /km</string>
+    <string name="total_kilocalories">%1$d kcal in total</string>
+    <string name="workout_saved">It goes to Apple Health when the iPhone app is connected.</string>
+    <string name="workout_too_short">Less than a minute: not kept.</string>
+    <string name="workout_unsupported">This watch does not offer this workout.</string>
+    <string name="workout_other_app">Another app is recording a workout. End it there first.</string>
+    <string name="workout_permission">Allow physical activity to record workouts.</string>
+    <string name="workout_failed">The watch could not record this workout.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

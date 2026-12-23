@@ -11,6 +11,7 @@ enum class HealthKind(val code: Int) {
     OXYGEN_SATURATION(7), // 0 to 1
     SLEEP(8),
     WORKOUT(9),
+    RECORDED_WORKOUT(10), // by WearSync itself, with its details
     ;
 
     val bit: Long get() = 1L shl (code - 1)
@@ -45,6 +46,7 @@ sealed interface HealthBatch {
 
     data class Quantities(override val kind: HealthKind, val items: List<Quantity>) : HealthBatch
     data class Sleep(val sessions: List<SleepSession>) : HealthBatch { override val kind get() = HealthKind.SLEEP }
+    data class Recorded(val workout: RecordedWorkout) : HealthBatch { override val kind get() = HealthKind.RECORDED_WORKOUT }
     data class Workouts(val items: List<Workout>) : HealthBatch { override val kind get() = HealthKind.WORKOUT }
 
     /** `kind u8 | count u16 | records`. */
@@ -60,6 +62,10 @@ sealed interface HealthBatch {
                     string(session.id).u64(session.version).u8(if (session.detailed) 1 else 0).u16(session.segments.size)
                     session.segments.forEach { u8(it.stage.ordinal).u64(it.startMs).u64(it.endMs) }
                 }
+            }
+            is Recorded -> {
+                u16(1)
+                raw(workout.encode())
             }
             is Workouts -> {
                 u16(items.size)
@@ -83,6 +89,10 @@ sealed interface HealthBatch {
                 HealthKind.WORKOUT -> Workouts(
                     records.map { Workout(string(), u64(), WorkoutActivity.entries.getOrElse(u8()) { WorkoutActivity.OTHER }, u64(), u64()) },
                 )
+                HealthKind.RECORDED_WORKOUT -> {
+                    if (records.count() != 1) throw WireException("one workout per batch")
+                    Recorded(RecordedWorkout.read(this))
+                }
                 else -> Quantities(kind, records.map { Quantity(u64(), u64(), f64()) })
             }
         }

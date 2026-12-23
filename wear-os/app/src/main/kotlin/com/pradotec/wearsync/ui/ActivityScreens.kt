@@ -1,0 +1,218 @@
+package com.pradotec.wearsync.ui
+
+import android.os.SystemClock
+import android.text.format.DateUtils
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ProgressIndicatorDefaults
+import androidx.wear.compose.material3.Slider
+import androidx.wear.compose.material3.Text
+import com.pradotec.wearsync.R
+import com.pradotec.wearsync.WatchCore
+import com.pradotec.wearsync.WatchState
+import com.pradotec.wearsync.health.DayActivity
+import com.pradotec.wearsync.health.Goals
+import com.pradotec.wearsync.health.WorkoutChoice
+import com.pradotec.wearsync.health.WorkoutState
+import com.pradotec.wearsync.protocol.HealthKind
+import com.pradotec.wearsync.protocol.WorkoutActivity
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+import java.util.Locale
+
+private val Orange = Color(0xFFFF9F43)
+private val Green = Color(0xFF3DDC97)
+
+// Rings
+
+@Composable
+internal fun ActivityScreen(state: WatchState, open: (String) -> Unit) = ListScreen(R.string.activity) {
+    val day = state.day.on(LocalDate.now())
+    val goals = state.goals
+    val measured = state.health?.permitted?.contains(HealthKind.STEPS) == true
+    if (!measured) {
+        note(R.string.activity_needs_access)
+        action(R.string.allow_health, primary = true) { open(Route.HEALTH) }
+    }
+    item { Rings(day, goals) }
+    val lines = listOf(
+        Triple(R.string.ring_steps, listOf<Number>(day.steps, goals.steps), null),
+        Triple(R.string.ring_active, listOf<Number>(day.activeMinutes, goals.activeMinutes), Orange),
+        Triple(R.string.ring_hours, listOf<Number>(day.hours, goals.hours), Green),
+    )
+    items(lines) { (label, values, color) ->
+        Text(
+            stringResource(label, *values.toTypedArray()), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleSmall, color = color ?: MaterialTheme.colorScheme.primary,
+        )
+    }
+    action(R.string.workout) { open(Route.WORKOUT) }
+    action(R.string.goals) { open(Route.GOALS) }
+    note(R.string.rings_meaning)
+}
+
+@Composable
+private fun Rings(day: DayActivity, goals: Goals) {
+    val description = listOf(
+        stringResource(R.string.ring_steps, day.steps, goals.steps),
+        stringResource(R.string.ring_active, day.activeMinutes, goals.activeMinutes),
+        stringResource(R.string.ring_hours, day.hours, goals.hours),
+    ).joinToString()
+    Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+        Ring(day.steps.toFloat() / goals.steps, MaterialTheme.colorScheme.primary, 132)
+        Ring(day.activeMinutes.toFloat() / goals.activeMinutes, Orange, 104)
+        Ring(day.hours.toFloat() / goals.hours, Green, 76)
+    }
+}
+
+@Composable
+private fun Ring(progress: Float, color: Color, size: Int) = CircularProgressIndicator(
+    progress = { progress.coerceIn(0f, 1f) },
+    modifier = Modifier.size(size.dp),
+    colors = ProgressIndicatorDefaults.colors(indicatorColor = color, trackColor = color.copy(alpha = 0.2f)),
+    strokeWidth = 11.dp,
+)
+
+@Composable
+internal fun GoalsScreen(goals: Goals, core: WatchCore) = ListScreen(R.string.goals) {
+    goal(R.string.goal_steps, goals.steps, 2_000..20_000 step 1_000) { core.setGoals(goals.copy(steps = it)) }
+    goal(R.string.goal_active, goals.activeMinutes, 10..120 step 5) { core.setGoals(goals.copy(activeMinutes = it)) }
+    goal(R.string.goal_hours, goals.hours, 4..16 step 1) { core.setGoals(goals.copy(hours = it)) }
+}
+
+private fun TransformingLazyColumnScope.goal(@StringRes label: Int, value: Int, range: IntProgression, change: (Int) -> Unit) {
+    note { stringResource(label, value) }
+    item { Slider(value = value, onValueChange = change, valueProgression = range, modifier = Modifier.fillMaxWidth(), segmented = false) }
+}
+
+// Workouts
+
+@Composable
+internal fun WorkoutScreen(core: WatchCore, start: (WorkoutChoice) -> Unit, close: () -> Unit) {
+    val state by core.health.workouts.state.collectAsStateWithLifecycle()
+    val workout = state
+    when {
+        workout == null -> ListScreen(R.string.workout) {
+            items(WorkoutChoice.entries) { FilledTonalButton({ start(it) }, Modifier.fillMaxWidth()) { Text(stringResource(label(it))) } }
+        }
+        workout.running -> LiveWorkout(workout, core)
+        else -> ListScreen(title(workout.activity)) {
+            when (workout.phase) {
+                WorkoutState.Phase.SAVED -> {
+                    figures(workout, workout.activeMs, R.string.average_heart_rate)
+                    note(R.string.workout_saved)
+                }
+                WorkoutState.Phase.TOO_SHORT -> note(R.string.workout_too_short)
+                else -> note(problem(workout.problem))
+            }
+            action(R.string.done, primary = true) {
+                core.health.workouts.close()
+                close()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveWorkout(workout: WorkoutState, core: WatchCore) {
+    val now by produceState(SystemClock.elapsedRealtime(), workout) {
+        while (true) {
+            value = SystemClock.elapsedRealtime()
+            delay(1_000)
+        }
+    }
+    ListScreen(title(workout.activity)) {
+        when (workout.phase) {
+            WorkoutState.Phase.STARTING -> note(R.string.workout_starting)
+            WorkoutState.Phase.PAUSED -> note(R.string.workout_paused)
+            else -> if (workout.gps == WorkoutState.Gps.SEARCHING) note(R.string.gps_searching)
+        }
+        figures(workout, workout.activeMsAt(now), R.string.current_heart_rate)
+        // Ending takes two steps: a sleeve must not do it.
+        when (workout.phase) {
+            WorkoutState.Phase.ACTIVE -> action(R.string.pause, primary = true) { core.health.workouts.pause() }
+            WorkoutState.Phase.PAUSED -> {
+                action(R.string.resume, primary = true) { core.health.workouts.resume() }
+                action(R.string.end_workout) { core.health.workouts.end() }
+            }
+            else -> Unit
+        }
+    }
+}
+
+private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs: Long, @StringRes heartRate: Int) {
+    item {
+        Text(
+            DateUtils.formatElapsedTime(activeMs / 1_000), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    // Nothing is shown for what this watch does not measure.
+    workout.heartRate?.let { figure { stringResource(heartRate, it) } }
+    if (workout.distanceMetres > 0) {
+        figure { stringResource(R.string.kilometres, workout.distanceMetres / 1_000) }
+        speed(workout, activeMs)?.let { figure(it) }
+    }
+    if (workout.kilocalories >= 1) figure { stringResource(R.string.total_kilocalories, workout.kilocalories.toInt()) }
+}
+
+private fun TransformingLazyColumnScope.figure(text: @Composable () -> String) = item {
+    Text(text(), Modifier.fillMaxWidth().padding(vertical = 2.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+}
+
+/** The average, as speed when cycling and as pace otherwise. Null until it means something. */
+private fun speed(workout: WorkoutState, activeMs: Long): (@Composable () -> String)? {
+    if (workout.distanceMetres < 50 || activeMs < 10_000) return null
+    if (workout.activity == WorkoutActivity.CYCLING) return { stringResource(R.string.speed, workout.distanceMetres / activeMs * 3_600) }
+    val seconds = (activeMs / workout.distanceMetres).toInt() // per kilometre
+    return { stringResource(R.string.pace, String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)) }
+}
+
+@StringRes
+private fun problem(problem: WorkoutState.Problem?): Int = when (problem) {
+    WorkoutState.Problem.UNSUPPORTED -> R.string.workout_unsupported
+    WorkoutState.Problem.OTHER_APP -> R.string.workout_other_app
+    WorkoutState.Problem.PERMISSION -> R.string.workout_permission
+    WorkoutState.Problem.SYSTEM, null -> R.string.workout_failed
+}
+
+@StringRes
+private fun label(choice: WorkoutChoice): Int = when (choice) {
+    WorkoutChoice.TREADMILL -> R.string.treadmill
+    WorkoutChoice.INDOOR_BIKE -> R.string.indoor_bike
+    else -> title(choice.activity)
+}
+
+@StringRes
+private fun title(activity: WorkoutActivity): Int = when (activity) {
+    WorkoutActivity.RUNNING -> R.string.running
+    WorkoutActivity.WALKING -> R.string.walking
+    WorkoutActivity.HIKING -> R.string.hiking
+    WorkoutActivity.CYCLING -> R.string.cycling
+    WorkoutActivity.STRENGTH -> R.string.strength
+    WorkoutActivity.HIIT -> R.string.hiit
+    WorkoutActivity.ELLIPTICAL -> R.string.elliptical
+    WorkoutActivity.ROWING -> R.string.rowing
+    WorkoutActivity.YOGA -> R.string.yoga
+    else -> R.string.other_workout
+}

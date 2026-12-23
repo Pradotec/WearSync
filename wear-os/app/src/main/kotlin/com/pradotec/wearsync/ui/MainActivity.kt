@@ -15,9 +15,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.pradotec.wearsync.HandsFree
 import com.pradotec.wearsync.LinkService
+import com.pradotec.wearsync.WorkoutService
 import com.pradotec.wearsync.bluetooth.LinkController
 import com.pradotec.wearsync.core
 import com.pradotec.wearsync.health.HealthSync
+import com.pradotec.wearsync.health.WorkoutChoice
+import com.pradotec.wearsync.health.WorkoutRecorder
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -27,9 +30,15 @@ class MainActivity : ComponentActivity() {
 
     private var openScreen by mutableStateOf<String?>(null)
     private var callsAllowed by mutableStateOf(false)
+    private var requestedWorkout: WorkoutChoice? = null
     private var missingHealth by mutableStateOf(emptyList<String>())
 
-    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onPermissions() }
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        onPermissions()
+        // Whatever the answers: a workout does without what was refused, if it can.
+        requestedWorkout?.let(::startWorkout)
+        requestedWorkout = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +52,7 @@ class MainActivity : ComponentActivity() {
                     onRequestPermissions = { permissions.launch(missingPermissions.toTypedArray()) },
                     missingHealth = missingHealth,
                     onRequestHealth = { permissions.launch(missingHealth.toTypedArray()) },
+                    onStartWorkout = ::requestWorkout,
                     openScreen = openScreen,
                     onScreenOpened = { openScreen = null },
                     callsAllowed = callsAllowed,
@@ -52,6 +62,18 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun requestWorkout(choice: WorkoutChoice) {
+        val missing = WorkoutRecorder.permissions(choice).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) return startWorkout(choice)
+        requestedWorkout = choice
+        permissions.launch(missing.toTypedArray())
+    }
+
+    private fun startWorkout(choice: WorkoutChoice) {
+        core.health.workouts.start(choice)
+        WorkoutService.start(this)
     }
 
     /** While an app is in use, Android announces a call without opening its screen. Once: the user may leave it. */
@@ -91,6 +113,8 @@ class MainActivity : ComponentActivity() {
         when (intent.getStringExtra(EXTRA_SCREEN) ?: intent.action) {
             Intent.ACTION_VIEW_PERMISSION_USAGE -> openScreen = Route.HEALTH
             ACTION_MUSIC -> openScreen = Route.MUSIC
+            ACTION_ACTIVITY -> openScreen = Route.ACTIVITY
+            ACTION_WORKOUT -> openScreen = Route.WORKOUT
             ACTION_AGENDA -> openScreen = Route.AGENDA
         }
         if (intent.hasExtra(EXTRA_ITEM)) openItem = intent.getIntExtra(EXTRA_ITEM, 0)
@@ -99,6 +123,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_ITEM = "item"
         const val ACTION_MUSIC = "com.pradotec.wearsync.MUSIC"
+        const val ACTION_ACTIVITY = "com.pradotec.wearsync.ACTIVITY"
+        const val ACTION_WORKOUT = "com.pradotec.wearsync.WORKOUT"
         const val ACTION_AGENDA = "com.pradotec.wearsync.AGENDA"
 
         /** One of the actions above, for tiles, which cannot set an action. */

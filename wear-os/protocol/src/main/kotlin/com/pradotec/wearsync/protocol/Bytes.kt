@@ -16,6 +16,7 @@ class ByteWriter {
     fun u16(value: Int) = apply { u8(value ushr 8); u8(value) }
     fun u32(value: Long) = apply { u16((value ushr 16).toInt()); u16(value.toInt()) }
     fun u64(value: Long) = apply { u32(value ushr 32); u32(value) }
+    fun f32(value: Float) = u32(value.toRawBits().toLong())
     fun f64(value: Double) = u64(value.toRawBits())
     fun raw(value: ByteArray) = apply { out.write(value, 0, value.size) }
 
@@ -44,6 +45,7 @@ class ByteReader(private val data: ByteArray) {
     fun u32(): Long = (u16().toLong() shl 16) or u16().toLong()
     fun u64(): Long = (u32() shl 32) or u32()
 
+    fun f32(): Float = Float.fromBits(u32().toInt())
     fun f64(): Double = Double.fromBits(u64())
 
     fun raw(count: Int): ByteArray {

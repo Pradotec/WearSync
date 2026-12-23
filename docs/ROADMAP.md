@@ -2,7 +2,7 @@
 
 ## Written, waiting for hardware
 
-Calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
+Workouts, activity rings, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
 Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 1. T-01 on a OnePlus Watch 4: the first milestone.
@@ -13,8 +13,6 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this order:
 
-- **Workouts**: an app on the watch with heart rate, distance, energy and GPS, saved in Apple Health.
-- **Activity rings**: daily goals on the watch.
 - **Calling from the watch**: contacts and keypad, if iOS accepts the watch as a hands-free device.
 - **Health summary**: the iPhone's steps, sleep and heart rate on the watch.
 - **Health reminders**: stand up, breathe, high heart rate, without medical value.
@@ -35,6 +33,8 @@ The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this or
 | Message history, groups and photos | iOS gives an accessory no access | the text of notifications |
 | Focus modes in step with the iPhone | no API | set them on each device |
 | Fall detection, automatic emergency calls, certified ECG | safety features that need certification: WearSync will not imitate them | keep a device made for it |
+| Swimming | the water mode has no public API | the watch's own app |
+| Filling Apple's Exercise and Stand rings | reserved for the Apple Watch, as far as is known | WearSync's own rings; workouts and their active energy go to Apple Health |
 | App icons over ANCS | not in the service | coloured initial, or Accessory Notifications |
 | List of installed iPhone apps | no API | learned from notifications |
 | Ringing an iPhone after a force-quit | iOS does not relaunch the app | Apple's Find My |

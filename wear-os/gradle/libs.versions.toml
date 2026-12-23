@@ -7,6 +7,7 @@ wearInput = "1.2.0"
 tiles = "1.6.2"
 protolayout = "1.4.2"
 complications = "1.3.0"
+ongoing = "1.1.0"
 composeBom = "2025.12.00"
 activity = "1.12.4"
 core = "1.17.0"
@@ -26,6 +27,7 @@ coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-androi
 wear-input = { module = "androidx.wear:wear-input", version.ref = "wearInput" }
 wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "tiles" }
 wear-protolayout-material3 = { module = "androidx.wear.protolayout:protolayout-material3", version.ref = "protolayout" }
+wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "ongoing" }
 wear-complications = { module = "androidx.wear.watchface:watchface-complications-data-source", version.ref = "complications" }
 wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wearCompose" }
 wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wearCompose" }

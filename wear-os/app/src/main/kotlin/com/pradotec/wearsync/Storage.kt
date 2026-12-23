@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
 import com.pradotec.wearsync.bluetooth.LinkLog
+import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.Vault
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.NotificationSettings
@@ -61,6 +62,10 @@ class Storage(context: Context) : Vault {
     var separationAlert: Boolean
         get() = preferences.getBoolean(SEPARATION, false)
         set(value) = preferences.edit { putBoolean(SEPARATION, value) }
+
+    var goals: Goals
+        get() = Goals().let { Goals(preferences.getInt(GOAL_STEPS, it.steps), preferences.getInt(GOAL_ACTIVE, it.activeMinutes), preferences.getInt(GOAL_HOURS, it.hours)) }
+        set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours) }
 
     fun forgetPhone() {
         agenda = Agenda()
@@ -123,5 +128,8 @@ class Storage(context: Context) : Vault {
         const val SETTINGS = "settings"
         const val AGENDA = "agenda"
         const val SEPARATION = "separation"
+        const val GOAL_STEPS = "goalSteps"
+        const val GOAL_ACTIVE = "goalActive"
+        const val GOAL_HOURS = "goalHours"
     }
 }

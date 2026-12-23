@@ -81,5 +81,6 @@ dependencies {
     implementation(libs.wear.tiles)
     implementation(libs.wear.protolayout.material3)
     implementation(libs.wear.complications)
+    implementation(libs.wear.ongoing)
     testImplementation(libs.junit)
 }

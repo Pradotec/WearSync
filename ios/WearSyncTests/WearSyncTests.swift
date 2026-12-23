@@ -51,7 +51,7 @@ import WearSyncCore
     }
 
     /// A unit that does not fit its type makes HealthKit raise an exception.
-    @Test(arguments: HealthKind.allCases.filter { $0 != .sleep && $0 != .workout })
+    @Test(arguments: HealthKind.allCases.filter { ![.sleep, .workout, .recordedWorkout].contains($0) })
     func quantitiesKeepTheirTimesAndAreIdentified(_ kind: HealthKind) throws {
         let items = [Quantity(start: 1_000, end: 2_000, value: 0.97), Quantity(start: 3_000, end: 3_000, value: .nan)]
         let sample = try #require(HealthWriter.samples(kind, items, device: device).first)
@@ -69,6 +69,23 @@ import WearSyncCore
         let samples = HealthWriter.samples(sessions[0], device: device)
         #expect(samples.map(\.value) == [HKCategoryValueSleepAnalysis.asleepCore.rawValue, HKCategoryValueSleepAnalysis.asleepREM.rawValue])
         #expect(samples[1].endDate == Date(timeIntervalSince1970: 3))
+    }
+
+    /// The workout of RecordedWorkoutTests.swift.
+    @Test func recordedWorkoutsKeepTheirDetails() throws {
+        let hex = "0000000000000007"
+            + "0a000100027731020000000000000f42400000000000186a000001000186a0000271000001000000000000ea60414800000001000000000000ea60433440"
+            + "00000100001388430e00000001000013881d1eecf0fe991530420e000040800000"
+        let digits = Array(hex)
+        let data = Data(stride(from: 0, to: digits.count, by: 2).map { UInt8(String(digits[$0...$0 + 1]), radix: 16)! })
+        guard case .recorded(var workout) = try HealthBatch(decoding: data).records else { throw CocoaError(.coderInvalidValue) }
+        func types(_ weight: Double?) -> Set<HKSampleType> { Set(HealthWriter.samples(workout, weight: weight, device: device).map(\.sampleType)) }
+        #expect(types(60) == [HKQuantityType(.distanceWalkingRunning), HKQuantityType(.activeEnergyBurned), HKQuantityType(.heartRate)])
+        #expect(types(nil) == [HKQuantityType(.distanceWalkingRunning), HKQuantityType(.heartRate)])
+        workout.activity = .cycling
+        #expect(types(nil).contains(HKQuantityType(.distanceCycling)))
+        #expect(HealthWriter.events(workout).map(\.type) == [.pause, .resume])
+        #expect(HealthWriter.locations(workout).first?.coordinate.latitude == 48.8566)
     }
 }
 

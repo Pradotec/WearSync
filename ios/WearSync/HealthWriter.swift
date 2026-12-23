@@ -1,10 +1,12 @@
+import CoreLocation
 import HealthKit
 import WearSyncCore
 
 /// Writes what the watch measured to Apple Health.
 ///
 /// Every sample carries a sync identifier derived from the record, so HealthKit itself ignores a batch
-/// received twice. WearSync asks for write access only: it can read back its own samples, nothing else.
+/// received twice. Besides its own samples, WearSync reads the user's weight only, to leave the energy of the body at rest
+/// out of workouts.
 @MainActor
 final class HealthWriter {
     static let types: [HealthKind: HKSampleType] = [
@@ -17,7 +19,12 @@ final class HealthWriter {
         .oxygenSaturation: HKQuantityType(.oxygenSaturation),
         .sleep: HKCategoryType(.sleepAnalysis),
         .workout: HKObjectType.workoutType(),
+        .recordedWorkout: HKObjectType.workoutType(),
     ]
+
+    /// Only found inside recorded workouts, which do without them if need be.
+    private static let workoutTypes: Set<HKSampleType> = [HKQuantityType(.distanceCycling), HKSeriesType.workoutRoute()]
+    private static var allTypes: Set<HKSampleType> { workoutTypes.union(types.values) }
 
     /// Marks the samples of one sleep session, to replace them together.
     private static let sessionKey = "WearSyncSession"
@@ -35,11 +42,11 @@ final class HealthWriter {
 
     /// True until the user has answered for every kind.
     var needsRequest: Bool {
-        isAvailable && Self.types.values.contains { store.authorizationStatus(for: $0) == .notDetermined }
+        isAvailable && Self.allTypes.contains { store.authorizationStatus(for: $0) == .notDetermined }
     }
 
     func requestAuthorization() async throws {
-        try await store.requestAuthorization(toShare: Set(Self.types.values), read: [])
+        try await store.requestAuthorization(toShare: Self.allTypes, read: [HKQuantityType(.bodyMass)])
     }
 
     /// Throws when Apple Health did not save the batch, for example while the iPhone is locked.
@@ -52,6 +59,8 @@ final class HealthWriter {
             for session in sessions { try await save(session, device: device) }
         case .workouts(let workouts):
             for workout in workouts { try await save(workout, device: device) }
+        case .recorded(let workout):
+            try await save(workout, device: device)
         }
     }
 
@@ -59,13 +68,17 @@ final class HealthWriter {
 
     static func samples(_ kind: HealthKind, _ items: [Quantity], device: HKDevice) -> [HKQuantitySample] {
         guard let type = types[kind] as? HKQuantityType, let unit = unit(kind) else { return [] }
+        return samples(type, unit, "\(kind.rawValue)", items, device: device)
+    }
+
+    private static func samples(_ type: HKQuantityType, _ unit: HKUnit, _ name: String, _ items: [Quantity], device: HKDevice) -> [HKQuantitySample] {
         // An invalid sample makes HealthKit refuse, or crash on, the whole array.
-        return items.filter { $0.value.isFinite && $0.value > 0 && $0.end >= $0.start }.map { item in
+        items.filter { $0.value.isFinite && $0.value > 0 && $0.end >= $0.start }.map { item in
             HKQuantitySample(
                 type: type, quantity: HKQuantity(unit: unit, doubleValue: item.value),
                 start: date(item.start), end: date(item.end), device: device,
                 metadata: [
-                    HKMetadataKeySyncIdentifier: "wearsync-\(kind.rawValue)-\(item.start)-\(item.end)",
+                    HKMetadataKeySyncIdentifier: "wearsync-\(name)-\(item.start)-\(item.end)",
                     HKMetadataKeySyncVersion: 1,
                 ]
             )
@@ -123,7 +136,7 @@ final class HealthWriter {
         case .distance: .meter()
         case .activeEnergy: .kilocalorie()
         case .oxygenSaturation: .percent()
-        case .sleep, .workout: nil
+        case .sleep, .workout, .recordedWorkout: nil
         }
     }
 
@@ -175,6 +188,86 @@ final class HealthWriter {
         ])
         try await builder.endCollection(at: Self.date(workout.end))
         _ = try await builder.finishWorkout()
+    }
+
+    private func save(_ recorded: RecordedWorkout, device: HKDevice) async throws {
+        guard recorded.end > recorded.start else { return }
+        let identifier = "wearsync-workout-\(recorded.id)"
+        let own = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeySyncIdentifier, operatorType: .equalTo, value: identifier)
+        // Received again because something went wrong after it was saved: only its route may be missing.
+        var workout = try await HKSampleQueryDescriptor(predicates: [.workout(own)], sortDescriptors: [], limit: 1).result(for: store).first
+        if workout == nil {
+            let configuration = HKWorkoutConfiguration()
+            configuration.activityType = Self.activity(recorded.activity)
+            configuration.locationType = recorded.isIndoor ? .indoor : .outdoor
+            let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: device)
+            try await builder.beginCollection(at: Self.date(recorded.start))
+            let samples = Self.samples(recorded, weight: try await weight(), device: device)
+                .filter { store.authorizationStatus(for: $0.sampleType) == .sharingAuthorized }
+            if !samples.isEmpty { try await builder.addSamples(samples) }
+            let events = Self.events(recorded)
+            if !events.isEmpty { try await builder.addWorkoutEvents(events) }
+            try await builder.addMetadata([
+                HKMetadataKeySyncIdentifier: identifier,
+                HKMetadataKeySyncVersion: 1,
+                HKMetadataKeyIndoorWorkout: recorded.isIndoor,
+            ])
+            try await builder.endCollection(at: Self.date(recorded.end))
+            workout = try await builder.finishWorkout()
+        }
+
+        let places = Self.locations(recorded)
+        guard let workout, !places.isEmpty, store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized else { return }
+        let routes = HKSamplePredicate.workoutRoute(HKQuery.predicateForObjects(from: workout))
+        guard try await HKSampleQueryDescriptor(predicates: [routes], sortDescriptors: [], limit: 1).result(for: store).isEmpty else { return }
+        let route = HKWorkoutRouteBuilder(healthStore: store, device: device)
+        try await route.insertRouteData(places)
+        try await route.finishRoute(with: workout, metadata: nil)
+    }
+
+    /// In kilograms, or nil when it is unknown or not shared with WearSync.
+    private func weight() async throws -> Double? {
+        let type = HKQuantityType(.bodyMass)
+        let latest = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type)], sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 1
+        )
+        do {
+            return try await latest.result(for: store).first?.quantity.doubleValue(for: .gramUnit(with: .kilo))
+        } catch let error as HKError where error.code == .errorAuthorizationNotDetermined || error.code == .errorAuthorizationDenied {
+            return nil
+        }
+    }
+
+    /// Everything a workout contains, within its bounds. Without a weight, its energy is left out rather than overstated.
+    static func samples(_ workout: RecordedWorkout, weight: Double?, device: HKDevice) -> [HKQuantitySample] {
+        func inside(_ items: [Quantity]) -> [Quantity] { items.filter { $0.start >= workout.start && $0.end <= workout.end } }
+        let cycling = workout.activity == .cycling
+        let distance = cycling
+            ? samples(HKQuantityType(.distanceCycling), .meter(), "cycling", inside(workout.distance), device: device)
+            : samples(.distance, inside(workout.distance), device: device)
+        let energy = weight.map { samples(.activeEnergy, inside(workout.activeEnergy(weight: $0)), device: device) } ?? []
+        return distance + energy + samples(.heartRate, inside(workout.heartRate), device: device)
+    }
+
+    static func events(_ workout: RecordedWorkout) -> [HKWorkoutEvent] {
+        workout.pauses.filter { $0.start >= workout.start && $0.end <= workout.end && $0.end > $0.start }.flatMap { pause in
+            [
+                HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: date(pause.start), duration: 0), metadata: nil),
+                HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: date(pause.end), duration: 0), metadata: nil),
+            ]
+        }
+    }
+
+    static func locations(_ workout: RecordedWorkout) -> [CLLocation] {
+        workout.route.filter { abs($0.latitude) <= 90 && abs($0.longitude) <= 180 }.map { point in
+            CLLocation(
+                coordinate: CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude),
+                altitude: point.altitude.isFinite ? point.altitude : 0,
+                horizontalAccuracy: point.accuracy,
+                verticalAccuracy: point.altitude.isFinite ? point.accuracy : -1, // negative: no altitude
+                timestamp: date(point.time)
+            )
+        }
     }
 
     // MARK: Reading back

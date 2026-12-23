@@ -12,11 +12,13 @@ import androidx.wear.protolayout.LayoutElementBuilders.Layout
 import androidx.wear.protolayout.LayoutElementBuilders.LayoutElement
 import androidx.wear.protolayout.ModifiersBuilders.Clickable
 import androidx.wear.protolayout.TimelineBuilders
+import androidx.wear.protolayout.material3.ColorScheme
 import androidx.wear.protolayout.material3.MaterialScope
 import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.material3.textEdgeButton
 import androidx.wear.protolayout.material3.titleCard
+import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.Material3TileService
 import androidx.wear.tiles.RequestBuilders
@@ -39,19 +41,21 @@ import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.AgendaItem
 import com.pradotec.wearsync.ui.MainActivity
 import java.time.Instant
+import java.time.LocalDate
 
 // What WearSync shows outside its own screens: on watch faces and as a tile. Their system asks for the
 // content; Surfaces.refresh tells it that there is something new.
 
 object Surfaces {
     /** The parts of the state that these show. */
-    data class Content(val battery: Int?, val charging: Boolean, val agenda: Agenda)
+    data class Content(val battery: Int?, val charging: Boolean, val agenda: Agenda, val steps: Long, val goal: Int)
 
-    fun content(state: WatchState) = Content(state.phoneBattery, state.phoneCharging, state.agenda)
+    /** Steps by the hundred: each refresh costs energy. */
+    fun content(state: WatchState) = Content(state.phoneBattery, state.phoneCharging, state.agenda, state.day.steps / 100, state.goals.steps)
 
     fun refresh(context: Context) {
         TileService.getUpdater(context).requestUpdate(PhoneTile::class.java)
-        for (source in listOf(PhoneBatteryComplication::class.java, NextEventComplication::class.java)) {
+        for (source in listOf(PhoneBatteryComplication::class.java, NextEventComplication::class.java, StepsComplication::class.java)) {
             ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, source)).requestUpdateAll()
         }
     }
@@ -110,6 +114,32 @@ class PhoneBatteryComplication : ComplicationDataSourceService() {
     }
 }
 
+/** Today's steps, for any watch face. */
+class StepsComplication : ComplicationDataSourceService() {
+    override fun onComplicationRequest(request: ComplicationRequest, listener: ComplicationRequestListener) {
+        val state = core.state.value
+        listener.onComplicationData(data(request.complicationType, state.day.on(LocalDate.now()).steps, state.goals.steps))
+    }
+
+    override fun getPreviewData(type: ComplicationType) = data(type, 5_200, 8_000)
+
+    private fun data(type: ComplicationType, steps: Long, goal: Int): ComplicationData? {
+        val description = plain(getString(R.string.ring_steps, steps, goal))
+        return when (type) {
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain("$steps"), description)
+                .setMonochromaticImage(complicationImage(R.drawable.ic_workout))
+                .setTapAction(open(MainActivity.ACTION_ACTIVITY))
+                .build()
+            ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(steps.coerceAtMost(goal.toLong()).toFloat(), 0f, goal.toFloat(), description)
+                .setText(plain("$steps"))
+                .setMonochromaticImage(complicationImage(R.drawable.ic_workout))
+                .setTapAction(open(MainActivity.ACTION_ACTIVITY))
+                .build()
+            else -> null
+        }
+    }
+}
+
 /** The next event or reminder of the iPhone, for any watch face. */
 class NextEventComplication : ComplicationDataSourceService() {
     override fun onComplicationRequest(request: ComplicationRequest, listener: ComplicationRequestListener) {
@@ -144,8 +174,16 @@ class NextEventComplication : ComplicationDataSourceService() {
     }
 }
 
+/** Unless the watch has its own colours, taken from its face. */
+private val COLORS = ColorScheme(
+    primary = 0xFF1E90FF.argb,
+    onPrimary = 0xFF00111F.argb,
+    primaryContainer = 0xFF0B3A66.argb,
+    onPrimaryContainer = 0xFFD5EAFF.argb,
+)
+
 /** One swipe from the watch face: the iPhone's battery, what comes next, and the music. */
-class PhoneTile : Material3TileService() {
+class PhoneTile : Material3TileService(defaultColorScheme = COLORS) {
     override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
         val state = core.state.value
         val now = System.currentTimeMillis()

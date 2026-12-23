@@ -3,6 +3,8 @@ import Foundation
 /// Kinds of health data. The unit is part of the definition; see protocol/specification.md.
 public enum HealthKind: Int, CaseIterable, Sendable, Codable {
     case heartRate = 1, steps, distance, floors, activeEnergy, restingHeartRate, oxygenSaturation, sleep, workout
+    /// Recorded by WearSync itself, with its details.
+    case recordedWorkout
 
     var bit: UInt32 { 1 << UInt32(rawValue - 1) }
 
@@ -59,6 +61,7 @@ public struct HealthBatch: Equatable, Sendable {
         case quantities(HealthKind, [Quantity])
         case sleep([SleepSession])
         case workouts([Workout])
+        case recorded(RecordedWorkout)
     }
 
     /// Given by the watch, returned in the acknowledgement.
@@ -89,6 +92,9 @@ public struct HealthBatch: Equatable, Sendable {
                     start: try reader.u64(), end: try reader.u64()
                 )
             })
+        case .recordedWorkout:
+            guard count == 1 else { throw WireError("one workout per batch") }
+            records = .recorded(try RecordedWorkout(reading: &reader))
         default:
             records = .quantities(kind, try (0..<count).map { _ in
                 Quantity(start: try reader.u64(), end: try reader.u64(), value: Double(bitPattern: try reader.u64()))
