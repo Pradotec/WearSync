@@ -137,6 +137,11 @@ def is_posted(text):
     return any(text in part for part in posted())
 
 
+def has_line():
+    """Whether Android's phone system can call through the iPhone."""
+    return "HfpClientConnectionService" in shell("dumpsys telecom", False)
+
+
 async def scenario(phone):
     # The app opens, in French.
     await aside(adb, "install", "-r", apk)
@@ -312,6 +317,25 @@ async def scenario(phone):
     # Calls placed from the watch: from the contacts, the history and the keypad.
     calls = phone.calls
     await calls.connect(phone.known)
+    if not await aside(has_line):
+        # Wear OS sometimes misses the link made while pairing. The app says what to do about it.
+        log("Wear OS did not offer the iPhone as a line: connecting again")
+        await calls.disconnect()
+        await asyncio.sleep(3)
+        await calls.connect(phone.known)
+        try:
+            await until("Wear OS offers the iPhone as a line", has_line, 15)
+        except AssertionError:
+            log("not enough: switching the watch's Bluetooth off and on")
+            await aside(shell, "cmd bluetooth_manager disable")
+            await asyncio.sleep(5)
+            await aside(shell, "cmd bluetooth_manager enable")
+            await asyncio.sleep(5)
+            phone.subscribed.clear()
+            await phone.connect()
+            await asyncio.wait_for(phone.subscribed.wait(), 60)
+            await calls.connect(phone.known)
+            await until("Wear OS offers the iPhone as a line", has_line, 30)
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CALLS")
     await see("Clavier", 30)
     await aside(screenshot, "11-calls")

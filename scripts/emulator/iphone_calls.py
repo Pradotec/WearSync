@@ -86,6 +86,13 @@ class IphoneCalls:
         self._on_gateway(await multiplexer.open_dlc(record[0]))
         await asyncio.wait_for(self.ready.wait(), 20)
 
+    async def disconnect(self):
+        """What a tap on "Disconnect" does. The Bluetooth LE link stays."""
+        for connection in list(self.device.connections.values()):
+            if connection.transport == BT_BR_EDR_TRANSPORT:
+                self.ready.clear()
+                await connection.disconnect()
+
     # Calls
 
     def _on_gateway(self, channel):
