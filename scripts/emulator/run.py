@@ -82,6 +82,15 @@ async def see(text, timeout=30):
     return await until(f"« {text} » on screen", lambda: next((s for s in screen() if text in s[0]), None), timeout)
 
 
+async def scroll_to(text, scrolls=6):
+    for _ in range(scrolls):
+        if any(text in shown and y < 380 for shown, _, y in await aside(screen)):
+            return
+        await aside(shell, "input swipe 227 320 227 170 400")
+        await asyncio.sleep(1)
+    await see(text, 1)
+
+
 async def tap(text, scrolls=6, exact=False):
     for _ in range(scrolls):
         target = next((s for s in await aside(screen) if (text == s[0] if exact else text in s[0])), None)
@@ -293,8 +302,8 @@ async def scenario(phone):
     await app.send(iphone_app.HEALTH_SUMMARY, iphone_app.health_summary(now, 8123, 5240, 312, 64, 55, (now - 30000, now - 3000, 432, 65, 98)))
     await see("5,24 km", 15)
     await aside(screenshot, "16-health")
-    await aside(shell, "input swipe 227 320 227 120 400")
-    await see("7 h 12", 15)
+    await scroll_to("Profond 1 h 05, paradoxal 1 h 38")
+    await see("7 h 12", 5)
     await aside(screenshot, "17-sleep")
     log(f"health: {[text for text, *_ in await aside(screen)]}")
     await app.send(iphone_app.HEALTH_SUMMARY, b"\0")
