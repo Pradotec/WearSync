@@ -79,6 +79,10 @@ class HandsFree(
         if (digits in EMERGENCY || attempt { telephony?.isEmergencyNumber(digits) } == true) return CallProblem.EMERGENCY
         if (!allowed) return CallProblem.NOT_CONNECTED
         // The account is named after the iPhone's address: another phone nearby must not make the call.
+        accounts().forEach { // TRACE
+            val line = attempt { telecom?.getPhoneAccount(it) }
+            android.util.Log.i("WearSync", "TRACE id=${it.id} phone=${phoneAddress()} label=${line?.label} address=${line?.address} extras=${line?.extras?.keySet()}")
+        }
         val account = accounts().firstOrNull { it.id.equals(phoneAddress(), ignoreCase = true) } ?: return CallProblem.NOT_CONNECTED
         if (call != null || attempt { telecom?.isInCall } == true) return CallProblem.BUSY
         val extras = Bundle().apply { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, account) }
