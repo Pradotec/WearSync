@@ -15,6 +15,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -36,6 +37,12 @@ class Notifier(private val context: Context) {
 
     /** What is on screen, to avoid reposting identical content: Android rate-limits updates. */
     private val shown = mutableMapOf<Int, String>()
+
+    /** When each notification other than a call vibrated last. */
+    private val alertedAtMs = mutableMapOf<Int, Long>()
+
+    /** Taken away while a call rings. */
+    private val withdrawn = mutableSetOf<Int>()
 
     init {
         val system = context.getSystemService(NotificationManager::class.java)
@@ -89,6 +96,7 @@ class Notifier(private val context: Context) {
         // Android drops an app's notifications beyond 50: keep room for new ones over the old backlog.
         if (!alert && item.id !in shown && shown.size >= MAX_QUIET) return
         shown[item.id] = content
+        if (alert && notification.isCall) clearScreen() else if (alert) alertedAtMs[item.id] = SystemClock.elapsedRealtime()
         manager.notify(item.id, build(item, alert, settings, sent = null))
     }
 
@@ -116,6 +124,28 @@ class Notifier(private val context: Context) {
                 .setLocalOnly(true)
                 .build(),
         )
+    }
+
+    /**
+     * Wear OS shows alerts one after the other, so a message that just arrived would hide a call behind it.
+     * Takes such notifications away. [restore] brings them back.
+     */
+    private fun clearScreen() {
+        val now = SystemClock.elapsedRealtime()
+        alertedAtMs.values.removeIf { now - it > ON_SCREEN_MS }
+        alertedAtMs.keys.filter { it in shown }.forEach {
+            manager.cancel(it)
+            shown[it] = "" // not its content, so that it is posted again
+            withdrawn += it
+        }
+        alertedAtMs.clear()
+    }
+
+    /** Brings back, silently, what gave way to a call. */
+    fun restore(find: (Int) -> InboxItem?, settings: NotificationSettings) {
+        val items = withdrawn.filter { it in shown }.mapNotNull(find)
+        withdrawn.clear()
+        items.forEach { post(it, alert = false, settings) }
     }
 
     private fun build(item: InboxItem, alert: Boolean, settings: NotificationSettings, sent: String?): Notification {
@@ -293,6 +323,8 @@ class Notifier(private val context: Context) {
         private const val ACCENT = 0xFF1E90FF.toInt()
         private const val NORMAL = "notifications"
         private const val STRONG = "notifications_strong"
+        /** How long an alert may stay on screen. */
+        private const val ON_SCREEN_MS = 30_000L
         private const val CALLS = "calls"
         private const val LINK = "link"
         private const val FIND = "find"

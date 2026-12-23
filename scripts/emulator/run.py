@@ -173,8 +173,8 @@ async def scenario(phone):
     await aside(shell, "input keyevent KEYCODE_SLEEP")
     await until("the screen is off", lambda: "mWakefulness=Awake" not in shell("dumpsys power"), 10)
     call = await phone.post(Notification("com.apple.mobilephone", "Maman", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
-    for step in range(3):
-        await asyncio.sleep(1)
+    for step in range(5):
+        await asyncio.sleep(0.5)
         await aside(screenshot, f"3-call-at-rest-{step}")
     log((await aside(shell, "dumpsys power | grep -m1 mWakefulness=")).strip())
     await see("Maman", 20)
@@ -182,6 +182,7 @@ async def scenario(phone):
     await tap("Refuser")
     await until("the iPhone got the refusal", lambda: (call, False) in phone.actions, 10)
     await until("the call screen closed", lambda: not any("Maman" in text for text, *_ in screen()), 10)
+    await until("the message that gave way is back", lambda: is_posted("Élodie Martin"), 10)
 
     # The same while the app is open, for an app that only sends a notification. The caller hangs up.
     await aside(shell, "input keyevent KEYCODE_WAKEUP")

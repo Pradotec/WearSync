@@ -15,7 +15,6 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
     private val timeout = Runnable { stop() }
-    private val wake = Runnable { wakeScreen() }
 
     /** Item of the ringing call. */
     var ringing: Int? = null
@@ -34,8 +33,7 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         } else {
             LinkLog.add("call not vibrating: Do Not Disturb")
         }
-        handler.removeCallbacks(wake)
-        handler.postDelayed(wake, WAKE_AFTER_MS)
+        wakeScreen()
         onChange(id)
     }
 
@@ -44,7 +42,6 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         if (ringing == null || (id != null && id != ringing)) return
         ringing = null
         handler.removeCallbacks(timeout)
-        handler.removeCallbacks(wake)
         vibrator.cancel()
         onChange(null)
     }
@@ -56,8 +53,6 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         .acquire(WAKE_MS)
 
     companion object {
-        /** Wear OS may open the call screen by itself, but only while the watch is at rest: let it go first. */
-        private const val WAKE_AFTER_MS = 1_000L
         private const val WAKE_MS = 10_000L
 
         /** Some apps leave their notification behind after the call. */
