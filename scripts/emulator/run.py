@@ -223,7 +223,7 @@ async def scenario(phone):
     await tap("Réglages", scrolls=12)
     await tap("Associer un autre iPhone")
     code = await app.open(phone.connection)
-    await see(code)
+    await see(f"{code[:3]} {code[3:]}")
     await aside(screenshot, "5-code")
     await app.approve()
     await tap("Oui, associer")
