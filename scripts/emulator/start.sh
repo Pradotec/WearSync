@@ -17,5 +17,8 @@ for _ in $(seq 300); do
   sleep 1
 done
 [ "$ready" -ge 10 ] || { echo 'The emulator did not start.'; exit 1; }
-adb shell settings put global stay_on_while_plugged_in 7
+# A watch on its charger covers apps with its own screen, and a watch at rest covers them with the time.
+adb shell dumpsys battery unplug
+adb shell settings put system screen_off_timeout 2147483647
+adb shell settings put global ambient_enabled 0
 adb shell getprop ro.build.fingerprint

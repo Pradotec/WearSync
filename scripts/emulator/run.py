@@ -184,5 +184,6 @@ except (Exception, KeyboardInterrupt) as error:
 (output / "logcat.txt").write_bytes(adb("logcat", "-d", check=False))
 (output / "notifications.txt").write_text("\n---\n".join(posted()))
 if failed:
+    print("\n".join(line for line in (output / "logcat.txt").read_text(errors="replace").splitlines() if " WearSync: " in line or "AndroidRuntime: " in line and " E " in line))
     raise failed
 log("everything passed")
