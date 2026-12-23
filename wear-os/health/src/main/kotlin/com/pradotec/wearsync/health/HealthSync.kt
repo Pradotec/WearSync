@@ -167,7 +167,6 @@ class HealthSync(
             }
             val kept = if (kind == HealthKind.DISTANCE) points.filter { point -> windows.none { it.distance && point in it } } else points
             store(kind, sums.getValue(kind).add(kept))
-            if (kind == HealthKind.STEPS) log("TEMP " + points.joinToString { "${it.value}@${it.startMs % 10_000_000}-${it.endMs % 10_000_000}" } + " windows " + windows.joinToString { "${it.startMs % 10_000_000}-${it.endMs % 10_000_000}" } + " before ${today().activeMs}")
             if (kind == HealthKind.STEPS) setDay(today().withSteps(points, ZoneId.systemDefault(), windows.map { it.startMs..it.endMs }))
         }
         data.getData(DataType.STEPS_DAILY).lastOrNull()?.let {

@@ -140,6 +140,7 @@ async def scenario(phone):
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity")
     await see("Non associé", 60)
+    opened = time.monotonic()
     await aside(screenshot, "1-home")
 
     # Pairing without the iPhone app.
@@ -280,7 +281,9 @@ async def scenario(phone):
     await aside(screenshot, "10-rings")
     rings = " ".join(text for text, *_ in await aside(screen))
     log(f"rings: {rings}")
-    active = int(re.search(r"(\d+) min actives", rings).group(1))
+    # The emulator's wearer walks briskly all the time: the run must not count on top of its own steps.
+    active, connected = int(re.search(r"(\d+) min actives", rings).group(1)), (time.monotonic() - opened) / 60
+    assert 1 <= active <= connected, f"{active} active minutes in {connected:.1f}"
 
     # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
     await aside(shell, "dumpsys battery unplug")
@@ -294,8 +297,6 @@ async def scenario(phone):
     await phone.connect()
     await asyncio.wait_for(phone.subscribed.wait(), 60)
     await until("the warning is gone", lambda: not is_posted("Avez-vous votre iPhone"))
-
-    assert 1 <= active <= 2, "the workout and its steps must count once, for under two minutes"
 
     # The app dies while connected, and comes back by itself.
     before = await aside(alive)
