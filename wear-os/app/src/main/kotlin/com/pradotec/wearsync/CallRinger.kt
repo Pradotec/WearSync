@@ -3,6 +3,7 @@ package com.pradotec.wearsync
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Handler
+import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
@@ -12,6 +13,7 @@ import com.pradotec.wearsync.bluetooth.LinkLog
 class CallRinger(context: Context, private val handler: Handler, private val onChange: (Int?) -> Unit) {
     private val vibrator = context.getSystemService(VibratorManager::class.java).defaultVibrator
     private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val power = context.getSystemService(PowerManager::class.java)
     private val timeout = Runnable { stop() }
 
     /** Item of the ringing call. */
@@ -31,6 +33,7 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         } else {
             LinkLog.add("call not vibrating: Do Not Disturb")
         }
+        wakeScreen()
         onChange(id)
     }
 
@@ -43,9 +46,17 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         onChange(null)
     }
 
-    private companion object {
+    /** The call screen keeps it on afterwards. */
+    @Suppress("DEPRECATION") // Its replacement needs an activity already on screen.
+    private fun wakeScreen() = power
+        .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "wearsync:call")
+        .acquire(WAKE_MS)
+
+    companion object {
+        private const val WAKE_MS = 10_000L
+
         /** Some apps leave their notification behind after the call. */
-        const val MAX_RING_MS = 60_000L
+        private const val MAX_RING_MS = 60_000L
         val PATTERN = longArrayOf(0, 600, 300, 600, 1_000)
     }
 }

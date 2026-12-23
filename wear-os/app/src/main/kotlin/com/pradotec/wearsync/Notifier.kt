@@ -39,15 +39,14 @@ class Notifier(private val context: Context) {
 
     init {
         val system = context.getSystemService(NotificationManager::class.java)
+        system.deleteNotificationChannel("incoming_calls") // until 0.3.0
         system.createNotificationChannels(
             listOf(
                 channel(NORMAL, context.getString(R.string.notifications), longArrayOf(0, 60)),
                 channel(STRONG, context.getString(R.string.notifications_strong), longArrayOf(0, 250, 120, 250)),
-                // CallRinger vibrates: a channel can only do it once.
-                NotificationChannel(CALLS, context.getString(R.string.calls), NotificationManager.IMPORTANCE_HIGH).apply {
-                    enableVibration(false)
-                    setSound(null, null)
-                },
+                // CallRinger takes over at once. But without a vibration of its own, Android marks the
+                // notification as silent, and Wear OS then neither shows the call nor wakes the watch.
+                channel(CALLS, context.getString(R.string.calls), CallRinger.PATTERN),
                 NotificationChannel(LINK, context.getString(R.string.connection), NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(FIND, context.getString(R.string.find_watch), NotificationManager.IMPORTANCE_HIGH).apply {
                     vibrationPattern = longArrayOf(0, 800, 400)
@@ -140,7 +139,8 @@ class Notifier(private val context: Context) {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setWhen(item.receivedAtMs)
-            .setGroup(if (call) null else notification.appId)
+            // A group of its own, or Android 16 bundles it with others, which silences it as well.
+            .setGroup(if (call) "call-${item.id}" else notification.appId)
             .setCategory(if (call) NotificationCompat.CATEGORY_CALL else category(notification.category))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -293,7 +293,7 @@ class Notifier(private val context: Context) {
         private const val ACCENT = 0xFF1E90FF.toInt()
         private const val NORMAL = "notifications"
         private const val STRONG = "notifications_strong"
-        private const val CALLS = "incoming_calls"
+        private const val CALLS = "calls"
         private const val LINK = "link"
         private const val FIND = "find"
     }
