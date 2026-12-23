@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.3.1.apk
+   adb install -r WearSync-WearOS-0.4.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -142,6 +142,13 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 2. Open a message from the Messages app on the watch and tap Reply: voice, keyboard or a short answer.
 
 This works for Messages only, with one person at a time, who must be in the contacts or appear as a number.
+
+## Calendar, watch face and left-behind alert
+
+- iPhone: WearSync > Settings > Calendar and reminders > Show on watch, then allow full access to both.
+- Watch: hold the watch face > customise > choose a slot > WearSync > iPhone battery or Next event, if the face has
+  free slots. For the tile, swipe left from the watch face as far as "add", then WearSync.
+- Watch: WearSync > Settings > iPhone left behind.
 
 ## To receive every notification
 

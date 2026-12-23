@@ -1,4 +1,4 @@
-# WearSync 0.3.1
+# WearSync 0.4.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,15 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.4.0 / New in 0.4.0
+
+- Agenda et rappels de l'iPhone sur la montre, à activer dans l'app iPhone ; un rappel peut y être terminé / The
+  iPhone's calendar and reminders on the watch, turned on in the iPhone app; reminders can be completed there.
+- Batterie de l'iPhone et prochain rendez-vous sur les cadrans qui l'acceptent, et une tuile / iPhone battery and next
+  event on watch faces that accept them, and a tile.
+- iPhone oublié : la montre vibre quand il reste hors de portée, à activer dans ses réglages / iPhone left behind: the
+  watch vibrates when it stays out of reach, turned on in its settings.
 
 ## Corrigé dans la 0.3.1 / Fixed in 0.3.1
 

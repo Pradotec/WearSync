@@ -2,7 +2,7 @@
 
 ## Written, waiting for hardware
 
-Notifications, call display and actions, call sound, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
+Calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
 Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 1. T-01 on a OnePlus Watch 4: the first milestone.
@@ -11,10 +11,18 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 ## Next
 
+The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this order:
+
+- **Workouts**: an app on the watch with heart rate, distance, energy and GPS, saved in Apple Health.
+- **Activity rings**: daily goals on the watch.
+- **Calling from the watch**: contacts and keypad, if iOS accepts the watch as a hands-free device.
+- **Health summary**: the iPhone's steps, sleep and heart rate on the watch.
+- **Health reminders**: stand up, breathe, high heart rate, without medical value.
+- **Camera remote**: with WearSync open on the iPhone.
+- **Custom short answers**, and updates of the watch app without pairing again.
+- **Weather**: needs an online service that receives an approximate position, so only if the user agrees to it.
 - **Accessory Notifications**: icons, and replies in other apps, for iOS 26.5 in the EU, if Apple grants the entitlements.
 - **Contacts**: only if a need remains, since iOS already sends the caller's name.
-- **Workout details**: distance and energy inside the workout.
-- **Health from iPhone to watch**: showing the iPhone's steps on the watch.
 
 ## Not possible with public APIs
 
@@ -23,6 +31,10 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 | Notifications of apps silenced in iOS | iOS does not publish them | Enable them on the iPhone |
 | Sound of WhatsApp, Snapchat and other Internet calls on the watch | iOS does not leave them on a hands-free device | Answer or decline when iOS offers it; the sound stays on the iPhone |
 | Replies in WhatsApp, Snapchat and other apps, or in groups | iOS lets an accessory send only through Messages, to one address | Accessory Notifications, or the iPhone |
+| Siri, unlocking the iPhone or a Mac, Apple Pay | reserved for the Apple Watch | the watch's own assistant and wallet, if they work without Android |
+| Message history, groups and photos | iOS gives an accessory no access | the text of notifications |
+| Focus modes in step with the iPhone | no API | set them on each device |
+| Fall detection, automatic emergency calls, certified ECG | safety features that need certification: WearSync will not imitate them | keep a device made for it |
 | App icons over ANCS | not in the service | coloured initial, or Accessory Notifications |
 | List of installed iPhone apps | no API | learned from notifications |
 | Ringing an iPhone after a force-quit | iOS does not relaunch the app | Apple's Find My |

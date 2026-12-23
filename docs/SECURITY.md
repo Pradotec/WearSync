@@ -38,6 +38,7 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Keys | Keychain, this device only, after first unlock | encrypted by an Android Keystore key |
 | Notifications | never seen by the app | memory only, the last 50 |
 | Contacts | never read by the app | read from iOS for each reply to a name, then discarded |
+| Calendar and reminders | read if turned on, never written except to complete a reminder | next 7 days, encrypted by an Android Keystore key, erased when turned off |
 | Health | Apple Health | encrypted queue, deleted once saved, 30 days at most |
 | Backups | Keychain items excluded | disabled |
 

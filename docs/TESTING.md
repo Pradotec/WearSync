@@ -61,5 +61,8 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-22 Bond | Several days of use, with restarts of both devices | Reconnects; if Diagnostics says the bond was lost, note whether switching Bluetooth off and on is enough |
 | T-23 iPhone only | Follow "Everything from the iPhone" on iOS 27, without a computer | Both apps open; note whether Health access is offered |
 | T-24 Replies | Reply by voice, keyboard and short answer to an iMessage and an SMS, from a contact and an unknown number, then in a group | Right person, once, visible in Messages; no Reply in a group; note what iOS asks |
+| T-25 Calendar | Turn it on in the iPhone app's Settings, add, move and delete an event, complete a reminder on the watch | Same agenda on both within a minute with the iPhone app running; one alert per event; note the delay with the app in the background |
+| T-26 Watch face | Add the iPhone battery and next event to a watch face, and the WearSync tile | Right values, updated after a change; tapping opens WearSync |
+| T-27 iPhone left behind | Turn it on, leave the iPhone and walk away, with the watch's screen off; then a normal day | One vibration about a minute after the loss, gone on return; note false alerts |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.
