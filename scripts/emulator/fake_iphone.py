@@ -58,6 +58,8 @@ class FakeIphone:
         self.shown: dict[int, Notification] = {}
         self.actions = []  # (uid, positive)
         self.media_commands = []
+        self.media = {}
+        self.media_choice = None
         self.next_uid = 1
         self.oversized = False
         self.subscribed = asyncio.Event()
@@ -89,7 +91,7 @@ class FakeIphone:
 
         self.media_command = Characteristic("9B3C81D8-57B1-4A8A-B8DF-0E56F7CA51C2", WRITE | NOTIFY, ACCESS, value(self._on_media))
         self.entity_update = Characteristic("2F7CABCE-808D-411F-9A0C-BB92BA96C102", WRITE | NOTIFY, ACCESS, value(self._on_entity))
-        entity_attribute = Characteristic("C6B2F38C-23AB-46D8-A6AB-A3A870BBD5D7", WRITE | READ, ACCESS, value(lambda c, v: None))
+        entity_attribute = Characteristic("C6B2F38C-23AB-46D8-A6AB-A3A870BBD5D7", WRITE | READ, ACCESS, CharacteristicValue(read=self._read_media, write=self._choose_media))
 
         self.battery = Characteristic("2A19", READ | NOTIFY, ACCESS, bytes([77]))
         self.device.add_services([
@@ -223,7 +225,14 @@ class FakeIphone:
         if value[0] == 2:
             self.media_registered.set()
 
+    def _choose_media(self, connection, value):
+        self.media_choice = tuple(value[:2])
+
+    def _read_media(self, connection):
+        return self.media.get(self.media_choice, "").encode()
+
     async def play(self, artist, title):
         await self.device.notify_subscriber(self.connection, self.media_command, bytes(range(7)))
         for entity, attribute, text in ((0, 0, "Musique"), (0, 1, "1,1.0,12.5"), (2, 0, artist), (2, 2, title), (2, 3, "200.0")):
+            self.media[entity, attribute] = text
             await self.device.notify_subscriber(self.connection, self.entity_update, bytes([entity, attribute, 0]) + text.encode())
