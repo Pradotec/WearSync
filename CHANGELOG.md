@@ -1,4 +1,4 @@
-# WearSync 0.5.0
+# WearSync 0.6.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,14 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.6.0 / New in 0.6.0
+
+- Appels passés depuis la montre : contacts, favoris, appels récents, clavier, et rappel d'un appel manqué. C'est
+  l'iPhone qui appelle, s'il utilise la montre comme kit mains libres / Calls placed from the watch: contacts,
+  favourites, recent calls, keypad, and calling back. The iPhone dials, if it uses the watch as a hands-free device.
+
+L'app iPhone n'a pas changé depuis la 0.5.0. / The iPhone app has not changed since 0.5.0.
 
 ## Nouveau dans la 0.5.0 / New in 0.5.0
 

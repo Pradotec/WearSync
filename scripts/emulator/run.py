@@ -15,7 +15,7 @@ import iphone_app
 from fake_iphone import FakeIphone, Notification
 
 PACKAGE = "com.pradotec.wearsync"
-PERMISSIONS = ["BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "ANSWER_PHONE_CALLS",
+PERMISSIONS = ["BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "ANSWER_PHONE_CALLS", "CALL_PHONE",
                "ACTIVITY_RECOGNITION", "health.READ_HEART_RATE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
 apk, output = sys.argv[1], pathlib.Path(sys.argv[2])
 output.mkdir(parents=True, exist_ok=True)
@@ -82,10 +82,10 @@ async def see(text, timeout=30):
     return await until(f"« {text} » on screen", lambda: next((s for s in screen() if text in s[0]), None), timeout)
 
 
-async def tap(text, scrolls=6):
+async def tap(text, scrolls=6, exact=False):
     for _ in range(scrolls):
-        target = next((s for s in await aside(screen) if text in s[0]), None)
-        if target and 40 < target[2] < 414:
+        target = next((s for s in await aside(screen) if (text == s[0] if exact else text in s[0])), None)
+        if target and (exact or 40 < target[2] < 414):
             log(f"tap « {text} »")
             await aside(shell, f"input tap {target[1]} {target[2]}")
             await asyncio.sleep(1)
@@ -284,6 +284,53 @@ async def scenario(phone):
     # The emulator's wearer walks briskly all the time: the run must not count on top of its own steps.
     active, connected = int(re.search(r"(\d+) min actives", rings).group(1)), (time.monotonic() - opened) / 60
     assert 1 <= active <= connected, f"{active} active minutes in {connected:.1f}"
+
+    # Calls placed from the watch: from the contacts, the history and the keypad.
+    calls = phone.calls
+    await calls.connect(phone.known)
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CALLS")
+    await see("Clavier", 30)
+    await aside(screenshot, "11-calls")
+    await tap("Contacts")
+    await tap("Élodie Martin")
+    await see("+33 (0)6 12 34 56 78")
+    await aside(screenshot, "12-callee")
+    await tap("Appeler")
+    await until("the iPhone dials the contact", lambda: calls.dialled == ["+33612345678"], 15)
+    await asyncio.sleep(4)
+    log(f"during the call: {[text for text, *_ in await aside(screen)]}")
+    await aside(screenshot, "13-call")
+    assert await aside(is_posted, "Appel en cours"), "the call is not shown"
+    await tap("Raccrocher")
+    await until("the iPhone hung up", lambda: calls.hung_up == 1, 10)
+    await until("the call left the watch", lambda: not is_posted("Appel en cours"), 15)
+    await tap("Ajouter aux favoris")
+
+    missed = await phone.post(Notification("com.apple.mobilephone", "Tante Jeanne", "Appel manqué", category=2))
+    await until("the missed call is posted", lambda: is_posted("Appel manqué"))
+    await open_home()
+    await tap("Notifications")
+    await tap("Tante Jeanne")
+    await tap("Rappeler")
+    await tap("Tante Jeanne")
+    await see("0611223344")
+    await tap("Appeler")
+    await until("the iPhone dials the missed caller", lambda: calls.dialled[1:] == ["0611223344"], 15)
+    await asyncio.sleep(4)
+    calls.end()
+    await until("the other side ended the call", lambda: not is_posted("Appel en cours"), 15)
+    await phone.remove(missed)
+
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CALLS")
+    await see("Élodie Martin")
+    await tap("Clavier")
+    for key in "112":
+        await tap(key, exact=True)
+    await aside(screenshot, "14-keypad")
+    await tap("Appeler", exact=True)
+    await see("Pour une urgence")
+    await aside(screenshot, "15-emergency")
+    assert len(calls.dialled) == 2, "an emergency number was dialled"
 
     # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
     await aside(shell, "dumpsys battery unplug")

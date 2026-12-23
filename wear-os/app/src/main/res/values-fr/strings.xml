@@ -68,10 +68,10 @@
     <string name="call">Appel</string>
     <string name="call_no_sound">Si vous n’entendez rien ici, choisissez cette montre comme sortie audio sur l’iPhone.</string>
     <string name="end_call">Raccrocher</string>
-    <string name="calls_permission">Pour parler sur la montre pendant les appels, WearSync doit pouvoir y répondre.</string>
-    <string name="calls_not_connected">L’iPhone n’utilise pas encore cette montre pour le son des appels.</string>
+    <string name="calls_permission">Pour appeler et parler sur la montre, WearSync doit pouvoir gérer les appels.</string>
+    <string name="calls_not_connected">L’iPhone n’utilise pas encore cette montre pour les appels.</string>
     <string name="calls_connect">Sur l’iPhone, ouvrez Réglages > Bluetooth et touchez cette montre si elle est « Non connecté ». Pendant ce temps, gardez les réglages Bluetooth ouverts sur la montre.</string>
-    <string name="calls_ready">Prêt : le son des appels pris ici peut passer sur la montre.</string>
+    <string name="calls_ready">C’est l’iPhone qui passe ces appels, et le son peut être sur la montre.</string>
     <string name="calls_internet">WhatsApp, Snapchat et les autres appels Internet sonnent ici, mais iOS garde leur son sur l’iPhone.</string>
     <string name="not_connected">L’iPhone n’est pas connecté.</string>
     <string name="start_music">Lancez quelque chose sur l’iPhone.</string>
@@ -162,6 +162,31 @@
     <string name="workout_other_app">Une autre app enregistre un entraînement. Terminez-le d’abord dans cette app.</string>
     <string name="workout_permission">Autorisez l’activité physique pour enregistrer des entraînements.</string>
     <string name="workout_failed">La montre n’a pas pu enregistrer cet entraînement.</string>
+    <string name="contacts">Contacts</string>
+    <string name="recent_calls">Appels récents</string>
+    <string name="keypad">Clavier</string>
+    <string name="call_action">Appeler</string>
+    <string name="call_back">Rappeler</string>
+    <string name="add_favourite">Ajouter aux favoris</string>
+    <string name="remove_favourite">Retirer des favoris</string>
+    <string name="search">Rechercher</string>
+    <string name="show_all">Tout afficher</string>
+    <string name="no_contact">Aucun contact trouvé.</string>
+    <string name="no_recent_calls">Aucun appel récent.</string>
+    <string name="reading_iphone">Lecture sur l’iPhone…</string>
+    <string name="reading_failed">L’iPhone n’a pas répondu. Dans Réglages &gt; Bluetooth, touchez le bouton d’information à côté de cette montre et activez les contacts, s’ils sont proposés.</string>
+    <string name="erase">Effacer</string>
+    <string name="number_mobile">Mobile</string>
+    <string name="number_home">Domicile</string>
+    <string name="number_work">Travail</string>
+    <string name="number_other">Téléphone</string>
+    <string name="call_missed">Manqué</string>
+    <string name="call_received">Reçu</string>
+    <string name="call_made">Émis</string>
+    <string name="call_emergency">Pour une urgence, utilisez l’iPhone ou l’app Téléphone de la montre.</string>
+    <string name="call_busy">Un appel est déjà en cours.</string>
+    <string name="call_refused">La montre n’a pas pu passer cet appel.</string>
+    <string name="call_not_started">L’iPhone n’a pas lancé l’appel.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

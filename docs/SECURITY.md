@@ -37,7 +37,8 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | --- | --- | --- |
 | Keys | Keychain, this device only, after first unlock | encrypted by an Android Keystore key |
 | Notifications | never seen by the app | memory only, the last 50 |
-| Contacts | never read by the app | read from iOS for each reply to a name, then discarded |
+| Contacts and recent calls | never read by the iPhone app | read from iOS for a reply or when their screen opens, kept in memory for five minutes at most |
+| Favourite numbers | none | chosen by the user, encrypted, erased with "Forget iPhone" |
 | Calendar and reminders | read if turned on, never written except to complete a reminder | next 7 days, encrypted by an Android Keystore key, erased when turned off |
 | Location | only as the route of a workout, in Apple Health | only during an outdoor workout, then as health data |
 | Health | Apple Health; only the weight is read | encrypted queue, deleted once saved, 30 days at most |

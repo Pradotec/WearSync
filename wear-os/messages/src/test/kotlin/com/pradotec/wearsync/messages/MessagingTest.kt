@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.time.LocalDateTime
 import java.util.UUID
 
 class MessagingTest {
@@ -66,8 +67,63 @@ class MessagingTest {
 
     @Test
     fun oneNumberWrittenTwiceIsNotAmbiguous() {
-        val twice = listOf("+33611111111", "06 11 11 11 11").map { Contact(setOf("paul"), listOf(it), emptyList()) }
+        val twice = listOf("+33611111111", "06 11 11 11 11").map { Contact(setOf("paul"), listOf(PhoneNumber(it)), emptyList()) }
         assertEquals(Recipient.Found("+33611111111"), Contacts.find("Paul", twice))
+    }
+
+    @Test
+    fun listsNumbersToCall() {
+        val elodie = Phonebook(FakePhone(book)).contacts().first()
+        assertEquals("Élodie Martin", elodie.name)
+        assertEquals(listOf(PhoneNumber("+33 6 12 34 56 78", NumberKind.MOBILE), PhoneNumber("01 44 55 66 77", NumberKind.WORK)), elodie.numbers)
+        assertEquals("Anne-Lise O;Neil", contacts[3].name)
+    }
+
+    @Test
+    fun dialsWhatPeopleWrite() {
+        assertEquals("+33612345678", Contacts.dialable("+33 (0)6 12.34-56 78"))
+        assertEquals("0612345678", Contacts.dialable("\u202A06\u00A012 34 56 78\u202C"))
+        assertEquals("08001", Contacts.dialable("(0)8001"))
+        listOf("", "+", "anonyme").forEach { assertNull(it, Contacts.dialable(it)) }
+    }
+
+    @Test
+    fun readsTheCallHistory() {
+        val history = """
+            BEGIN:VCARD
+            VERSION:3.0
+            FN:Paul Durand
+            N:Durand;Paul;;;
+            TEL;TYPE=CELL:+33611111111
+            X-IRMC-CALL-DATETIME;TYPE=MISSED:20261223T181502
+            END:VCARD
+            BEGIN:VCARD
+            VERSION:3.0
+            FN:
+            N:
+            TEL:0144556677
+            X-IRMC-CALL-DATETIME;DIALED:20261222T090000
+            END:VCARD
+            BEGIN:VCARD
+            VERSION:3.0
+            FN:
+            TEL:
+            X-IRMC-CALL-DATETIME;TYPE=RECEIVED:20261221T090000
+            END:VCARD
+            BEGIN:VCARD
+            FN:0155555555
+            TEL:0155555555
+            X-IRMC-CALL-DATETIME;TYPE=RECEIVED:hier
+            END:VCARD
+        """.trimIndent().replace("\n", "\r\n")
+        assertEquals(
+            listOf(
+                RecentCall("Paul Durand", "+33611111111", RecentCall.Kind.MISSED, LocalDateTime.of(2026, 12, 23, 18, 15, 2)),
+                RecentCall("", "0144556677", RecentCall.Kind.MADE, LocalDateTime.of(2026, 12, 22, 9, 0)),
+                RecentCall("", "0155555555", RecentCall.Kind.RECEIVED, null),
+            ),
+            Phonebook(FakePhone(history)).recents(),
+        )
     }
 
     @Test
@@ -98,7 +154,7 @@ class MessagingTest {
         val phone = FakePhone(book)
         val text = "Oui, ".repeat(200) + "👍" // several packets
         assertEquals(ReplyResult.SENT, Messaging(phone).reply("Élodie Martin", text))
-        assertEquals(listOf(Messaging.PHONE_BOOK, Messaging.MESSAGES), phone.opened)
+        assertEquals(listOf(Phonebook.SERVICE, Messaging.MESSAGES), phone.opened)
         assertEquals(listOf("telecom", "msg"), phone.folders)
         assertArrayEquals(Messaging.envelope("+33 6 12 34 56 78", text).toByteArray(), phone.received)
         assertTrue(phone.packets > 3)

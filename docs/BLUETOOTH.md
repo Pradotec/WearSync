@@ -75,6 +75,17 @@ the implementation here is separate. Each session opens for one reply and closes
 - The watch declares itself as a client of both profiles, without which iOS may not offer "Sync Contacts" and "Show
   Notifications". iOS may read this only when pairing.
 
+## Calls placed from the watch
+
+When iOS uses the watch as a hands-free device, Android offers the iPhone as a line. WearSync asks Android to call
+through that line only, chosen by the address of the paired iPhone: never through a SIM card in the watch, nor through
+another phone. The iPhone dials. If no call appears within about 15 seconds, the watch says so.
+
+- Contacts (`telecom/pb.vcf`) and recent calls (`telecom/cch.vcf`) are read over PBAP when their screen opens, and
+  forgotten five minutes later. This needs "Sync Contacts" on the iPhone. Photos and addresses are not requested.
+- "Call back" on a missed call opens the history, which has the exact number, rather than looking up a name.
+- Emergency numbers are refused with an explanation. Android does not let an app dial them.
+
 ## Bond lost on OnePlus and Oppo
 
 [Watchbridge](https://github.com/Suireos/Watchbridge), developed for these watches, reports that they can drop the

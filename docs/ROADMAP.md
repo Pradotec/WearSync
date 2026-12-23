@@ -2,7 +2,7 @@
 
 ## Written, waiting for hardware
 
-Workouts, activity rings, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
+Workouts, activity rings, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, calls placed from the watch, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
 Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 1. T-01 on a OnePlus Watch 4: the first milestone.
@@ -13,14 +13,12 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this order:
 
-- **Calling from the watch**: contacts and keypad, if iOS accepts the watch as a hands-free device.
 - **Health summary**: the iPhone's steps, sleep and heart rate on the watch.
 - **Health reminders**: stand up, breathe, high heart rate, without medical value.
 - **Camera remote**: with WearSync open on the iPhone.
 - **Custom short answers**, and updates of the watch app without pairing again.
 - **Weather**: needs an online service that receives an approximate position, so only if the user agrees to it.
 - **Accessory Notifications**: icons, and replies in other apps, for iOS 26.5 in the EU, if Apple grants the entitlements.
-- **Contacts**: only if a need remains, since iOS already sends the caller's name.
 
 ## Not possible with public APIs
 
@@ -29,6 +27,8 @@ The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this or
 | Notifications of apps silenced in iOS | iOS does not publish them | Enable them on the iPhone |
 | Sound of WhatsApp, Snapchat and other Internet calls on the watch | iOS does not leave them on a hands-free device | Answer or decline when iOS offers it; the sound stays on the iPhone |
 | Replies in WhatsApp, Snapchat and other apps, or in groups | iOS lets an accessory send only through Messages, to one address | Accessory Notifications, or the iPhone |
+| Pressing keys during a call, for voice menus | Android reserves it for the watch's own phone app | that app's call screen, if the watch shows it, or the iPhone |
+| Emergency calls from WearSync | Android reserves them for the system | the iPhone, or the watch's own phone app |
 | Siri, unlocking the iPhone or a Mac, Apple Pay | reserved for the Apple Watch | the watch's own assistant and wallet, if they work without Android |
 | Message history, groups and photos | iOS gives an accessory no access | the text of notifications |
 | Focus modes in step with the iPhone | no API | set them on each device |

@@ -69,10 +69,10 @@
     <string name="call">Call</string>
     <string name="call_no_sound">If you hear nothing here, choose this watch as the audio output on the iPhone.</string>
     <string name="end_call">End call</string>
-    <string name="calls_permission">To talk on the watch during phone calls, WearSync must be allowed to answer them.</string>
-    <string name="calls_not_connected">The iPhone does not use this watch for call sound yet.</string>
+    <string name="calls_permission">To call and talk on the watch, WearSync must be allowed to manage phone calls.</string>
+    <string name="calls_not_connected">The iPhone does not use this watch for calls yet.</string>
     <string name="calls_connect">On the iPhone, open Settings > Bluetooth and tap this watch if it says Not Connected. On the watch, keep the Bluetooth settings open meanwhile.</string>
-    <string name="calls_ready">Ready: phone calls answered here can be heard on the watch.</string>
+    <string name="calls_ready">The iPhone places these calls, and their sound can be on the watch.</string>
     <string name="calls_internet">WhatsApp, Snapchat and other Internet calls ring here, but iOS keeps their sound on the iPhone.</string>
     <string name="not_connected">The iPhone is not connected.</string>
     <string name="start_music">Start something on the iPhone.</string>
@@ -170,6 +170,31 @@
     <string name="workout_other_app">Another app is recording a workout. End it there first.</string>
     <string name="workout_permission">Allow physical activity to record workouts.</string>
     <string name="workout_failed">The watch could not record this workout.</string>
+    <string name="contacts">Contacts</string>
+    <string name="recent_calls">Recent calls</string>
+    <string name="keypad">Keypad</string>
+    <string name="call_action">Call</string>
+    <string name="call_back">Call back</string>
+    <string name="add_favourite">Add to favourites</string>
+    <string name="remove_favourite">Remove from favourites</string>
+    <string name="search">Search</string>
+    <string name="show_all">Show all</string>
+    <string name="no_contact">No contact found.</string>
+    <string name="no_recent_calls">No recent calls.</string>
+    <string name="reading_iphone">Reading from the iPhone…</string>
+    <string name="reading_failed">The iPhone did not answer. In Settings &gt; Bluetooth, tap the information button next to this watch and turn on contacts, if they are listed.</string>
+    <string name="erase">Erase</string>
+    <string name="number_mobile">Mobile</string>
+    <string name="number_home">Home</string>
+    <string name="number_work">Work</string>
+    <string name="number_other">Phone</string>
+    <string name="call_missed">Missed</string>
+    <string name="call_received">Received</string>
+    <string name="call_made">Made</string>
+    <string name="call_emergency">For an emergency, use the iPhone or the watch’s own phone app.</string>
+    <string name="call_busy">A call is already in progress.</string>
+    <string name="call_refused">The watch could not place this call.</string>
+    <string name="call_not_started">The iPhone did not start the call.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.5.0.apk
+   adb install -r WearSync-WearOS-0.6.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -128,12 +128,13 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 4. Compare the six digits. Accept on both only if they are the same.
 5. On the iPhone: Health > Connect to Apple Health > turn on all categories.
 
-## To hear phone calls on the watch
+## To call and hear phone calls on the watch
 
 1. On the watch: WearSync > Calls > Allow.
 2. On the iPhone: Settings > Bluetooth. If the watch says "Not Connected", tap it, with the Bluetooth settings open
    on the watch.
-3. The Calls screen says "Ready" once iOS uses the watch for calls. Whether it does on a OnePlus Watch 4 is unknown.
+3. The Calls screen then offers recent calls, contacts, a keypad and your favourites. For contacts and recent calls, turn
+   on "Sync Contacts" for the watch in the iPhone's Bluetooth settings, if it is listed. Whether it does on a OnePlus Watch 4 is unknown.
 
 ## To reply to messages from the watch
 

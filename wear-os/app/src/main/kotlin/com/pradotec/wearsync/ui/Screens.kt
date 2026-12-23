@@ -19,7 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +65,7 @@ import com.pradotec.wearsync.R
 import com.pradotec.wearsync.Reply
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
+import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.bluetooth.LinkProblem
@@ -104,6 +108,10 @@ internal object Route {
     const val HEALTH = "health"
     const val MUSIC = "music"
     const val CALLS = "calls"
+    const val CONTACTS = "contacts"
+    const val RECENTS = "recents"
+    const val KEYPAD = "keypad"
+    const val CALLEE = "callee"
     const val AGENDA = "agenda"
     const val ACTIVITY = "activity"
     const val GOALS = "goals"
@@ -142,6 +150,14 @@ fun WatchApp(
         if (state.pairingCode != null) navigation.navigate(Route.PAIRING) { launchSingleTop = true }
     }
 
+    // Not in the route: names and numbers do not belong in saved navigation.
+    var callee by remember { mutableStateOf<Callee?>(null) }
+    val openCallee = { chosen: Callee ->
+        callee = chosen
+        core.clearCallProblem()
+        navigation.navigate(Route.CALLEE)
+    }
+
     AppScaffold {
         SwipeDismissableNavHost(navigation, startDestination = Route.HOME) {
             composable(Route.HOME) {
@@ -152,7 +168,7 @@ fun WatchApp(
             }
             composable("${Route.NOTIFICATION}/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.toIntOrNull()
-                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state.reply?.takeIf { it.itemId == id }, core) { navigation.popBackStack() }
+                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state.reply?.takeIf { it.itemId == id }, core, { navigation.navigate(Route.RECENTS) }) { navigation.popBackStack() }
             }
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
             composable(Route.HEALTH) { HealthScreen(state, missingHealth, onRequestHealth) }
@@ -161,7 +177,11 @@ fun WatchApp(
             composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
             composable(Route.GOALS) { GoalsScreen(state.goals, core) }
             composable(Route.WORKOUT) { WorkoutScreen(core, onStartWorkout) { navigation.popBackStack() } }
-            composable(Route.CALLS) { CallsScreen(callsAllowed, core, onRequestCalls) }
+            composable(Route.CALLS) { CallsScreen(state, callsAllowed, core, onRequestCalls, navigation::navigate, openCallee) }
+            composable(Route.CONTACTS) { ContactsScreen(state.contacts, core, openCallee) }
+            composable(Route.RECENTS) { RecentsScreen(state.recents, core, openCallee) }
+            composable(Route.KEYPAD) { KeypadScreen(state.callProblem, core) }
+            composable(Route.CALLEE) { CalleeScreen(callee, state, core) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
         }
@@ -346,7 +366,7 @@ private fun NotificationCard(item: InboxItem, hidden: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore, close: () -> Unit) {
+private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore, openRecents: () -> Unit, close: () -> Unit) {
     if (item == null) return ListScreen(R.string.notification) { note(R.string.gone) }
     val notification = item.notification
     val replyLabel = stringResource(R.string.reply)
@@ -381,6 +401,8 @@ private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore,
                 }
             }
         }
+        // The history gives the exact number, where a name could belong to several people.
+        if (notification.category == Category.MISSED_CALL && notification.appId == HandsFree.PHONE_APP) action(R.string.call_back, primary = true, onClick = openRecents)
         if (item.live) {
             notification.positiveLabel?.let { action({ it }, primary = true) { core.act(item.id, positive = true); close() } }
             notification.negativeLabel?.let { action({ it }) { core.act(item.id, positive = false); close() } }
@@ -451,25 +473,6 @@ fun OngoingCallScreen(caller: String, core: WatchCore) = ListScreen(R.string.cal
     item { Text(caller, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge) }
     note(R.string.call_no_sound)
     action(R.string.end_call, primary = true) { core.endCall() }
-}
-
-@Composable
-private fun CallsScreen(allowed: Boolean, core: WatchCore, onRequest: () -> Unit) {
-    val status = if (allowed) core.handsFree.status else HandsFree.Status.NOT_ALLOWED
-    ListScreen(R.string.calls) {
-        when (status) {
-            HandsFree.Status.NOT_ALLOWED -> {
-                note(R.string.calls_permission)
-                action(R.string.allow, primary = true, onClick = onRequest)
-            }
-            HandsFree.Status.NOT_CONNECTED -> {
-                note(R.string.calls_not_connected)
-                note(R.string.calls_connect)
-            }
-            HandsFree.Status.CONNECTED -> note(R.string.calls_ready)
-        }
-        note(R.string.calls_internet)
-    }
 }
 
 @Composable

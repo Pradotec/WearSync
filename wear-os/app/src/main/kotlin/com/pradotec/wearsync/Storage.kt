@@ -8,7 +8,11 @@ import androidx.core.content.edit
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.Vault
+import com.pradotec.wearsync.messages.NumberKind
+import com.pradotec.wearsync.messages.PhoneNumber
 import com.pradotec.wearsync.protocol.Agenda
+import com.pradotec.wearsync.protocol.ByteReader
+import com.pradotec.wearsync.protocol.ByteWriter
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
 import com.pradotec.wearsync.protocol.WireException
@@ -19,8 +23,10 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+data class Favourite(val name: String, val phone: PhoneNumber)
+
 /**
- * Everything WearSync writes to disk: its identity key, the paired iPhone, its agenda and the preferences. Values are
+ * Everything WearSync writes to disk: its identity key, the paired iPhone, its agenda, favourite numbers and the preferences. Values are
  * encrypted with a key that never leaves the Android Keystore, as are queued health batches. Notifications are never written.
  */
 class Storage(context: Context) : Vault {
@@ -59,6 +65,19 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(AGENDA, value.takeIf { it.items.isNotEmpty() }?.encode())
 
+    /** The numbers the user chose to keep on the watch. */
+    var favourites: List<Favourite>
+        get() = try {
+            read(FAVOURITES)?.let(::ByteReader)?.run { List(u8()) { Favourite(string(), PhoneNumber(string(), NumberKind.entries.getOrElse(u8()) { NumberKind.OTHER })) } }.orEmpty()
+        } catch (_: WireException) {
+            emptyList()
+        }
+        set(value) = write(FAVOURITES, value.takeIf { it.isNotEmpty() }?.let { list ->
+            val writer = ByteWriter().u8(list.size)
+            list.forEach { writer.string(it.name).string(it.phone.number).u8(it.phone.kind.ordinal) }
+            writer.toByteArray()
+        })
+
     var separationAlert: Boolean
         get() = preferences.getBoolean(SEPARATION, false)
         set(value) = preferences.edit { putBoolean(SEPARATION, value) }
@@ -69,6 +88,7 @@ class Storage(context: Context) : Vault {
 
     fun forgetPhone() {
         agenda = Agenda()
+        favourites = emptyList()
         trustedPeer = null
         phoneAddress = null
         settings = NotificationSettings()
@@ -127,6 +147,7 @@ class Storage(context: Context) : Vault {
         const val ADDRESS = "address"
         const val SETTINGS = "settings"
         const val AGENDA = "agenda"
+        const val FAVOURITES = "favourites"
         const val SEPARATION = "separation"
         const val GOAL_STEPS = "goalSteps"
         const val GOAL_ACTIVE = "goalActive"

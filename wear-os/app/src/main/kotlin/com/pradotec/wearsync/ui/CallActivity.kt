@@ -24,7 +24,7 @@ class CallActivity : ComponentActivity() {
             LaunchedEffect(item == null && ongoing == null) { if (item == null && ongoing == null) finish() }
             WearSyncTheme {
                 AppScaffold {
-                    if (item != null) CallScreen(item, core) else if (ongoing != null) OngoingCallScreen(ongoing, core)
+                    if (item != null) CallScreen(item, core) else if (ongoing != null) OngoingCallScreen(ongoing.name, core)
                 }
             }
         }

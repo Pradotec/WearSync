@@ -17,6 +17,8 @@ from bumble.keys import MemoryKeyStore
 from bumble.pairing import PairingConfig, PairingDelegate
 from bumble.transport import open_transport
 
+from iphone_calls import IphoneCalls
+
 WEARSYNC = bytes.fromhex("575300016B1F4E0B9C5A2D7E8F3A1C40")[::-1]
 ANCS = "7905F431-B5CE-4E99-A40F-4B1E122D00D0"
 AMS = "89D3502B-0F36-433A-8EF4-C502AD55F8DC"
@@ -69,15 +71,18 @@ class FakeIphone:
     async def start(self, transport):
         self.transport = await open_transport(transport)
         config = DeviceConfiguration(name="iPhone de test", address=Address("F0:12:34:56:78:9A"), le_privacy_enabled=True,
-                                     irk=bytes(range(1, 17)))
+                                     irk=bytes(range(1, 17)), classic_enabled=True, class_of_device=0x5A020C)
         self.device = Device.from_config_with_hci(config, self.transport.source, self.transport.sink)
         self.device.keystore = MemoryKeyStore()
         # An iPhone shows its permanent address once bonded, and random ones in the air.
+        # The bond also makes the key of the classic link, for calls.
+        keys = PairingDelegate.DEFAULT_KEY_DISTRIBUTION | PairingDelegate.KeyDistribution.DISTRIBUTE_LINK_KEY
         self.device.pairing_config_factory = lambda connection: PairingConfig(
-            sc=True, mitm=False, bonding=True, delegate=PairingDelegate(PairingDelegate.IoCapability.NO_OUTPUT_NO_INPUT),
+            sc=True, mitm=False, bonding=True, delegate=PairingDelegate(PairingDelegate.IoCapability.NO_OUTPUT_NO_INPUT, keys, keys),
             identity_address_type=PairingConfig.AddressType.PUBLIC,
         )
         self._add_services()
+        self.calls = IphoneCalls(self.device, self.log)
         await self.device.power_on()
 
     def _add_services(self):

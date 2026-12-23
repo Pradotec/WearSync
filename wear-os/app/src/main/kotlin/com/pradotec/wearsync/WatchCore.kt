@@ -28,7 +28,10 @@ import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.media.AmsClient
 import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.media.RemoteCommand
+import com.pradotec.wearsync.messages.Contact
 import com.pradotec.wearsync.messages.Messaging
+import com.pradotec.wearsync.messages.Phonebook
+import com.pradotec.wearsync.messages.RecentCall
 import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.BatteryStatus
@@ -49,6 +52,8 @@ import com.pradotec.wearsync.protocol.SecureChannel
 import com.pradotec.wearsync.protocol.WireException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.io.IOException
+import java.text.Collator
 import java.time.LocalDate
 import java.util.concurrent.Executors
 
@@ -73,8 +78,12 @@ data class WatchState(
     val ringingPhone: Boolean = false,
     /** Item of the call ringing now. */
     val ringingCall: Int? = null,
-    /** Caller of the phone call answered on the watch. */
-    val ongoingCall: String? = null,
+    /** Phone call answered or placed on the watch. */
+    val ongoingCall: OngoingCall? = null,
+    val callProblem: CallProblem? = null,
+    val favourites: List<Favourite> = emptyList(),
+    val contacts: Reading<Contact> = Reading.None,
+    val recents: Reading<RecentCall> = Reading.None,
     val media: NowPlaying = NowPlaying(),
     val reply: Reply? = null,
     val settings: NotificationSettings = NotificationSettings(),
@@ -86,6 +95,16 @@ data class WatchState(
     val day: DayActivity = DayActivity(LocalDate.now()),
     val goals: Goals = Goals(),
 )
+
+/** Something read from the iPhone on demand. */
+sealed interface Reading<out T> {
+    data object None : Reading<Nothing>
+    data object Busy : Reading<Nothing>
+    data object Failed : Reading<Nothing>
+    data class Done<T>(val items: List<T>) : Reading<T>
+}
+
+private fun <T> Reading<T>.forgotten(): Reading<T> = if (this == Reading.Busy) this else Reading.None
 
 /**
  * Connects Bluetooth, ANCS, the secure channel and Android notifications. One serialized thread owns all
@@ -100,15 +119,21 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         update { it.copy(ringingCall = id) }
         if (id == null) notifier.restore(inbox::find, storage.settings)
     }
-    val handsFree = HandsFree(context, handler) { caller ->
-        update { it.copy(ongoingCall = caller) }
-        notifier.ongoingCall(caller)
-    }
+    val handsFree = HandsFree(
+        context, handler, { storage.phoneAddress },
+        onCall = { call ->
+            update { it.copy(ongoingCall = call) }
+            notifier.ongoingCall(call?.name)
+        },
+        onProblem = { problem -> update { it.copy(callProblem = problem) } },
+    )
     private val separation = Separation(context, handler, notifier::phoneLeftBehind)
     private val link = LinkController(context, handler, this)
 
-    private val messaging = Messaging(ClassicPhone(context.getSystemService(BluetoothManager::class.java)?.adapter) { storage.phoneAddress })
-    /** Answers wait for each other here: a session may take seconds. */
+    private val classicPhone = ClassicPhone(context.getSystemService(BluetoothManager::class.java)?.adapter) { storage.phoneAddress }
+    private val messaging = Messaging(classicPhone)
+    private val phonebook = Phonebook(classicPhone)
+    /** Sessions wait for each other here: each may take seconds. */
     private val messagingThread = Executors.newSingleThreadExecutor()
 
     private val ams = AmsClient(SystemClock::elapsedRealtime, this)
@@ -146,13 +171,14 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private var battery: BatteryStatus? = null
     private var pluggedIn = false
     private val pairingTimer = Runnable { endPairing() }
+    private val forgetReadings = Runnable { update { it.copy(contacts = it.contacts.forgotten(), recents = it.recents.forgotten()) } }
     private val ringTimer = Runnable { stopRingingPhone() }
 
     private val mutable = MutableStateFlow(WatchState())
     val state: StateFlow<WatchState> = mutable
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -234,6 +260,44 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     }
 
     fun endCall() = handler.post { if (!handsFree.end()) LinkLog.add("the call could not be ended from the watch") }
+
+    fun dial(name: String, number: String) = handler.post {
+        update { it.copy(callProblem = null) }
+        handsFree.dial(name.ifBlank { number }, number)
+    }
+
+    fun clearCallProblem() = handler.post { update { it.copy(callProblem = null) } }
+
+    fun toggleFavourite(favourite: Favourite) = handler.post {
+        val current = storage.favourites
+        storage.favourites = if (favourite in current) current - favourite else (current + favourite).takeLast(MAX_FAVOURITES)
+        update { it.copy(favourites = storage.favourites) }
+    }
+
+    fun readContacts() = read("contacts", { it.contacts }, { copy(contacts = it) }) {
+        phonebook.contacts().filter { it.numbers.isNotEmpty() && it.name.isNotEmpty() }.sortedWith(compareBy(Collator.getInstance()) { it.name })
+    }
+
+    fun readRecents() = read("recent calls", { it.recents }, { copy(recents = it) }, phonebook::recents)
+
+    /** What is read stays in memory for a few minutes only. */
+    private fun <T> read(what: String, current: (WatchState) -> Reading<T>, set: WatchState.(Reading<T>) -> WatchState, action: () -> List<T>) = handler.post {
+        if (current(mutable.value) == Reading.Busy) return@post
+        update { it.set(Reading.Busy) }
+        messagingThread.execute {
+            val result = try {
+                Reading.Done(action())
+            } catch (e: IOException) {
+                LinkLog.add("$what not read: ${e.javaClass.simpleName}")
+                Reading.Failed
+            }
+            handler.post {
+                update { it.set(result) }
+                handler.removeCallbacks(forgetReadings)
+                handler.postDelayed(forgetReadings, READINGS_MS)
+            }
+        }
+    }
 
     fun silenceCall() = handler.post { ringer.stop() }
 
@@ -497,6 +561,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
+                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null,
             )
         }
         link.restart()
@@ -590,6 +655,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     private companion object {
         const val PAIRING_WINDOW_MS = 180_000L
+        const val READINGS_MS = 300_000L
+        const val MAX_FAVOURITES = 20
         const val ACTION_COMMAND = 2
         const val ANSWER_CHECK_MS = 3_000L
         const val MEDIA_REGISTRATION_MS = 4_000L
