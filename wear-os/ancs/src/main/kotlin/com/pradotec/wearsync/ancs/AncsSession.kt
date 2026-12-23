@@ -46,7 +46,7 @@ class AncsSession(private val listener: Listener) {
         fun onBacklogDrained()
     }
 
-    private class InFlight(val request: Request, val token: Int, val attempt: Int) {
+    private class InFlight(val request: Request, val token: Int, val attempt: Int, val brief: Boolean) {
         val assembler = ResponseAssembler(request)
         var cancelled = false
         var refetch: SourceEvent? = null
@@ -63,6 +63,9 @@ class AncsSession(private val listener: Listener) {
     private var replayWindowElapsed = false
 
     /** Names are asked once per connection, so a renamed or updated app is picked up later. */
+    /** Notifications that could only be read briefly. Kept across connections: it depends on the devices. */
+    private var briefReads = 0
+
     private val requestedApps = mutableSetOf<String>()
 
     val pendingRequests: Int get() = fresh.size + backlog.size + if (inFlight != null) 1 else 0
@@ -147,6 +150,7 @@ class AncsSession(private val listener: Listener) {
 
             is Request.Notification -> {
                 if (current.cancelled) return
+                if (current.attempt > 1 && values.isNotEmpty()) briefReads++
                 val event = request.event
                 val appId = values[Attribute.APP_IDENTIFIER].orEmpty()
                 val updated = !announced.add(event.uid)
@@ -157,7 +161,7 @@ class AncsSession(private val listener: Listener) {
                         appId = appId,
                         title = values[Attribute.TITLE].orEmpty(),
                         subtitle = values[Attribute.SUBTITLE].orEmpty(),
-                        message = values[Attribute.MESSAGE].orEmpty(),
+                        message = values[Attribute.MESSAGE].orEmpty().let { if (current.brief && it.toByteArray().size > Request.MAX_BRIEF_MESSAGE - 4) "$it…" else it },
                         date = values[Attribute.DATE].orEmpty(),
                         silent = event.silent,
                         important = event.important,
@@ -196,10 +200,11 @@ class AncsSession(private val listener: Listener) {
     private fun pump() {
         if (inFlight != null) return
         val request = fresh.removeFirstOrNull() ?: backlog.removeFirstOrNull() ?: return drainIfIdle(force = false)
-        val next = InFlight(request, ++token, (failures.remove(request) ?: 0) + 1)
+        val attempt = (failures.remove(request) ?: 0) + 1
+        val next = InFlight(request, ++token, attempt, brief = attempt > 1 || briefReads >= BRIEF_READS_TO_LEARN)
         inFlight = next
         listener.scheduleTimeout(next.token)
-        listener.writeControlPoint(request.encode())
+        listener.writeControlPoint(request.encode(next.brief))
     }
 
     private fun drainIfIdle(force: Boolean) {
@@ -215,5 +220,6 @@ class AncsSession(private val listener: Listener) {
         const val REQUEST_TIMEOUT_MS = 5_000L
         const val REPLAY_WINDOW_MS = 5_000L
         const val MAX_ATTEMPTS = 3
+        private const val BRIEF_READS_TO_LEARN = 2
     }
 }

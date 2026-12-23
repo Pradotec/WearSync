@@ -123,7 +123,7 @@ class Notifier(private val context: Context) {
         val notification = item.notification
         val call = notification.isCall
         val hidden = settings.hideContent && !call
-        val title = if (hidden) item.appName else notification.title.ifBlank { item.appName.ifBlank { "iPhone notification" } }
+        val title = if (hidden) item.appName else notification.title.ifBlank { item.appName.ifBlank { context.getString(R.string.new_notification) } }
         val text = if (hidden) context.getString(R.string.new_notification) else
             listOf(notification.subtitle, notification.message).filter(String::isNotBlank).joinToString("\n")
         val channel = when {

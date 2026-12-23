@@ -160,6 +160,24 @@ class AncsSessionTest {
     }
 
     @Test
+    fun `long answers that never arrive are read briefly, at once after two of them`() {
+        fun limit() = phone.commands.last().let { it[it.size - 3].toInt() and 0xFF or ((it[it.size - 2].toInt() and 0xFF) shl 8) }
+        repeat(2) {
+            phone.event(kind = 0, uid = it)
+            assertEquals(Request.MAX_MESSAGE, limit())
+            phone.session.onTimeout(phone.token)
+            assertEquals(Request.MAX_BRIEF_MESSAGE, limit())
+            phone.answer(message = "x".repeat(Request.MAX_BRIEF_MESSAGE))
+            assertTrue(phone.posted.last().first.message.endsWith("x…"))
+            if (it == 0) phone.answerName("net.whatsapp.WhatsApp", "WhatsApp")
+        }
+        phone.event(kind = 0, uid = 3)
+        assertEquals(Request.MAX_BRIEF_MESSAGE, limit())
+        phone.answer(message = "short")
+        assertEquals("short", phone.posted.last().first.message)
+    }
+
+    @Test
     fun `asks for each app name once`() {
         phone.event(kind = 0, uid = 1)
         phone.answer()

@@ -56,7 +56,9 @@ internal object Attribute {
 /** A Control Point command that expects an answer on the Data Source. */
 internal sealed interface Request {
     val attributes: List<Int>
-    fun encode(): ByteArray
+
+    /** [brief] keeps the answer within one packet, see [MAX_BRIEF_MESSAGE]. */
+    fun encode(brief: Boolean = false): ByteArray
 
     class Notification(val event: SourceEvent) : Request {
         override val attributes = buildList {
@@ -69,14 +71,14 @@ internal sealed interface Request {
             if (event.hasNegativeAction) add(Attribute.NEGATIVE_LABEL)
         }
 
-        override fun encode(): ByteArray = ByteArrayOutputStream().apply {
+        override fun encode(brief: Boolean): ByteArray = ByteArrayOutputStream().apply {
             write(0)
             writeLe32(event.uid)
             attributes.forEach { id ->
                 write(id)
                 when (id) {
-                    Attribute.TITLE, Attribute.SUBTITLE -> writeLe16(MAX_TITLE)
-                    Attribute.MESSAGE -> writeLe16(MAX_MESSAGE)
+                    Attribute.TITLE, Attribute.SUBTITLE -> writeLe16(if (brief) MAX_BRIEF_TITLE else MAX_TITLE)
+                    Attribute.MESSAGE -> writeLe16(if (brief) MAX_BRIEF_MESSAGE else MAX_MESSAGE)
                 }
             }
         }.toByteArray()
@@ -85,7 +87,7 @@ internal sealed interface Request {
     class App(val appId: String) : Request {
         override val attributes = listOf(Attribute.APP_DISPLAY_NAME)
 
-        override fun encode(): ByteArray = ByteArrayOutputStream().apply {
+        override fun encode(brief: Boolean): ByteArray = ByteArrayOutputStream().apply {
             write(1)
             write(appId.toByteArray(Charsets.UTF_8))
             write(0)
@@ -96,6 +98,13 @@ internal sealed interface Request {
     companion object {
         const val MAX_TITLE = 128
         const val MAX_MESSAGE = 1024
+
+        /**
+         * Android imposes an MTU of 517, which allows packets of 514 bytes, but silently discards those of
+         * more than 512. Should an iPhone send such packets, only an answer that fits in one gets through.
+         */
+        const val MAX_BRIEF_TITLE = 64
+        const val MAX_BRIEF_MESSAGE = 180
     }
 }
 

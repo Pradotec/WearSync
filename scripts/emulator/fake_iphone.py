@@ -59,6 +59,7 @@ class FakeIphone:
         self.actions = []  # (uid, positive)
         self.media_commands = []
         self.next_uid = 1
+        self.oversized = False
         self.subscribed = asyncio.Event()
         self.media_registered = asyncio.Event()
         self.known = None
@@ -206,7 +207,8 @@ class FakeIphone:
         asyncio.ensure_future(self._respond(bytes(response)))
 
     async def _respond(self, response):
-        size = self.connection.att_mtu - 3
+        # Whether iOS goes beyond 512 bytes, the longest value Bluetooth allows and Android accepts, is not known.
+        size = self.connection.att_mtu - 3 if self.oversized else min(self.connection.att_mtu - 3, 512)
         for at in range(0, len(response), size):
             await self.device.notify_subscriber(self.connection, self.data_source, response[at:at + size])
 

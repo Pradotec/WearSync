@@ -83,6 +83,8 @@ on. Apps may no longer do that themselves, so WearSync recognises the case (`BON
 
 ## No notification lost
 
+- Android asks for an MTU of 517, whatever the app wants, and silently discards packets of more than 512 bytes. If a
+  long text does not get through, it is read again with fewer characters. Found in the emulator; what iOS sends is unknown.
 - One ANCS request runs at a time; calls go first, then new notifications, then the replayed ones.
 - A read that fails or times out is tried three times. If it still fails, the watch shows that a notification
   arrived, without its text.

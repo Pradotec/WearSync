@@ -151,6 +151,11 @@ async def scenario(phone):
     whatsapp = await phone.post(Notification("net.whatsapp.WhatsApp", "Paul", "Salut"))
     await until("a second app is posted", lambda: is_posted("Salut"))
     assert await aside(is_posted, "Répondre"), "a message has no reply action"
+    phone.oversized = True
+    oversized = await phone.post(Notification("net.whatsapp.WhatsApp", "Nora", "Début du message. " * 60))
+    await until("a message in packets that Android discards is posted", lambda: is_posted("Nora") and is_posted("Début du message"))
+    phone.oversized = False
+    await phone.remove(oversized)
     await phone.remove(whatsapp)
     await until("the cleared one is gone", lambda: not is_posted("Salut"))
 
