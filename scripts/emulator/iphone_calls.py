@@ -63,6 +63,9 @@ class IphoneCalls:
 
     async def connect(self, watch):
         """What a tap on the watch does in the iPhone's Bluetooth settings."""
+        if self.ready.is_set():
+            self.log("the watch had already connected by itself for calls")
+            return
         connection = await self.device.connect(watch, transport=BT_BR_EDR_TRANSPORT)
         connection.on("disconnection", lambda reason: self.log(f"classic disconnected: {reason:#x}"))
         self.log("classic link open")
