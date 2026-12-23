@@ -1,4 +1,4 @@
-# WearSync 0.3.0
+# WearSync 0.3.1
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,15 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Corrigé dans la 0.3.1 / Fixed in 0.3.1
+
+Trouvé en essayant l'app dans une montre virtuelle Wear OS 6, avec un faux iPhone. / Found in an emulated watch.
+
+- Un appel pouvait vibrer sans s'afficher, montre en veille ou juste après un message / A call could ring without
+  showing, with the watch at rest or right after a message.
+- La première notification d'une app pouvait ne pas vibrer / An app's first notification could stay silent.
+- Un très long message pouvait arriver vide / A very long message could arrive empty.
 
 ## Nouveautés / Changes
 

@@ -14,8 +14,21 @@ The iOS app tests run in the simulator, from Xcode or CI. They cover protocol, f
 rotation, replay, ANCS parsing and retries, inbox, state machines, health reduction, sleep and conversions.
 The Kotlin and Swift protocols must produce identical bytes.
 
-They do **not** cover the radio, iOS's ANCS server, Wear OS's background behaviour, real sensors, or saving to a
+The unit tests do **not** cover the radio, iOS's ANCS server, Wear OS's background behaviour, real sensors, or saving to a
 real Apple Health. Only the plan below does.
+
+### In an emulated watch
+
+`.github/workflows/emulator.yml` runs the release APK in the Wear OS 6 emulator (API 36), against a fake iPhone written
+from Apple's ANCS and AMS documentation (`scripts/emulator/`). It pairs without the iPhone app, then checks messages,
+long texts, clearing, calls (watch at rest, and WearSync open), declining, music, reconnection and restart after a crash.
+It passed on 2026-12-23.
+
+It proves nothing about a real iPhone, the OnePlus Watch 4 or its battery management. It does not cover replies, call
+sound, health, or the iPhone app.
+
+Known limit there: with the watch in use on its face, a call that closely follows a message vibrated and showed its
+icon, but its screen had not opened after two seconds. Check it in T-10.
 
 ## OnePlus Watch 4 test plan
 
