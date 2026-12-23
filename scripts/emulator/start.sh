@@ -7,6 +7,9 @@ sdkmanager=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
 yes | "$sdkmanager" --licenses >/dev/null || true
 "$sdkmanager" emulator platform-tools "$image" >/dev/null
 echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n watch -k "$image" -d wearos_large_round
+# The emulator reads this key when it starts, so it must exist before.
+mkdir -p ~/.android && { [ -f ~/.android/adbkey ] || adb keygen ~/.android/adbkey; }
+adb start-server
 nohup "$ANDROID_HOME/emulator/emulator" -avd watch -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none \
   -gpu swiftshader_indirect -memory 3072 > "$1/emulator.txt" 2>&1 &
 # The connection drops while Android starts: ask until it has answered several times in a row.
