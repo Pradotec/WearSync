@@ -95,6 +95,11 @@ async def tap(text, scrolls=6):
     raise AssertionError(f"no « {text} » to tap. On screen: {[t for t, *_ in await aside(screen)]}")
 
 
+async def open_home():
+    """A new start of the app's screen, whatever was open. The service goes on."""
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity")
+
+
 async def accept_bonding():
     """The watch's own Bluetooth dialog, as the user sees it."""
     await until("the watch asks to accept the bond", lambda: "BluetoothPairing" in shell("dumpsys activity activities | grep -m1 topResumedActivity", False), 40)
@@ -214,10 +219,7 @@ async def scenario(phone):
 
     # The iPhone app pairs as well, on the same link, and shares the agenda.
     app = iphone_app.IphoneApp(log)
-    await aside(shell, "input keyevent KEYCODE_HOME")
-    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
-    await aside(shell, "input keyevent KEYCODE_BACK")
-    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
+    await open_home()
     await tap("Réglages", scrolls=12)
     await tap("Associer un autre iPhone")
     code = await app.open(phone.connection)
@@ -244,9 +246,7 @@ async def scenario(phone):
     await aside(screenshot, "7-tile")
 
     # The iPhone stays behind, then is found again.
-    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
-    await aside(shell, "input keyevent KEYCODE_BACK")
-    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
+    await open_home()
     await tap("Réglages", scrolls=12)
     await tap("iPhone oublié", scrolls=12)
     await phone.disconnect()
