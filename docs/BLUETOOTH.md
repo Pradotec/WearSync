@@ -87,7 +87,7 @@ the only phone paired with the watch, so that no other phone makes the call. The
 - "Call back" on a missed call opens the history, which has the exact number, rather than looking up a name.
 - In the emulator, Wear OS 6 runs its service for calls only after some of its starts. Without it, the watch is connected
   as a hands-free device but offers no line. A new link or switching Bluetooth off and on does not help; restarting the
-  watch does, sometimes at the second attempt. An app may not start this service. Not yet seen on a real watch.
+  watch does, but not every time. An app may not start this service. Not yet seen on a real watch.
 - Wear OS shows the call with its own screen, which also mutes and hangs up.
 - Emergency numbers are refused with an explanation. Android does not let an app dial them.
 

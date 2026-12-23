@@ -71,7 +71,7 @@
     <string name="end_call">End call</string>
     <string name="calls_permission">To call and talk on the watch, WearSync must be allowed to manage phone calls.</string>
     <string name="calls_not_connected">The iPhone does not use this watch for calls yet.</string>
-    <string name="calls_connect">On the iPhone, open Settings > Bluetooth and tap this watch if it says Not Connected. On the watch, keep the Bluetooth settings open meanwhile. If nothing changes here, restart the watch, twice if needed: Wear OS does not always start its calls.</string>
+    <string name="calls_connect">On the iPhone, open Settings > Bluetooth and tap this watch if it says Not Connected. On the watch, keep the Bluetooth settings open meanwhile. If nothing changes here, restart the watch, several times if needed: Wear OS does not always start its calls.</string>
     <string name="calls_ready">The iPhone places these calls, and their sound can be on the watch.</string>
     <string name="calls_internet">WhatsApp, Snapchat and other Internet calls ring here, but iOS keeps their sound on the iPhone.</string>
     <string name="not_connected">The iPhone is not connected.</string>

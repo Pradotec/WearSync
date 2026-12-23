@@ -94,7 +94,9 @@ async def scroll_to(text, scrolls=6):
 
 async def tap(text, scrolls=6, exact=False):
     for _ in range(scrolls):
-        target = next((s for s in await aside(screen) if (text == s[0] if exact else text in s[0])), None)
+        found = [s for s in await aside(screen) if (text == s[0] if exact else text in s[0])]
+        # An exact text is a key: the number typed so far, above the keys, may be the same.
+        target = found[-1 if exact else 0] if found else None
         if target and (exact or 40 < target[2] < 414):
             log(f"tap « {text} »")
             await aside(shell, f"input tap {target[1]} {target[2]}")
@@ -361,7 +363,7 @@ async def placed_calls(phone):
     await calls.connect(phone.known)
     # When it starts, Wear OS does or does not run its service for calls. Only another start helps: neither a new link
     # nor switching Bluetooth off and on does.
-    for restarts in range(4):
+    for restarts in range(7):
         if restarts:
             await aside(save_log, f"before-restart-{restarts}")
             log("restarting the watch, as the app advises")
