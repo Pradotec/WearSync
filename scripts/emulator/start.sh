@@ -2,6 +2,7 @@
 # Starts a Wear OS 6 emulator, as the OnePlus Watch 4 runs, and waits until it is usable.
 set -euo pipefail
 image='system-images;android-36;android-wear-signed;x86_64'
+export PATH=$PATH:$ANDROID_HOME/platform-tools
 sdkmanager=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
 yes | "$sdkmanager" --licenses >/dev/null || true
 "$sdkmanager" emulator platform-tools "$image" >/dev/null
