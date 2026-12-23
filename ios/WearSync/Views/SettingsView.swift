@@ -2,11 +2,24 @@ import SwiftUI
 import UserNotifications
 
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
     @State private var permission: UNAuthorizationStatus?
 
     var body: some View {
         List {
+            Section {
+                Toggle("Show on watch", isOn: Binding { model.agenda.isEnabled } set: { model.agenda.setEnabled($0) })
+                if model.agenda.isEnabled, !model.agenda.access.events || !model.agenda.access.reminders {
+                    Button("Allow full access in Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+            } header: {
+                Text("Calendar and reminders")
+            } footer: {
+                Text("The next seven days go to your watch, nowhere else. You can complete reminders there.")
+            }
             Section {
                 switch permission {
                 case .notDetermined:

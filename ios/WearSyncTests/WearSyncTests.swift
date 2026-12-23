@@ -78,5 +78,8 @@ import WearSyncCore
         #expect((info["UIBackgroundModes"] as? [String]) == ["bluetooth-central"])
         #expect((info["NSBluetoothAlwaysUsageDescription"] as? String)?.isEmpty == false)
         #expect((info["NSHealthUpdateUsageDescription"] as? String)?.isEmpty == false)
+        // Asking for access without these makes iOS close the app.
+        #expect((info["NSCalendarsFullAccessUsageDescription"] as? String)?.isEmpty == false)
+        #expect((info["NSRemindersFullAccessUsageDescription"] as? String)?.isEmpty == false)
     }
 }

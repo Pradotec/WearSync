@@ -114,6 +114,20 @@
     <string name="reply_refused">The iPhone did not accept the message. Stay near it. In Settings &gt; Bluetooth, tap the information button next to this watch and turn on notifications and contacts, if they are listed.</string>
     <string name="reply_uncertain_title">Message perhaps not sent</string>
     <string name="reply_uncertain">The connection broke while sending. Check in Messages before trying again.</string>
+    <string name="agenda">Calendar</string>
+    <string name="agenda_needs_app">Connect the WearSync app on the iPhone and turn on the calendar there.</string>
+    <string name="nothing_planned">Nothing planned</string>
+    <string name="all_day">All day</string>
+    <string name="overdue">Overdue</string>
+    <string name="not_connected_short">iPhone away</string>
+    <string name="phone_battery_label">iPhone battery</string>
+    <string name="next_event_label">Next event</string>
+    <string name="tile_label" translatable="false">iPhone</string>
+    <string name="sample_event">Meeting</string>
+    <string name="separation_alert">iPhone left behind</string>
+    <string name="separation_detail">Vibrates when it is out of reach</string>
+    <string name="left_behind">Do you have your iPhone?</string>
+    <string name="left_behind_detail">It has been out of reach for almost a minute.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

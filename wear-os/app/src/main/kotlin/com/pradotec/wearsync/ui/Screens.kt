@@ -6,15 +6,20 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -35,12 +41,14 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.ColorScheme
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
@@ -63,8 +71,12 @@ import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.media.RemoteCommand
 import com.pradotec.wearsync.messages.Messaging
+import com.pradotec.wearsync.protocol.AgendaItem
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Date
 
 private val ElectricBlue = Color(0xFF1E90FF)
@@ -82,7 +94,7 @@ fun WearSyncTheme(content: @Composable () -> Unit) = MaterialTheme(
     content = content,
 )
 
-private object Route {
+internal object Route {
     const val HOME = "home"
     const val NOTIFICATIONS = "notifications"
     const val NOTIFICATION = "notification"
@@ -90,6 +102,7 @@ private object Route {
     const val HEALTH = "health"
     const val MUSIC = "music"
     const val CALLS = "calls"
+    const val AGENDA = "agenda"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
 }
@@ -101,9 +114,8 @@ fun WatchApp(
     onRequestPermissions: () -> Unit,
     missingHealth: List<String>,
     onRequestHealth: () -> Unit,
-    showHealth: Boolean,
-    showMusic: Boolean,
-    onMusicShown: () -> Unit,
+    openScreen: String?,
+    onScreenOpened: () -> Unit,
     callsAllowed: Boolean,
     onRequestCalls: () -> Unit,
     openItem: Int?,
@@ -116,11 +128,10 @@ fun WatchApp(
         openItem?.let { navigation.navigate("${Route.NOTIFICATION}/$it") }
         onItemOpened()
     }
-    LaunchedEffect(showMusic) {
-        if (showMusic) navigation.navigate(Route.MUSIC) { launchSingleTop = true }
-        onMusicShown()
+    LaunchedEffect(openScreen) {
+        openScreen?.let { navigation.navigate(it) { launchSingleTop = true } }
+        onScreenOpened()
     }
-    LaunchedEffect(showHealth) { if (showHealth) navigation.navigate(Route.HEALTH) }
     LaunchedEffect(state.pairingCode) {
         if (state.pairingCode != null) navigation.navigate(Route.PAIRING) { launchSingleTop = true }
     }
@@ -140,6 +151,7 @@ fun WatchApp(
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
             composable(Route.HEALTH) { HealthScreen(state, missingHealth, onRequestHealth) }
             composable(Route.MUSIC) { MusicScreen(state, core) }
+            composable(Route.AGENDA) { AgendaScreen(state, core) }
             composable(Route.CALLS) { CallsScreen(callsAllowed, core, onRequestCalls) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
@@ -221,6 +233,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
         }
         if (state.paired) {
             action(R.string.notifications, detail = { stringResource(R.string.on_iphone, state.notifications.size) }) { open(Route.NOTIFICATIONS) }
+            action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }) { open(Route.AGENDA) }
             action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }
             action(R.string.calls) { open(Route.CALLS) }
             if (state.appConnected) {
@@ -481,6 +494,48 @@ private fun MusicScreen(state: WatchState, core: WatchCore) {
     }
 }
 
+private fun nextTitle(state: WatchState) = state.agenda.next(System.currentTimeMillis())?.title?.ifBlank { null }
+
+@Composable
+private fun AgendaScreen(state: WatchState, core: WatchCore) {
+    val context = LocalContext.current
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(30_000)
+            value = System.currentTimeMillis()
+        }
+    }
+    // What began before today is still going on, or still to do.
+    val days = state.agenda.current(now).groupBy { startOfDay(maxOf(it.startMs, now)) }.toSortedMap()
+    ListScreen(R.string.agenda) {
+        if (days.isEmpty()) note(if (state.phone == null) R.string.agenda_needs_app else R.string.nothing_planned)
+        days.forEach { (day, items) ->
+            item { ListHeader { Text(DateUtils.formatDateTime(context, day, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)) } }
+            items(items) { AgendaCard(it, now, if (it.reminder && state.appConnected) ({ core.completeReminder(it.id) }) else null) }
+        }
+    }
+}
+
+@Composable
+private fun AgendaCard(item: AgendaItem, now: Long, complete: (() -> Unit)?) {
+    val context = LocalContext.current
+    val hours = when {
+        item.reminder && item.startMs < now -> stringResource(R.string.overdue)
+        item.allDay -> stringResource(R.string.all_day)
+        item.reminder -> DateFormat.getTimeFormat(context).format(item.startMs)
+        else -> DateUtils.formatDateRange(context, item.startMs, item.endMs, DateUtils.FORMAT_SHOW_TIME)
+    }
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(14.dp)) {
+        Text(hours, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        Text(item.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        if (item.location.isNotBlank()) Text(item.location, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (complete != null) CompactButton(complete) { Text(stringResource(R.string.done)) }
+    }
+}
+
+private fun startOfDay(atMs: Long): Long =
+    Instant.ofEpochMilli(atMs).atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
 @Composable
 private fun MediaButton(media: NowPlaying, core: WatchCore, command: RemoteCommand, icon: Int, @StringRes label: Int) =
     FilledTonalIconButton({ core.media(command) }, enabled = media.accepts(command)) { Icon(painterResource(icon), stringResource(label)) }
@@ -500,6 +555,11 @@ private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) ->
                 Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(R.string.forget_iphone)) }
+        }
+    }
+    item {
+        SwitchButton(state.separationAlert, core::setSeparationAlert, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.separation_detail)) }) {
+            Text(stringResource(R.string.separation_alert))
         }
     }
     action(R.string.diagnostics) { open(Route.DIAGNOSTICS) }

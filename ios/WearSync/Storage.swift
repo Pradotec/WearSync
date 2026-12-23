@@ -57,6 +57,11 @@ final class Storage {
         set { encode(newValue, "knownApps") }
     }
 
+    var sharesAgenda: Bool {
+        get { defaults.bool(forKey: "sharesAgenda") }
+        set { defaults.set(newValue, forKey: "sharesAgenda") }
+    }
+
     func forgetWatch() {
         trustedPeer = nil
         watch = nil

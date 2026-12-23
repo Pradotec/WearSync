@@ -113,6 +113,19 @@
     <string name="reply_refused">L’iPhone n’a pas accepté le message. Restez à côté de lui. Dans Réglages &gt; Bluetooth, touchez le bouton d’information à côté de cette montre et activez les notifications et les contacts, s’ils sont proposés.</string>
     <string name="reply_uncertain_title">Message peut-être non envoyé</string>
     <string name="reply_uncertain">La connexion a été coupée pendant l’envoi. Vérifiez dans Messages avant de recommencer.</string>
+    <string name="agenda">Agenda</string>
+    <string name="agenda_needs_app">Connectez l’app WearSync de l’iPhone et activez-y l’agenda.</string>
+    <string name="nothing_planned">Rien de prévu</string>
+    <string name="all_day">Toute la journée</string>
+    <string name="overdue">En retard</string>
+    <string name="not_connected_short">iPhone absent</string>
+    <string name="phone_battery_label">Batterie de l’iPhone</string>
+    <string name="next_event_label">Prochain rendez-vous</string>
+    <string name="sample_event">Réunion</string>
+    <string name="separation_alert">iPhone oublié</string>
+    <string name="separation_detail">Vibre quand il est hors de portée</string>
+    <string name="left_behind">Avez-vous votre iPhone ?</string>
+    <string name="left_behind_detail">Il est hors de portée depuis presque une minute.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

@@ -45,6 +45,17 @@
         }
       }
     },
+    "Allow full access in Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser l’accès complet dans Réglages"
+          }
+        }
+      }
+    },
     "Allow it on the watch": {
       "extractionState": "manual",
       "localizations": {
@@ -173,6 +184,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bluetooth indisponible"
+          }
+        }
+      }
+    },
+    "Calendar and reminders": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenda et rappels"
           }
         }
       }
@@ -1189,6 +1211,17 @@
         }
       }
     },
+    "The next seven days go to your watch, nowhere else. You can complete reminders there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sept prochains jours vont sur votre montre, nulle part ailleurs. Vous pouvez y terminer vos rappels."
+          }
+        }
+      }
+    },
     "The watch and iPhone apps do not understand each other. Update both.": {
       "extractionState": "manual",
       "localizations": {
@@ -1541,6 +1574,17 @@
         }
       }
     },
+    "iOS no longer knows this watch. Forget it here, then pair it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS ne connaît plus cette montre. Oubliez-la ici, puis associez-la de nouveau."
+          }
+        }
+      }
+    },
     "iOS shares notifications": {
       "extractionState": "manual",
       "localizations": {
@@ -1559,17 +1603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "—"
-          }
-        }
-      }
-    },
-    "iOS no longer knows this watch. Forget it here, then pair it again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS ne connaît plus cette montre. Oubliez-la ici, puis associez-la de nouveau."
           }
         }
       }

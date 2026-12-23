@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.core.content.edit
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.Vault
+import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
 import com.pradotec.wearsync.protocol.WireException
@@ -18,7 +19,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Everything WearSync writes to disk: its identity key, the paired iPhone and the preferences. Values are
+ * Everything WearSync writes to disk: its identity key, the paired iPhone, its agenda and the preferences. Values are
  * encrypted with a key that never leaves the Android Keystore, as are queued health batches. Notifications are never written.
  */
 class Storage(context: Context) : Vault {
@@ -48,7 +49,21 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(SETTINGS, value.encode())
 
+    /** Kept for the watch face and for when the iPhone is away. */
+    var agenda: Agenda
+        get() = try {
+            read(AGENDA)?.let(Agenda::decode) ?: Agenda()
+        } catch (_: WireException) {
+            Agenda()
+        }
+        set(value) = write(AGENDA, value.takeIf { it.items.isNotEmpty() }?.encode())
+
+    var separationAlert: Boolean
+        get() = preferences.getBoolean(SEPARATION, false)
+        set(value) = preferences.edit { putBoolean(SEPARATION, value) }
+
     fun forgetPhone() {
+        agenda = Agenda()
         trustedPeer = null
         phoneAddress = null
         settings = NotificationSettings()
@@ -106,5 +121,7 @@ class Storage(context: Context) : Vault {
         const val PEER = "peer"
         const val ADDRESS = "address"
         const val SETTINGS = "settings"
+        const val AGENDA = "agenda"
+        const val SEPARATION = "separation"
     }
 }

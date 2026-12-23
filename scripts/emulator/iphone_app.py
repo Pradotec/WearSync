@@ -1,0 +1,141 @@
+"""The WearSync iPhone app's side of protocol/specification.md, to test the watch app without an iPhone."""
+
+import asyncio
+import hashlib
+import hmac
+import os
+import struct
+import zlib
+
+from bumble.core import UUID
+from bumble.device import Peer
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+SERVICE, INFO, RX, TX = (UUID(f"5753000{n}-6B1F-4E0B-9C5A-2D7E8F3A1C40") for n in range(1, 5))
+CLIENT_HELLO, SERVER_HELLO, CLIENT_REVEAL, SERVER_FINISHED, REJECT, SEALED = 1, 2, 3, 4, 5, 0x10
+PAIRING_DECISION, AGENDA, REMINDER_DONE = 0x10, 0x80, 0x81
+
+
+def public(key):
+    return key.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+
+
+def agree(key, peer):
+    return key.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), peer))
+
+
+def packet(kind, body):
+    head = bytes([1, kind]) + body
+    return head + struct.pack(">I", zlib.crc32(head))
+
+
+def string(text):
+    return struct.pack(">H", len(text.encode())) + text.encode()
+
+
+def agenda(items):
+    """Items are (all day, reminder, start, end, id, title, location), with times in seconds."""
+    return struct.pack(">H", len(items)) + b"".join(
+        struct.pack(">BQQ", all_day | reminder << 1, int(start * 1000), int(end * 1000)) + string(id) + string(title) + string(location)
+        for all_day, reminder, start, end, id, title, location in items)
+
+
+class Handshake:
+    def __init__(self, identity, ephemeral, nonce):
+        self.identity, self.ephemeral, self.nonce = identity, ephemeral, nonce
+        keys = public(identity) + public(ephemeral)
+        self.hello = keys + hashlib.sha256(b"WearSync v1 commit" + nonce + keys).digest()
+
+    def reveal(self, reply):
+        """Derives the keys from the watch's answer, and returns the CLIENT_REVEAL body."""
+        watch, watch_ephemeral = reply[:65], reply[65:130]
+        secret = agree(self.ephemeral, watch_ephemeral) + agree(self.identity, watch_ephemeral) + agree(self.ephemeral, watch)
+        self.transcript = hashlib.sha256(b"WearSync v1 transcript" + self.hello + reply + self.nonce).digest()
+
+        def key(label, size=32):
+            return HKDF(hashes.SHA256(), size, self.transcript, f"WearSync v1 {label}".encode()).derive(secret)
+
+        self.sending, self.receiving = AESGCM(key("i2w key")), AESGCM(key("w2i key"))
+        self.watch_confirm = key("w2i confirm")
+        self.code = f"{int.from_bytes(key('pairing code', 4)) % 1_000_000:06}"
+        return self.nonce + b"\x01" + hmac.digest(key("i2w confirm"), self.transcript + b"\x01", "sha256")
+
+    def check(self, finished):
+        assert hmac.compare_digest(finished[1:], hmac.digest(self.watch_confirm, self.transcript + finished[:1], "sha256"))
+
+
+class IphoneApp:
+    def __init__(self, log):
+        self.log = log
+        self.received = []  # (type, payload)
+        self.packets = asyncio.Queue()
+        self.sequence = self.counter = self.next_id = 0
+        self.buffer, self.expected = b"", 0
+
+    async def open(self, connection):
+        """Connects as far as the code to compare, which it returns."""
+        self.peer = Peer(connection)
+        service = (await self.peer.discover_service(SERVICE))[0]
+        await self.peer.discover_characteristics(service=service)
+        found = {characteristic.uuid: characteristic for characteristic in service.characteristics}
+        assert bytes(await found[INFO].read_value())[:2] == b"\x01\x01"
+        self.rx = found[RX]
+        self.size = min(connection.att_mtu - 3, 512)
+        await found[TX].subscribe(self._on_fragment)
+
+        self.session = Handshake(ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1()), os.urandom(32))
+        await self._write(CLIENT_HELLO, self.session.hello)
+        await self._write(CLIENT_REVEAL, self.session.reveal(await self._expect(SERVER_HELLO)))
+        self.session.check(await self._expect(SERVER_FINISHED))
+        self.reader = asyncio.ensure_future(self._read())
+        return self.session.code
+
+    async def approve(self):
+        await self.send(PAIRING_DECISION, b"\x01")
+
+    async def send(self, type, payload=b""):
+        self.counter += 1
+        self.next_id += 1
+        plain = struct.pack(">BBHII", 1, 0, type, self.next_id, len(payload)) + payload
+        counter = struct.pack(">Q", self.counter)
+        await self._write(SEALED, counter + self.session.sending.encrypt(b"I2W " + counter, plain, bytes([1, SEALED])))
+
+    async def _expect(self, kind):
+        data = await asyncio.wait_for(self.packets.get(), 15)
+        assert data[1] == kind, f"expected packet {kind}, got {data.hex()}"
+        return data[2:-4]
+
+    async def _read(self):
+        while True:
+            data = await self.packets.get()
+            if data[1] != SEALED:
+                self.log(f"unexpected packet {data[1]}")
+                continue
+            plain = self.session.receiving.decrypt(b"W2I " + data[2:10], data[10:-4], data[:2])
+            type, payload = struct.unpack_from(">H", plain, 2)[0], plain[12 + 8 * (plain[1] & 1):]
+            self.received.append((type, payload))
+
+    async def _write(self, kind, body):
+        data, at, index = packet(kind, body), 0, 0
+        while at < len(data):
+            head = b"" if index else struct.pack(">I", len(data))
+            part = data[at:at + self.size - 4 - len(head)]
+            at += len(part)
+            flags = (index == 0) | (at == len(data)) << 1
+            await self.rx.write_value(struct.pack(">BBH", 0x10 | flags, self.sequence, index) + head + part, with_response=True)
+            index += 1
+        self.sequence = (self.sequence + 1) & 0xFF
+
+    def _on_fragment(self, value):
+        value = bytes(value)
+        flags, body = value[0], value[4:]
+        if flags & 1:
+            self.expected, self.buffer, body = struct.unpack_from(">I", body)[0], b"", body[4:]
+        self.buffer += body
+        if flags & 2:
+            assert len(self.buffer) == self.expected and struct.unpack(">I", self.buffer[-4:])[0] == zlib.crc32(self.buffer[:-4])
+            self.packets.put_nowait(self.buffer)

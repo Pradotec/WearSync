@@ -25,8 +25,7 @@ class MainActivity : ComponentActivity() {
     private var openItem by mutableStateOf<Int?>(null)
     private var missingPermissions by mutableStateOf(emptyList<String>())
 
-    private var showHealth by mutableStateOf(false)
-    private var showMusic by mutableStateOf(false)
+    private var openScreen by mutableStateOf<String?>(null)
     private var callsAllowed by mutableStateOf(false)
     private var missingHealth by mutableStateOf(emptyList<String>())
 
@@ -44,9 +43,8 @@ class MainActivity : ComponentActivity() {
                     onRequestPermissions = { permissions.launch(missingPermissions.toTypedArray()) },
                     missingHealth = missingHealth,
                     onRequestHealth = { permissions.launch(missingHealth.toTypedArray()) },
-                    showHealth = showHealth,
-                    showMusic = showMusic,
-                    onMusicShown = { showMusic = false },
+                    openScreen = openScreen,
+                    onScreenOpened = { openScreen = null },
                     callsAllowed = callsAllowed,
                     onRequestCalls = { permissions.launch(HandsFree.PERMISSIONS.toTypedArray()) },
                     openItem = openItem,
@@ -90,14 +88,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readIntent(intent: Intent) {
-        if (intent.action == Intent.ACTION_VIEW_PERMISSION_USAGE) showHealth = true
-        if (intent.action == ACTION_MUSIC) showMusic = true
+        when (intent.getStringExtra(EXTRA_SCREEN) ?: intent.action) {
+            Intent.ACTION_VIEW_PERMISSION_USAGE -> openScreen = Route.HEALTH
+            ACTION_MUSIC -> openScreen = Route.MUSIC
+            ACTION_AGENDA -> openScreen = Route.AGENDA
+        }
         if (intent.hasExtra(EXTRA_ITEM)) openItem = intent.getIntExtra(EXTRA_ITEM, 0)
     }
 
     companion object {
         const val EXTRA_ITEM = "item"
         const val ACTION_MUSIC = "com.pradotec.wearsync.MUSIC"
+        const val ACTION_AGENDA = "com.pradotec.wearsync.AGENDA"
+
+        /** One of the actions above, for tiles, which cannot set an action. */
+        const val EXTRA_SCREEN = "screen"
         private val REQUIRED = LinkController.PERMISSIONS + Manifest.permission.POST_NOTIFICATIONS
     }
 }

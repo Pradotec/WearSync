@@ -239,6 +239,25 @@ class Notifier(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
+    fun phoneLeftBehind(active: Boolean) {
+        if (!active) return manager.cancel(SEPARATION_ID)
+        if (!allowed) return
+        manager.notify(
+            SEPARATION_ID,
+            NotificationCompat.Builder(context, STRONG)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.left_behind))
+                .setContentText(context.getString(R.string.left_behind_detail))
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setLocalOnly(true)
+                .setContentIntent(open(null))
+                .build(),
+        )
+    }
+
+    @SuppressLint("MissingPermission")
     fun ring(active: Boolean) {
         if (!active) return manager.cancel(FIND_ID)
         if (!allowed) return
@@ -307,6 +326,7 @@ class Notifier(private val context: Context) {
     companion object {
         const val LINK_ID = 1_000_000_001
         private const val FIND_ID = 1_000_000_002
+        private const val SEPARATION_ID = 1_000_000_003
         private const val CALL_ID = 1_000_000_004
         private const val REPLY_ID = 1_000_000_005
 

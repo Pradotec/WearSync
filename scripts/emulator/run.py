@@ -11,6 +11,7 @@ import sys
 import time
 import xml.etree.ElementTree as ElementTree
 
+import iphone_app
 from fake_iphone import FakeIphone, Notification
 
 PACKAGE = "com.pradotec.wearsync"
@@ -210,6 +211,51 @@ async def scenario(phone):
     await asyncio.wait_for(phone.subscribed.wait(), 60)
     await until("the missed one is posted", lambda: is_posted("Manqué hors de portée"))
     await until("the one cleared meanwhile is gone", lambda: not is_posted("Élodie Martin"))
+
+    # The iPhone app pairs as well, on the same link, and shares the agenda.
+    app = iphone_app.IphoneApp(log)
+    await aside(shell, "input keyevent KEYCODE_HOME")
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
+    await aside(shell, "input keyevent KEYCODE_BACK")
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
+    await tap("Réglages", scrolls=12)
+    await tap("Associer un autre iPhone")
+    code = await app.open(phone.connection)
+    await see(code)
+    await aside(screenshot, "5-code")
+    await app.approve()
+    await tap("Oui, associer")
+    await until("the watch app trusts the iPhone app", lambda: any(type == 0x20 for type, _ in app.received), 15)
+    now = time.time()
+    await app.send(iphone_app.AGENDA, iphone_app.agenda([
+        (False, True, now - 7200, now - 7200, "r1", "Rappeler le garage", ""),
+        (False, False, now + 1800, now + 5400, "", "Dentiste", "12 rue des Lilas"),
+        (False, False, now + 90000, now + 93600, "", "Réunion d’équipe", ""),
+    ]))
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.AGENDA")
+    await see("Rappeler le garage")
+    await aside(screenshot, "6-agenda")
+    await tap("Terminé")
+    await until("the iPhone was told to complete the reminder", lambda: (iphone_app.REMINDER_DONE, b"\0\2r1") in app.received, 10)
+    await until("the reminder left the watch", lambda: not any("garage" in text for text, *_ in screen()), 10)
+    log(await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {PACKAGE}/.PhoneTile", False))
+    await aside(shell, "am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0", False)
+    await see("Dentiste")
+    await aside(screenshot, "7-tile")
+
+    # The iPhone stays behind, then is found again.
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
+    await aside(shell, "input keyevent KEYCODE_BACK")
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a open-home")
+    await tap("Réglages", scrolls=12)
+    await tap("iPhone oublié", scrolls=12)
+    await phone.disconnect()
+    await asyncio.sleep(20)
+    assert not await aside(is_posted, "Avez-vous votre iPhone"), "warned too early"
+    await until("the watch warns that the iPhone is away", lambda: is_posted("Avez-vous votre iPhone"), 60)
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 60)
+    await until("the warning is gone", lambda: not is_posted("Avez-vous votre iPhone"))
 
     # The app dies while connected, and comes back by itself.
     before = await aside(alive)

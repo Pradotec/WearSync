@@ -93,6 +93,11 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0071 | HEALTH_BATCH | to iPhone | batch id u64, batch |
 | 0x0072 | HEALTH_ACK | to watch | batch id u64 |
 | 0x0073 | HEALTH_STATUS | to iPhone | available mask u32, permitted mask u32, sleep source u8 (0 none, 1 asleep or awake, 2 sessions), pending u32 |
+| 0x0080 | AGENDA | to watch | count u16, then flags u8 (1 all day, 2 reminder), start u64, end u64, id string, title string, location string |
+| 0x0081 | REMINDER_DONE | to iPhone | id string |
+
+An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
+have an id.
 
 ## Health batches
 

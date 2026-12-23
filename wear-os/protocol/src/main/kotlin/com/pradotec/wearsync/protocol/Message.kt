@@ -51,6 +51,8 @@ object MessageType {
     const val HEALTH_BATCH = 0x0071
     const val HEALTH_ACK = 0x0072
     const val HEALTH_STATUS = 0x0073
+    const val AGENDA = 0x0080
+    const val REMINDER_DONE = 0x0081
 }
 
 /** Payloads may grow at the end in later versions, so decoders ignore trailing bytes. */

@@ -28,8 +28,10 @@ import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.media.RemoteCommand
 import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.messages.ReplyResult
+import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.BatteryStatus
 import com.pradotec.wearsync.protocol.ByteReader
+import com.pradotec.wearsync.protocol.ByteWriter
 import com.pradotec.wearsync.protocol.ChannelEvent
 import com.pradotec.wearsync.protocol.DeviceInfo
 import com.pradotec.wearsync.protocol.Fragmenter
@@ -76,6 +78,8 @@ data class WatchState(
     val health: HealthStatus? = null,
     val mtu: Int = 0,
     val lastPacketAtMs: Long? = null,
+    val agenda: Agenda = Agenda(),
+    val separationAlert: Boolean = false,
 )
 
 /**
@@ -95,6 +99,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         update { it.copy(ongoingCall = caller) }
         notifier.ongoingCall(caller)
     }
+    private val separation = Separation(context, handler, notifier::phoneLeftBehind)
     private val link = LinkController(context, handler, this)
 
     private val messaging = Messaging(ClassicPhone(context.getSystemService(BluetoothManager::class.java)?.adapter) { storage.phoneAddress })
@@ -140,7 +145,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val state: StateFlow<WatchState> = mutable
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -164,6 +169,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         health.stop()
         link.stop()
         ringer.stop()
+        separation.cancel()
         handsFree.stop()
     }
 
@@ -196,6 +202,19 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         perform(channel.send(MessageType.FIND_START))
         update { it.copy(ringingPhone = true) }
         handler.postDelayed(ringTimer, Notifier.RING_MS)
+    }
+
+    /** The iPhone completes it when it is reachable; the next agenda it sends tells whether it could. */
+    fun completeReminder(id: String) = handler.post {
+        if (!channel.isEstablished) return@post
+        perform(channel.send(MessageType.REMINDER_DONE, ByteWriter().string(id).toByteArray()))
+        setAgenda(mutable.value.agenda.without(id))
+    }
+
+    fun setSeparationAlert(enabled: Boolean) = handler.post {
+        storage.separationAlert = enabled
+        update { it.copy(separationAlert = enabled) }
+        if (!enabled) separation.cancel()
     }
 
     fun media(command: RemoteCommand) {
@@ -276,6 +295,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         val changed = mutable.value.link != state || mutable.value.problem != problem
         update { it.copy(link = state, problem = problem, mtu = link.mtu) }
         if (changed) sendStatus()
+        val connected = state == LinkStateMachine.State.READY || state == LinkStateMachine.State.LIMITED
+        val charging = battery?.state == BatteryStatus.State.CHARGING || battery?.state == BatteryStatus.State.FULL
+        separation.update(connected, expected = !storage.separationAlert || problem == LinkProblem.BLUETOOTH_OFF || charging || !isPaired)
     }
 
     override fun onAncsReady() {
@@ -429,11 +451,18 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             }
             MessageType.HEALTH_REQUEST -> health.onRequest(HealthKind.fromMask(ByteReader(message.payload).u32()))
             MessageType.HEALTH_ACK -> health.onAcknowledged(ByteReader(message.payload).u64())
+            MessageType.AGENDA -> setAgenda(Agenda.decode(message.payload))
             MessageType.UNPAIR -> erasePhone()
             else -> Unit // from a newer version
         }
     } catch (_: WireException) {
         LinkLog.add("message ${message.type} malformed")
+    }
+
+    private fun setAgenda(agenda: Agenda) {
+        if (agenda == mutable.value.agenda) return
+        storage.agenda = agenda
+        update { it.copy(agenda = agenda) }
     }
 
     private fun applySettings(settings: NotificationSettings) {
@@ -449,12 +478,13 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         storage.forgetPhone()
         health.clear()
         notifier.clear()
+        separation.cancel()
         inbox.clearAll()
         ringer.stop()
         update {
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
-                notifications = emptyList(), history = emptyList(), settings = NotificationSettings(),
+                notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
             )
         }
         link.restart()

@@ -45,6 +45,11 @@ class LinkService : Service() {
                 startForeground(Notifier.LINK_ID, core.linkNotification(it), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             }
         }
+        refreshSurfaces()
+    }
+
+    private fun refreshSurfaces() = scope.launch {
+        core.state.map(Surfaces::content).distinctUntilChanged().collect { Surfaces.refresh(this@LinkService) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY

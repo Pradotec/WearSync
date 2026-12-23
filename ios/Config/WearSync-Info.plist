@@ -8,6 +8,10 @@
 	<string>WearSync saves the heart rate, steps, sleep, workouts and other data measured by your watch to Apple Health.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>WearSync shows the data it saved from your watch.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>WearSync shows your next events on your watch.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>WearSync shows your reminders on your watch, where you can complete them.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
