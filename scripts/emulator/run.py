@@ -155,7 +155,6 @@ async def pair(phone):
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity")
     await see("Non associé", 60)
-    opened = time.monotonic()
     await aside(screenshot, "1-home")
 
     # Pairing without the iPhone app.
@@ -170,6 +169,7 @@ async def pair(phone):
 
 
 async def everyday(phone):
+    opened = time.monotonic()
     # A message arrives, with several packets of text, and leaves.
     long = "Tu viens ce soir ? " + "Voici un long message. " * 30
     began = time.monotonic()
