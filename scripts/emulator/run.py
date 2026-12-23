@@ -341,21 +341,6 @@ def save_log(name):
     (output / f"{name}.txt").write_bytes(adb("logcat", "-d", check=False))
 
 
-async def reconnect(phone):
-    await phone.calls.disconnect()
-    await asyncio.sleep(3)
-
-
-async def bluetooth_again(phone):
-    phone.subscribed.clear()
-    await aside(shell, "cmd bluetooth_manager disable")
-    await asyncio.sleep(5)
-    await aside(shell, "cmd bluetooth_manager enable")
-    await asyncio.sleep(8)
-    await phone.connect()
-    await asyncio.wait_for(phone.subscribed.wait(), 60)
-
-
 async def reboot(phone):
     """The watch restarts, and the app with it."""
     phone.subscribed.clear()
@@ -374,16 +359,17 @@ async def placed_calls(phone):
     # Calls placed from the watch: from the contacts, the history and the keypad.
     calls = phone.calls
     await calls.connect(phone.known)
-    # Wear OS sometimes ignores the link made while pairing.
-    for remedy in (None, reconnect, bluetooth_again, reboot):
-        if remedy:
-            await aside(save_log, f"before-{remedy.__name__}")
-            log(f"trying {remedy.__name__}")
-            await remedy(phone)
+    # When it starts, Wear OS does or does not run its service for calls. Only another start helps: neither a new link
+    # nor switching Bluetooth off and on does.
+    for restarts in range(4):
+        if restarts:
+            await aside(save_log, f"before-restart-{restarts}")
+            log("restarting the watch, as the app advises")
+            await reboot(phone)
             await calls.connect(phone.known)
         await asyncio.sleep(5)
         offered = await aside(has_line)
-        log(f"Wear OS offers the iPhone as a line: {offered}")
+        log(f"Wear OS offers the iPhone as a line after {restarts} restarts: {offered}")
         if offered:
             break
     assert offered, "the iPhone never became a line"
@@ -400,9 +386,11 @@ async def placed_calls(phone):
     log(f"during the call: {[text for text, *_ in await aside(screen)]}")
     await aside(screenshot, "13-call")
     assert await aside(is_posted, "Appel en cours"), "the call is not shown"
-    await tap("Raccrocher")
+    # Wear OS shows the call with its own screen, in the language of the watch.
+    await tap("End Call")
     await until("the iPhone hung up", lambda: calls.hung_up == 1, 10)
     await until("the call left the watch", lambda: not is_posted("Appel en cours"), 15)
+    await see("Ajouter aux favoris", 20)
     await tap("Ajouter aux favoris")
 
     missed = await phone.post(Notification("com.apple.mobilephone", "Tante Jeanne", "Appel manqué", category=2))

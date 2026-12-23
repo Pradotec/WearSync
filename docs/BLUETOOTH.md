@@ -85,6 +85,10 @@ the only phone paired with the watch, so that no other phone makes the call. The
 - Contacts (`telecom/pb.vcf`) and recent calls (`telecom/cch.vcf`) are read over PBAP when their screen opens, and
   forgotten five minutes later. This needs "Sync Contacts" on the iPhone. Photos and addresses are not requested.
 - "Call back" on a missed call opens the history, which has the exact number, rather than looking up a name.
+- In the emulator, Wear OS 6 runs its service for calls only after some of its starts. Without it, the watch is connected
+  as a hands-free device but offers no line. A new link or switching Bluetooth off and on does not help; restarting the
+  watch does, sometimes at the second attempt. An app may not start this service. Not yet seen on a real watch.
+- Wear OS shows the call with its own screen, which also mutes and hangs up.
 - Emergency numbers are refused with an explanation. Android does not let an app dial them.
 
 ## Bond lost on OnePlus and Oppo

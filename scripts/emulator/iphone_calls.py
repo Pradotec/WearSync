@@ -43,7 +43,7 @@ class IphoneCalls:
         self.read = []
         self.ready = asyncio.Event()
         device.on("connection", self._on_connection)
-        server = rfcomm.Server(device)
+        self.server = server = rfcomm.Server(device)
         book = server.listen(self._on_book)
         gateway = server.listen(self._on_gateway)
         device.sdp_service_records = {
@@ -86,8 +86,24 @@ class IphoneCalls:
             raise AssertionError("the watch is not a hands-free device")
         self.log(f"the watch is a hands-free device: {record}")
         multiplexer = await rfcomm.Client(connection).start()
+        self._serve(multiplexer)
         self._on_gateway(await multiplexer.open_dlc(record[0]))
         await asyncio.wait_for(self.ready.wait(), 20)
+
+    def _serve(self, multiplexer):
+        """The watch opens the phone book on the link that the iPhone made for calls. Bumble only serves the links made to it."""
+        others = multiplexer.on_mcc_pn
+
+        def on_mcc_pn(command, pn):
+            channel = pn.dlci >> 1
+            if not command or not pn.dlci & 1 or not (parameters := self.server.accept_dlc(channel)):
+                return others(command, pn)
+            dlc = rfcomm.DLC(multiplexer, pn.dlci, pn.max_frame_size, pn.initial_credits, *parameters)
+            multiplexer.dlcs[pn.dlci] = dlc
+            dlc.on(dlc.EVENT_OPEN, lambda: self.server.acceptors[channel](dlc))
+            dlc.accept()
+
+        multiplexer.on_mcc_pn = on_mcc_pn
 
     def _classic(self):
         return next((c for c in self.device.connections.values() if c.transport == BT_BR_EDR_TRANSPORT), None)
@@ -99,11 +115,6 @@ class IphoneCalls:
     def _on_disconnection(self, reason):
         self.log(f"classic disconnected: {reason:#x}")
         self.ready.clear()
-
-    async def disconnect(self):
-        """What a tap on "Disconnect" does. The Bluetooth LE link stays."""
-        if connection := self._classic():
-            await connection.disconnect()
 
     # Calls
 

@@ -70,7 +70,7 @@
     <string name="end_call">Raccrocher</string>
     <string name="calls_permission">Pour appeler et parler sur la montre, WearSync doit pouvoir gérer les appels.</string>
     <string name="calls_not_connected">L’iPhone n’utilise pas encore cette montre pour les appels.</string>
-    <string name="calls_connect">Sur l’iPhone, ouvrez Réglages > Bluetooth et touchez cette montre si elle est « Non connecté ». Pendant ce temps, gardez les réglages Bluetooth ouverts sur la montre.</string>
+    <string name="calls_connect">Sur l’iPhone, ouvrez Réglages > Bluetooth et touchez cette montre si elle est « Non connecté ». Pendant ce temps, gardez les réglages Bluetooth ouverts sur la montre. Si rien ne change ici, redémarrez la montre, deux fois si besoin : Wear OS ne lance pas toujours ses appels.</string>
     <string name="calls_ready">C’est l’iPhone qui passe ces appels, et le son peut être sur la montre.</string>
     <string name="calls_internet">WhatsApp, Snapchat et les autres appels Internet sonnent ici, mais iOS garde leur son sur l’iPhone.</string>
     <string name="not_connected">L’iPhone n’est pas connecté.</string>
