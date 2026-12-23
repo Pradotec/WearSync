@@ -167,21 +167,24 @@ internal fun CalleeScreen(callee: Callee?, state: WatchState, core: WatchCore) {
 internal fun KeypadScreen(problem: CallProblem?, core: WatchCore) {
     var number by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { core.clearCallProblem() }
+    // There is no room for a sentence above the keys.
+    if (problem != null) {
+        ListScreen(R.string.keypad) {
+            note(describe(problem))
+            action(R.string.start_again, primary = true) { core.clearCallProblem() }
+        }
+        return
+    }
     ScreenScaffold {
         Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1.1f).fillMaxWidth(0.7f), contentAlignment = Alignment.BottomCenter) {
-                if (problem != null) {
-                    Text(stringResource(describe(problem)), maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyExtraSmall)
-                } else {
-                    // The end matters while typing.
-                    Text(number, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.titleMedium)
-                }
+                // The end matters while typing.
+                Text(number, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.titleMedium)
             }
             for (row in listOf("123", "456", "789", "+0<")) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     for (key in row) {
                         Key(key, Modifier.weight(1f)) {
-                            core.clearCallProblem()
                             number = if (key == '<') number.dropLast(1) else if (number.length < MAX_DIGITS) number + key else number
                         }
                     }

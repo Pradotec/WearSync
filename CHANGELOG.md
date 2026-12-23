@@ -20,6 +20,9 @@ Cette nouveauté demande les deux nouvelles apps. / This needs both new apps.
 
 ## Nouveau dans la 0.6.0 / New in 0.6.0
 
+- Les appels passés depuis la montre sont expérimentaux : Wear OS ne propose pas toujours l'iPhone pour appeler, et
+  l'iPhone doit être le seul téléphone associé à la montre / Calls placed from the watch are experimental: Wear OS does
+  not always offer the iPhone as a line, and the iPhone must be the only phone paired with the watch.
 - Appels passés depuis la montre : contacts, favoris, appels récents, clavier, et rappel d'un appel manqué. C'est
   l'iPhone qui appelle, s'il utilise la montre comme kit mains libres / Calls placed from the watch: contacts,
   favourites, recent calls, keypad, and calling back. The iPhone dials, if it uses the watch as a hands-free device.
