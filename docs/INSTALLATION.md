@@ -116,7 +116,7 @@ app from the App Store. Health, settings, find my device and end-to-end verifica
 3. On the iPhone: Settings > Bluetooth > tap the watch. If it is not listed, which
    [WearBridge](https://github.com/k97/WearBridge) reports on iOS 26, install nRF Connect, scan, and connect to the
    watch once. It can be removed afterwards.
-4. Accept the pairing on both, and allow the iPhone to share notifications.
+4. Accept the pairing on both within 30 seconds (the watch shows its own dialog), and allow the iPhone to share notifications.
 
 WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not tried it on any device yet.
 
@@ -124,7 +124,7 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 
 1. On the watch: WearSync > Pair iPhone.
 2. On the iPhone: Devices > Search for watches > choose the watch.
-3. Accept the Bluetooth pairing on both, and allow the iPhone to share notifications.
+3. Accept the Bluetooth pairing on both within 30 seconds (the watch shows its own dialog), and allow the iPhone to share notifications.
 4. Compare the six digits. Accept on both only if they are the same.
 5. On the iPhone: Health > Connect to Apple Health > turn on all categories.
 
