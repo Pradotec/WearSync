@@ -1,6 +1,6 @@
 """Drives the real watch app in a Wear OS emulator, with a fake iPhone on its virtual Bluetooth.
 
-Usage: run.py <apk> <folder for screenshots and logs>
+Usage: run.py <apk> <folder for screenshots and logs> [everyday|calls]
 """
 
 import asyncio
@@ -18,6 +18,7 @@ PACKAGE = "com.pradotec.wearsync"
 PERMISSIONS = ["BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "ANSWER_PHONE_CALLS", "CALL_PHONE",
                "ACTIVITY_RECOGNITION", "health.READ_HEART_RATE", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
 apk, output = sys.argv[1], pathlib.Path(sys.argv[2])
+part = sys.argv[3] if len(sys.argv) > 3 else "everyday"
 output.mkdir(parents=True, exist_ok=True)
 started = time.monotonic()
 
@@ -142,7 +143,7 @@ def has_line():
     return "HfpClientConnectionService" in shell("dumpsys telecom", False)
 
 
-async def scenario(phone):
+async def pair(phone):
     # The app opens, in French.
     await aside(adb, "install", "-r", apk)
     for permission in PERMISSIONS:
@@ -167,6 +168,8 @@ async def scenario(phone):
     await see("Connecté", 30)
     await aside(screenshot, "2-paired")
 
+
+async def everyday(phone):
     # A message arrives, with several packets of text, and leaves.
     long = "Tu viens ce soir ? " + "Voici un long message. " * 30
     began = time.monotonic()
@@ -314,28 +317,56 @@ async def scenario(phone):
     await app.send(iphone_app.HEALTH_SUMMARY, b"\0")
     await until("the watch erased it", lambda: not any("7 h 12" in text for text, *_ in screen()), 10)
 
+    # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
+    await aside(shell, "dumpsys battery unplug")
+    await open_home()
+    await tap("Réglages", scrolls=12)
+    await tap("iPhone oublié", scrolls=12)
+    await phone.disconnect()
+    await asyncio.sleep(20)
+    assert not await aside(is_posted, "Avez-vous votre iPhone"), "warned too early"
+    await until("the watch warns that the iPhone is away", lambda: is_posted("Avez-vous votre iPhone"), 60)
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 60)
+    await until("the warning is gone", lambda: not is_posted("Avez-vous votre iPhone"))
+
+    # The app dies while connected, and comes back by itself.
+    before = await aside(alive)
+    phone.subscribed.clear()
+    await aside(shell, f"am crash {PACKAGE}")
+    await until("Android restarted the app", lambda: alive() not in ("", before), 60)
+
+
+def save_log(name):
+    (output / f"{name}.txt").write_bytes(adb("logcat", "-d", check=False))
+
+
+async def reboot(phone):
+    """The watch restarts, and the app with it."""
+    phone.subscribed.clear()
+    await aside(adb, "reboot")
+    await asyncio.sleep(15)
+    await until("the watch restarted", lambda: shell("getprop sys.boot_completed", False).strip() == "1", 180)
+    await asyncio.sleep(20)
+    await aside(shell, "dumpsys battery unplug")
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await until("the app is back by itself", lambda: alive() != "", 60)
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 90)
+
+
+async def placed_calls(phone):
     # Calls placed from the watch: from the contacts, the history and the keypad.
     calls = phone.calls
     await calls.connect(phone.known)
+    await asyncio.sleep(5)
+    log(f"Wear OS offers the iPhone as a line: {await aside(has_line)}")
     if not await aside(has_line):
-        # Wear OS sometimes misses the link made while pairing. The app says what to do about it.
-        log("Wear OS did not offer the iPhone as a line: connecting again")
-        await calls.disconnect()
-        await asyncio.sleep(3)
+        await aside(save_log, "before-restart")
+        log("restarting the watch, as the app tells the user to do")
+        await reboot(phone)
         await calls.connect(phone.known)
-        try:
-            await until("Wear OS offers the iPhone as a line", has_line, 15)
-        except AssertionError:
-            log("not enough: switching the watch's Bluetooth off and on")
-            await aside(shell, "cmd bluetooth_manager disable")
-            await asyncio.sleep(5)
-            await aside(shell, "cmd bluetooth_manager enable")
-            await asyncio.sleep(5)
-            phone.subscribed.clear()
-            await phone.connect()
-            await asyncio.wait_for(phone.subscribed.wait(), 60)
-            await calls.connect(phone.known)
-            await until("Wear OS offers the iPhone as a line", has_line, 30)
+        await until("Wear OS offers the iPhone as a line", has_line, 30)
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CALLS")
     await see("Clavier", 30)
     await aside(screenshot, "11-calls")
@@ -380,30 +411,15 @@ async def scenario(phone):
     await aside(screenshot, "15-emergency")
     assert len(calls.dialled) == 2, "an emergency number was dialled"
 
-    # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
-    await aside(shell, "dumpsys battery unplug")
-    await open_home()
-    await tap("Réglages", scrolls=12)
-    await tap("iPhone oublié", scrolls=12)
-    await phone.disconnect()
-    await asyncio.sleep(20)
-    assert not await aside(is_posted, "Avez-vous votre iPhone"), "warned too early"
-    await until("the watch warns that the iPhone is away", lambda: is_posted("Avez-vous votre iPhone"), 60)
-    await phone.connect()
-    await asyncio.wait_for(phone.subscribed.wait(), 60)
-    await until("the warning is gone", lambda: not is_posted("Avez-vous votre iPhone"))
 
-    # The app dies while connected, and comes back by itself.
-    before = await aside(alive)
-    phone.subscribed.clear()
-    await aside(shell, f"am crash {PACKAGE}")
-    await until("Android restarted the app", lambda: alive() not in ("", before), 60)
+PARTS = {"everyday": everyday, "calls": placed_calls}
 
 
 async def main():
     phone = FakeIphone(log)
     await phone.start("android-netsim:name=iphone")
-    await scenario(phone)
+    await pair(phone)
+    await PARTS[part](phone)
 
 
 adb("logcat", "-c", check=False)
@@ -412,7 +428,7 @@ try:
     asyncio.run(asyncio.wait_for(main(), 900))
 except (Exception, KeyboardInterrupt) as error:
     failed = error
-(output / "logcat.txt").write_bytes(adb("logcat", "-d", check=False))
+save_log("logcat")
 (output / "notifications.txt").write_text("\n---\n".join(posted()))
 if failed:
     print("\n".join(line for line in (output / "logcat.txt").read_text(errors="replace").splitlines() if " WearSync: " in line or "AndroidRuntime: " in line and " E " in line))
