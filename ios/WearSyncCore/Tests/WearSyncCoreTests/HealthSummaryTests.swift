@@ -5,6 +5,8 @@ import Testing
 @Suite struct HealthSummaryTests {
     private func at(_ hours: Double) -> Date { Date(timeIntervalSince1970: hours * 3600) }
 
+    private func hex(_ summary: HealthSummary) -> String { summary.encoded().map { String(format: "%02x", $0) }.joined() }
+
     /// The same bytes as in HealthSummaryTest.kt.
     @Test func encodesWhatTheWatchDecodes() {
         let second = Date(timeIntervalSince1970: 1)
@@ -12,11 +14,9 @@ import Testing
             date: second, steps: 8000, distance: 5200, activeEnergy: 310, heart: .init(beatsPerMinute: 62, date: second), restingHeartRate: 54,
             sleep: Night(start: second, end: Date(timeIntervalSince1970: 2), asleep: 27_000, deep: 3_600, rem: 5_400)
         )
-        #expect(full.encoded().map { String(format: "%02x", $0) }.joined()
-            == "7f00000000000003e800001f4000001450" + "00000136" + "003e00000000000003e8" + "0036"
-            + "00000000000003e800000000000007d001c2003c005a")
+        #expect(hex(full) == "7f00000000000003e800001f400000145000000136003e00000000000003e8003600000000000003e800000000000007d001c2003c005a")
         let one = HealthSummary(date: second, restingHeartRate: 54)
-        #expect(one.encoded().map { String(format: "%02x", $0) }.joined() == "2100000000000003e80036")
+        #expect(hex(one) == "2100000000000003e80036")
     }
 
     @Test func twoDevicesDoNotAddUp() {

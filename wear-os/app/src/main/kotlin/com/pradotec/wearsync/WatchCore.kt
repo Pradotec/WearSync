@@ -122,7 +122,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         if (id == null) notifier.restore(inbox::find, storage.settings)
     }
     val handsFree = HandsFree(
-        context, handler, { storage.phoneAddress },
+        context, handler, { storage.phoneAddress }, { classicPhone.isOnlyPhone },
         onCall = { call ->
             update { it.copy(ongoingCall = call) }
             notifier.ongoingCall(call?.name)

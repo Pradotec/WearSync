@@ -183,6 +183,7 @@
     <string name="call_missed">Manqué</string>
     <string name="call_received">Reçu</string>
     <string name="call_made">Émis</string>
+    <string name="call_other_phone">Un autre téléphone est associé à cette montre, et Wear OS ne dit pas lequel appellerait. Supprimez-le dans les réglages Bluetooth de la montre.</string>
     <string name="call_emergency">Pour une urgence, utilisez l’iPhone ou l’app Téléphone de la montre.</string>
     <string name="call_busy">Un appel est déjà en cours.</string>
     <string name="call_refused">La montre n’a pas pu passer cet appel.</string>

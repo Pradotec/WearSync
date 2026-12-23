@@ -42,6 +42,7 @@ class IphoneCalls:
         self.hung_up = 0
         self.read = []
         self.ready = asyncio.Event()
+        device.on("connection", self._on_connection)
         server = rfcomm.Server(device)
         book = server.listen(self._on_book)
         gateway = server.listen(self._on_gateway)
@@ -63,11 +64,13 @@ class IphoneCalls:
 
     async def connect(self, watch):
         """What a tap on the watch does in the iPhone's Bluetooth settings."""
-        if self.ready.is_set():
-            self.log("the watch had already connected by itself for calls")
+        try:
+            await asyncio.wait_for(self.ready.wait(), 8)
+            self.log("the watch connected by itself for calls")
             return
-        connection = await self.device.connect(watch, transport=BT_BR_EDR_TRANSPORT)
-        connection.on("disconnection", lambda reason: self.log(f"classic disconnected: {reason:#x}"))
+        except TimeoutError:
+            pass
+        connection = self._classic() or await self.device.connect(watch, transport=BT_BR_EDR_TRANSPORT)
         self.log("classic link open")
         await connection.authenticate()
         await connection.encrypt()
@@ -86,12 +89,21 @@ class IphoneCalls:
         self._on_gateway(await multiplexer.open_dlc(record[0]))
         await asyncio.wait_for(self.ready.wait(), 20)
 
+    def _classic(self):
+        return next((c for c in self.device.connections.values() if c.transport == BT_BR_EDR_TRANSPORT), None)
+
+    def _on_connection(self, connection):
+        if connection.transport == BT_BR_EDR_TRANSPORT:
+            connection.on("disconnection", self._on_disconnection)
+
+    def _on_disconnection(self, reason):
+        self.log(f"classic disconnected: {reason:#x}")
+        self.ready.clear()
+
     async def disconnect(self):
         """What a tap on "Disconnect" does. The Bluetooth LE link stays."""
-        for connection in list(self.device.connections.values()):
-            if connection.transport == BT_BR_EDR_TRANSPORT:
-                self.ready.clear()
-                await connection.disconnect()
+        if connection := self._classic():
+            await connection.disconnect()
 
     # Calls
 

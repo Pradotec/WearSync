@@ -341,6 +341,21 @@ def save_log(name):
     (output / f"{name}.txt").write_bytes(adb("logcat", "-d", check=False))
 
 
+async def reconnect(phone):
+    await phone.calls.disconnect()
+    await asyncio.sleep(3)
+
+
+async def bluetooth_again(phone):
+    phone.subscribed.clear()
+    await aside(shell, "cmd bluetooth_manager disable")
+    await asyncio.sleep(5)
+    await aside(shell, "cmd bluetooth_manager enable")
+    await asyncio.sleep(8)
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 60)
+
+
 async def reboot(phone):
     """The watch restarts, and the app with it."""
     phone.subscribed.clear()
@@ -359,14 +374,19 @@ async def placed_calls(phone):
     # Calls placed from the watch: from the contacts, the history and the keypad.
     calls = phone.calls
     await calls.connect(phone.known)
-    await asyncio.sleep(5)
-    log(f"Wear OS offers the iPhone as a line: {await aside(has_line)}")
-    if not await aside(has_line):
-        await aside(save_log, "before-restart")
-        log("restarting the watch, as the app tells the user to do")
-        await reboot(phone)
-        await calls.connect(phone.known)
-        await until("Wear OS offers the iPhone as a line", has_line, 30)
+    # Wear OS sometimes ignores the link made while pairing.
+    for remedy in (None, reconnect, bluetooth_again, reboot):
+        if remedy:
+            await aside(save_log, f"before-{remedy.__name__}")
+            log(f"trying {remedy.__name__}")
+            await remedy(phone)
+            await calls.connect(phone.known)
+        await asyncio.sleep(5)
+        offered = await aside(has_line)
+        log(f"Wear OS offers the iPhone as a line: {offered}")
+        if offered:
+            break
+    assert offered, "the iPhone never became a line"
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CALLS")
     await see("Clavier", 30)
     await aside(screenshot, "11-calls")

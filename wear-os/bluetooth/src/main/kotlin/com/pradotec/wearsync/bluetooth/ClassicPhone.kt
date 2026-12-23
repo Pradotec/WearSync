@@ -2,6 +2,7 @@ package com.pradotec.wearsync.bluetooth
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothServerSocket
 import com.pradotec.wearsync.messages.ObexClient
@@ -14,6 +15,19 @@ import java.util.concurrent.TimeUnit
 /** Short classic Bluetooth sessions with the bonded iPhone, as a car opens them. Nothing stays connected between two. */
 @SuppressLint("MissingPermission") // A missing permission is reported as an I/O error.
 class ClassicPhone(private val adapter: BluetoothAdapter?, private val address: () -> String?) : PhoneSessions {
+
+    /** Whether no other device paired with the watch can place calls for it. */
+    val isOnlyPhone: Boolean
+        get() = try {
+            val bonded = adapter?.bondedDevices.orEmpty()
+            val phone = address()
+            bonded.any { it.address == phone } && bonded.none { it.address != phone && it.placesCalls() }
+        } catch (_: SecurityException) {
+            false
+        }
+
+    private fun BluetoothDevice.placesCalls() =
+        bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.PHONE || uuids.orEmpty().any { it.uuid == CALL_GATEWAY }
 
     override fun <T> open(service: UUID, target: UUID, use: (ObexClient) -> T): T {
         val watchdog = Executors.newSingleThreadScheduledExecutor()
@@ -37,6 +51,7 @@ class ClassicPhone(private val adapter: BluetoothAdapter?, private val address: 
 
     private companion object {
         const val TIMEOUT_S = 30L
+        val CALL_GATEWAY: UUID = UUID.fromString("0000111f-0000-1000-8000-00805f9b34fb")
     }
 }
 

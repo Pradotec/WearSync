@@ -236,6 +236,7 @@ private fun label(kind: NumberKind): Int = when (kind) {
 @StringRes
 private fun describe(problem: CallProblem): Int = when (problem) {
     CallProblem.NOT_CONNECTED -> R.string.calls_not_connected
+    CallProblem.OTHER_PHONE -> R.string.call_other_phone
     CallProblem.EMERGENCY -> R.string.call_emergency
     CallProblem.BUSY -> R.string.call_busy
     CallProblem.REFUSED -> R.string.call_refused

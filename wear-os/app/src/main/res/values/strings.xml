@@ -191,6 +191,7 @@
     <string name="call_missed">Missed</string>
     <string name="call_received">Received</string>
     <string name="call_made">Made</string>
+    <string name="call_other_phone">Another phone is paired with this watch, and Wear OS does not say which one would call. Remove it in the watch’s Bluetooth settings.</string>
     <string name="call_emergency">For an emergency, use the iPhone or the watch’s own phone app.</string>
     <string name="call_busy">A call is already in progress.</string>
     <string name="call_refused">The watch could not place this call.</string>

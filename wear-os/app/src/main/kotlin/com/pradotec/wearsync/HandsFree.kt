@@ -2,6 +2,7 @@ package com.pradotec.wearsync
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -16,7 +17,7 @@ import com.pradotec.wearsync.messages.Contacts
 /** [dialled] is false for a call answered here. */
 data class OngoingCall(val name: String, val dialled: Boolean)
 
-enum class CallProblem { NOT_CONNECTED, EMERGENCY, BUSY, REFUSED, NOT_STARTED }
+enum class CallProblem { NOT_CONNECTED, OTHER_PHONE, EMERGENCY, BUSY, REFUSED, NOT_STARTED }
 
 /**
  * Phone calls with their sound on the watch.
@@ -30,6 +31,7 @@ class HandsFree(
     private val context: Context,
     private val handler: Handler,
     private val phoneAddress: () -> String?,
+    private val isOnlyPhone: () -> Boolean,
     private val onCall: (OngoingCall?) -> Unit,
     private val onProblem: (CallProblem) -> Unit,
 ) {
@@ -78,12 +80,12 @@ class HandsFree(
         // Android does not let an app dial them, and the iPhone's own way also gives the position.
         if (digits in EMERGENCY || attempt { telephony?.isEmergencyNumber(digits) } == true) return CallProblem.EMERGENCY
         if (!allowed) return CallProblem.NOT_CONNECTED
-        // The account is named after the iPhone's address: another phone nearby must not make the call.
-        accounts().forEach { // TRACE
-            val line = attempt { telecom?.getPhoneAccount(it) }
-            android.util.Log.i("WearSync", "TRACE id=${it.id} phone=${phoneAddress()} label=${line?.label} address=${line?.address} extras=${line?.extras?.keySet()}")
-        }
-        val account = accounts().firstOrNull { it.id.equals(phoneAddress(), ignoreCase = true) } ?: return CallProblem.NOT_CONNECTED
+        val lines = accounts().ifEmpty { return CallProblem.NOT_CONNECTED }
+        // Another phone must not make the call. Android names the line after the phone's address, but Wear OS has a
+        // single line, "hfp", for whichever phone is connected: then the iPhone must be the only one it can be.
+        val account = lines.firstOrNull { it.id.equals(phoneAddress(), ignoreCase = true) }
+            ?: lines.singleOrNull()?.takeIf { !BluetoothAdapter.checkBluetoothAddress(it.id.uppercase()) && isOnlyPhone() }
+            ?: return CallProblem.OTHER_PHONE
         if (call != null || attempt { telecom?.isInCall } == true) return CallProblem.BUSY
         val extras = Bundle().apply { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, account) }
         if (attempt { telecom?.placeCall(Uri.fromParts("tel", digits, null), extras) } == null) return CallProblem.REFUSED
