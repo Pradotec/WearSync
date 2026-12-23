@@ -133,6 +133,9 @@ async def scenario(phone):
     for permission in PERMISSIONS:
         await aside(shell, f"pm grant {PACKAGE} android.permission.{permission}")
     await aside(shell, f"cmd locale set-app-locales {PACKAGE} --locales fr-FR", False)
+    # The emulator sometimes starts without Bluetooth.
+    await aside(shell, "cmd bluetooth_manager enable", False)
+    await until("Bluetooth is on", lambda: shell("settings get global bluetooth_on").strip() == "1", 60)
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity")
     await see("Non associé", 60)
