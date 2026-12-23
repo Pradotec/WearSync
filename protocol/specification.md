@@ -93,11 +93,22 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0071 | HEALTH_BATCH | to iPhone | batch id u64, batch |
 | 0x0072 | HEALTH_ACK | to watch | batch id u64 |
 | 0x0073 | HEALTH_STATUS | to iPhone | available mask u32, permitted mask u32, sleep source u8 (0 none, 1 asleep or awake, 2 sessions), pending u32 |
+| 0x0074 | HEALTH_SUMMARY | to watch | see below |
+| 0x0075 | HEALTH_SUMMARY_REQUEST | to iPhone | empty |
 | 0x0080 | AGENDA | to watch | count u16, then flags u8 (1 all day, 2 reminder), start u64, end u64, id string, title string, location string |
 | 0x0081 | REMINDER_DONE | to iPhone | id string |
 
 An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
 have an id.
+
+## Health summary
+
+What Apple Health knows of the user's day, from every source, if the user shares it with the watch.
+
+`flags u8 | time u64 | values`. Flag 1 means shared: without it nothing follows, and the watch erases what it had.
+The other flags announce values, in this order: 2 steps u32, 4 distance on foot in metres u32, 8 active kilocalories
+u32, 16 heart rate u16 and its time u64, 32 resting heart rate u16, 64 last night: start u64, end u64, then minutes
+asleep u16, deep u16 and REM u16. A value that iOS does not give is left out, never sent as zero.
 
 ## Health batches
 

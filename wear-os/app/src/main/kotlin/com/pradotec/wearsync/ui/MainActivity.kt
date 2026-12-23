@@ -119,7 +119,8 @@ class MainActivity : ComponentActivity() {
 
     private fun readIntent(intent: Intent) {
         when (intent.getStringExtra(EXTRA_SCREEN) ?: intent.action) {
-            Intent.ACTION_VIEW_PERMISSION_USAGE -> openScreen = Route.HEALTH
+            Intent.ACTION_VIEW_PERMISSION_USAGE -> openScreen = Route.HEALTH_SYNC
+            ACTION_HEALTH -> openScreen = Route.HEALTH
             ACTION_MUSIC -> openScreen = Route.MUSIC
             ACTION_ACTIVITY -> openScreen = Route.ACTIVITY
             ACTION_WORKOUT -> openScreen = Route.WORKOUT
@@ -135,6 +136,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_ACTIVITY = "com.pradotec.wearsync.ACTIVITY"
         const val ACTION_WORKOUT = "com.pradotec.wearsync.WORKOUT"
         const val ACTION_CALLS = "com.pradotec.wearsync.CALLS"
+        const val ACTION_HEALTH = "com.pradotec.wearsync.HEALTH"
         const val ACTION_AGENDA = "com.pradotec.wearsync.AGENDA"
 
         /** One of the actions above, for tiles, which cannot set an action. */

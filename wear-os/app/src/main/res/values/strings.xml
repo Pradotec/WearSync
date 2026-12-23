@@ -195,6 +195,15 @@
     <string name="call_busy">A call is already in progress.</string>
     <string name="call_refused">The watch could not place this call.</string>
     <string name="call_not_started">The iPhone did not start the call.</string>
+    <string name="health_sync">Synchronisation</string>
+    <string name="health_access_missing">Access missing</string>
+    <string name="summary_off">To see your day here, open WearSync on the iPhone, then Health, and turn on Show on watch.</string>
+    <string name="summary_needs_app">Connect the WearSync app on the iPhone to see your day in Apple Health.</string>
+    <string name="summary_empty">Apple Health has nothing for today, or does not share it with WearSync.</string>
+    <string name="summary_from">From Apple Health, at %1$s</string>
+    <string name="sleep_stages">Deep %1$s, REM %2$s</string>
+    <string name="kilocalories" translatable="false">%1$s kcal</string>
+    <string name="hours_minutes" translatable="false">%1$d h %2$02d</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

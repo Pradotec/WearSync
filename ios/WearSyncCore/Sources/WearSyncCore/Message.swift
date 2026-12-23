@@ -60,6 +60,8 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let healthBatch = Self(rawValue: 0x0071)
     public static let healthAck = Self(rawValue: 0x0072)
     public static let healthStatus = Self(rawValue: 0x0073)
+    public static let healthSummary = Self(rawValue: 0x0074)
+    public static let healthSummaryRequest = Self(rawValue: 0x0075)
     public static let agenda = Self(rawValue: 0x0080)
     public static let reminderDone = Self(rawValue: 0x0081)
 }

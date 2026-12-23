@@ -10,6 +10,7 @@ final class AppModel {
     let log = DiagnosticsLog()
     let health: HealthModel
     let agenda: AgendaModel
+    let summary: SummaryModel
 
     private(set) var battery: BatteryStatus?
     private(set) var linkStatus: LinkStatus?
@@ -37,6 +38,7 @@ final class AppModel {
         self.link = link
         health = HealthModel(log: log) { [weak link] in link?.send($0, $1) }
         agenda = AgendaModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
+        summary = SummaryModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         link.onEstablished = { [weak self] in self?.sendEverything() }
         link.onMessage = { [weak self] in self?.receive($0) }
         ringer.onSilenced = { [weak self] in self?.link.send(.findStop) }
@@ -78,6 +80,7 @@ final class AppModel {
         sendBattery()
         health.resume()
         agenda.sync()
+        summary.sync()
     }
 
     @objc private func sendBattery() {
@@ -100,7 +103,9 @@ final class AppModel {
             case .battery:
                 battery = try BatteryStatus(decoding: message.payload)
                 agenda.syncIfStale()
+                summary.syncIfStale()
             case .reminderDone: agenda.complete(try Agenda.completedReminder(message.payload))
+            case .healthSummaryRequest: summary.sync()
             case .linkStatus: linkStatus = try LinkStatus(decoding: message.payload)
             case .notificationApps: merge(try KnownApp.decodeAll(message.payload))
             case .healthStatus: health.update(try HealthStatus(decoding: message.payload))

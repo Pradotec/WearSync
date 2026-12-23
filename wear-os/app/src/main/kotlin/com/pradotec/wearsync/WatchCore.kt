@@ -42,6 +42,7 @@ import com.pradotec.wearsync.protocol.DeviceInfo
 import com.pradotec.wearsync.protocol.Fragmenter
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.HealthStatus
+import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.KnownApp
 import com.pradotec.wearsync.protocol.LinkStatus
 import com.pradotec.wearsync.protocol.Message
@@ -88,6 +89,7 @@ data class WatchState(
     val reply: Reply? = null,
     val settings: NotificationSettings = NotificationSettings(),
     val health: HealthStatus? = null,
+    val healthSummary: HealthSummary? = null,
     val mtu: Int = 0,
     val lastPacketAtMs: Long? = null,
     val agenda: Agenda = Agenda(),
@@ -178,7 +180,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val state: StateFlow<WatchState> = mutable
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -236,6 +238,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         update { it.copy(ringingPhone = true) }
         handler.postDelayed(ringTimer, Notifier.RING_MS)
     }
+
+    /** An iPhone app that does not share it, or a locked iPhone, does not answer. */
+    fun requestHealthSummary() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_SUMMARY_REQUEST)) }
 
     /** The iPhone completes it when it is reachable; the next agenda it sends tells whether it could. */
     fun completeReminder(id: String) = handler.post {
@@ -528,6 +533,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             MessageType.HEALTH_REQUEST -> health.onRequest(HealthKind.fromMask(ByteReader(message.payload).u32()))
             MessageType.HEALTH_ACK -> health.onAcknowledged(ByteReader(message.payload).u64())
             MessageType.AGENDA -> setAgenda(Agenda.decode(message.payload))
+            MessageType.HEALTH_SUMMARY -> {
+                val summary = HealthSummary.decode(message.payload)
+                storage.healthSummary = summary
+                update { it.copy(healthSummary = summary) }
+            }
             MessageType.UNPAIR -> erasePhone()
             else -> Unit // from a newer version
         }
@@ -561,7 +571,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
-                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null,
+                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null,
             )
         }
         link.restart()

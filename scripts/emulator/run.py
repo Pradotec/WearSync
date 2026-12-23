@@ -285,6 +285,21 @@ async def scenario(phone):
     active, connected = int(re.search(r"(\d+) min actives", rings).group(1)), (time.monotonic() - opened) / 60
     assert 1 <= active <= connected, f"{active} active minutes in {connected:.1f}"
 
+    # The day in Apple Health, asked for when the screen opens.
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HEALTH")
+    await see("Afficher sur la montre")
+    await until("the watch asked for the health summary", lambda: any(type == iphone_app.HEALTH_SUMMARY_REQUEST for type, _ in app.received), 10)
+    now = time.time()
+    await app.send(iphone_app.HEALTH_SUMMARY, iphone_app.health_summary(now, 8123, 5240, 312, 64, 55, (now - 30000, now - 3000, 432, 65, 98)))
+    await see("5,24 km", 15)
+    await aside(screenshot, "16-health")
+    await aside(shell, "input swipe 227 320 227 120 400")
+    await see("7 h 12", 15)
+    await aside(screenshot, "17-sleep")
+    log(f"health: {[text for text, *_ in await aside(screen)]}")
+    await app.send(iphone_app.HEALTH_SUMMARY, b"\0")
+    await until("the watch erased it", lambda: not any("7 h 12" in text for text, *_ in screen()), 10)
+
     # Calls placed from the watch: from the contacts, the history and the keypad.
     calls = phone.calls
     await calls.connect(phone.known)

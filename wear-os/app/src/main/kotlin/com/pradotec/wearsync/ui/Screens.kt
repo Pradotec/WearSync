@@ -106,6 +106,7 @@ internal object Route {
     const val NOTIFICATION = "notification"
     const val PAIRING = "pairing"
     const val HEALTH = "health"
+    const val HEALTH_SYNC = "healthSync"
     const val MUSIC = "music"
     const val CALLS = "calls"
     const val CONTACTS = "contacts"
@@ -171,7 +172,8 @@ fun WatchApp(
                 NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state.reply?.takeIf { it.itemId == id }, core, { navigation.navigate(Route.RECENTS) }) { navigation.popBackStack() }
             }
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
-            composable(Route.HEALTH) { HealthScreen(state, missingHealth, onRequestHealth) }
+            composable(Route.HEALTH) { HealthScreen(state, missingHealth.isNotEmpty(), core) { navigation.navigate(Route.HEALTH_SYNC) } }
+            composable(Route.HEALTH_SYNC) { HealthSyncScreen(state, missingHealth, onRequestHealth) }
             composable(Route.MUSIC) { MusicScreen(state, core) }
             composable(Route.AGENDA) { AgendaScreen(state, core) }
             composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
@@ -411,7 +413,7 @@ private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore,
 }
 
 @Composable
-private fun HealthScreen(state: WatchState, missing: List<String>, onRequest: () -> Unit) = ListScreen(R.string.health) {
+private fun HealthSyncScreen(state: WatchState, missing: List<String>, onRequest: () -> Unit) = ListScreen(R.string.health_sync) {
     note(R.string.health_intro)
     if (missing.isNotEmpty()) {
         val background = missing == listOf(HealthSync.BACKGROUND_PERMISSION)

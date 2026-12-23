@@ -52,7 +52,7 @@ internal fun ActivityScreen(state: WatchState, open: (String) -> Unit) = ListScr
     val measured = state.health?.permitted?.contains(HealthKind.STEPS) == true
     if (!measured) {
         note(R.string.activity_needs_access)
-        action(R.string.allow_health, primary = true) { open(Route.HEALTH) }
+        action(R.string.allow_health, primary = true) { open(Route.HEALTH_SYNC) }
     }
     item { Rings(day, goals) }
     val lines = listOf(

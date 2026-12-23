@@ -1,4 +1,4 @@
-# WearSync 0.6.0
+# WearSync 0.7.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,14 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.7.0 / New in 0.7.0
+
+- Résumé de l'app Santé sur la montre : pas, distance, cœur, dernière nuit et énergie, toutes sources confondues. À
+  activer dans l'app iPhone, Santé > Afficher sur la montre / Apple Health summary on the watch: steps, distance, heart
+  rate, last night and energy, from every source. Turned on in the iPhone app, Health > Show on watch.
+
+Cette nouveauté demande les deux nouvelles apps. / This needs both new apps.
 
 ## Nouveau dans la 0.6.0 / New in 0.6.0
 

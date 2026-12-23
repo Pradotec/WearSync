@@ -39,9 +39,10 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Notifications | never seen by the app | memory only, the last 50 |
 | Contacts and recent calls | never read by the iPhone app | read from iOS for a reply or when their screen opens, kept in memory for five minutes at most |
 | Favourite numbers | none | chosen by the user, encrypted, erased with "Forget iPhone" |
+| Apple Health summary | read only if the user turns it on, not stored | the last one, encrypted, erased when turned off or with "Forget iPhone" |
 | Calendar and reminders | read if turned on, never written except to complete a reminder | next 7 days, encrypted by an Android Keystore key, erased when turned off |
 | Location | only as the route of a workout, in Apple Health | only during an outdoor workout, then as health data |
-| Health | Apple Health; only the weight is read | encrypted queue, deleted once saved, 30 days at most |
+| Health | Apple Health; reads the weight, and the day for the summary below | encrypted queue, deleted once saved, 30 days at most |
 | Backups | Keychain items excluded | disabled |
 
 The watch app has no Internet permission. Neither app contacts a server. Diagnostic logs hold states and

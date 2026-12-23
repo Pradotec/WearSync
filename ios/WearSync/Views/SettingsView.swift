@@ -45,7 +45,7 @@ struct SettingsView: View {
             }
             Section("Privacy and security") {
                 Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")
-                Label("Health data goes from the watch to Apple Health, nowhere else.", systemImage: "heart.text.square")
+                Label("Health data goes between the watch and Apple Health, nowhere else.", systemImage: "heart.text.square")
                 Label("Nothing is sent to a server: no account, no analytics.", systemImage: "network.slash")
                 Label("Messages between the apps are encrypted end to end, with new keys for every connection.", systemImage: "lock.fill")
             }

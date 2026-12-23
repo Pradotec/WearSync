@@ -41,13 +41,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "WearSync affiche les données qu’il a enregistrées depuis votre montre et lit votre poids pour calculer l’énergie active de vos entraînements."
+            "value": "WearSync lit votre poids pour calculer l’énergie de vos entraînements et, si vous l’activez, affiche sur votre montre votre journée dans l’app Santé."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "WearSync shows the data it saved from your watch, and reads your weight to work out the active energy of your workouts."
+            "value": "WearSync reads your weight to work out the energy of your workouts and, if you turn it on, shows your day in Apple Health on your watch."
           }
         }
       }

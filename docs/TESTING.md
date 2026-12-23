@@ -70,5 +70,6 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-31 No double count | Compare the distance of a day with a run in Apple Health and in the watch's own app | Same distance, the run counted once |
 | T-32 Calling | From a contact, a favourite, a recent call and the keypad; hang up from each side; with the iPhone locked, away, and with a SIM call already going | The iPhone calls the right number once; both people hear each other on the watch; note whether Android shows its own call screen too |
 | T-33 Contacts and history | Open both with "Sync Contacts" on, then off; search with and without accents | Same as on the iPhone; a clear message when off; note the time to read them |
+| T-34 Health summary | Turn on Health > Show on watch, compare with Apple Health in the morning and evening; with the iPhone locked; after refusing one kind; with sleep from two devices | Same values as Apple Health, sleep not added up; locked: the previous one, with its time; the refused kind is missing |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

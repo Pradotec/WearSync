@@ -14,10 +14,15 @@ struct HealthView: View {
                     Section {
                         Button("Connect to Apple Health") { Task { await health.requestAuthorization() } }
                     } footer: {
-                        Text("WearSync writes what your watch measured. It only reads your weight, to leave the energy your body uses at rest out of workouts.")
+                        Text("WearSync writes what your watch measured. Here, it only asks to read your weight, to leave the energy your body uses at rest out of workouts.")
                     }
                 }
                 today(health.summary)
+                Section {
+                    Toggle("Show on watch", isOn: Binding { model.summary.isEnabled } set: { model.summary.setEnabled($0) })
+                } footer: {
+                    Text("Show your day in Apple Health on the watch: steps, distance, energy, heart rate and last night. It goes to your watch, nowhere else. iOS does not tell WearSync what you refused.")
+                }
                 sync(health)
                 kinds(health)
             }

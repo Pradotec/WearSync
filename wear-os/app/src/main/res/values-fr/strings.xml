@@ -187,6 +187,13 @@
     <string name="call_busy">Un appel est déjà en cours.</string>
     <string name="call_refused">La montre n’a pas pu passer cet appel.</string>
     <string name="call_not_started">L’iPhone n’a pas lancé l’appel.</string>
+    <string name="health_sync">Synchronisation</string>
+    <string name="health_access_missing">Accès manquant</string>
+    <string name="summary_off">Pour voir votre journée ici, ouvrez WearSync sur l’iPhone, puis Santé, et activez Afficher sur la montre.</string>
+    <string name="summary_needs_app">Connectez l’app WearSync de l’iPhone pour voir votre journée dans l’app Santé.</string>
+    <string name="summary_empty">L’app Santé n’a rien pour aujourd’hui, ou ne le partage pas avec WearSync.</string>
+    <string name="summary_from">Depuis l’app Santé, à %1$s</string>
+    <string name="sleep_stages">Profond %1$s, paradoxal %2$s</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

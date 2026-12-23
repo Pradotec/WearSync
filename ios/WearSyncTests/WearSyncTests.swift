@@ -36,6 +36,18 @@ import WearSyncCore
     }
 }
 
+@MainActor @Suite struct HealthReaderTests {
+    @Test func onlyTimeAsleepCounts() {
+        func sample(_ value: HKCategoryValueSleepAnalysis) -> HKCategorySample {
+            HKCategorySample(type: HKCategoryType(.sleepAnalysis), value: value.rawValue, start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 60))
+        }
+        #expect(HealthReader.segment(sample(.inBed)) == nil && HealthReader.segment(sample(.awake)) == nil)
+        #expect(HealthReader.segment(sample(.asleepCore))?.stage == .asleep)
+        #expect(HealthReader.segment(sample(.asleepDeep))?.stage == .deep)
+        #expect(HealthReader.segment(sample(.asleepREM))?.stage == .rem)
+    }
+}
+
 @MainActor @Suite struct RingerTests {
     @Test func theSoundIsPlayableAndShortEnoughForNotifications() throws {
         let player = try AVAudioPlayer(data: Ringer.sound)

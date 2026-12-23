@@ -2,7 +2,7 @@
 
 ## Written, waiting for hardware
 
-Workouts, activity rings, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, calls placed from the watch, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
+Workouts, activity rings, the Apple Health summary, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, calls placed from the watch, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
 Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 1. T-01 on a OnePlus Watch 4: the first milestone.
@@ -13,7 +13,6 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this order:
 
-- **Health summary**: the iPhone's steps, sleep and heart rate on the watch.
 - **Health reminders**: stand up, breathe, high heart rate, without medical value.
 - **Camera remote**: with WearSync open on the iPhone.
 - **Custom short answers**, and updates of the watch app without pairing again.

@@ -13,6 +13,7 @@ import com.pradotec.wearsync.messages.PhoneNumber
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ByteWriter
+import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
 import com.pradotec.wearsync.protocol.WireException
@@ -26,7 +27,7 @@ import javax.crypto.spec.GCMParameterSpec
 data class Favourite(val name: String, val phone: PhoneNumber)
 
 /**
- * Everything WearSync writes to disk: its identity key, the paired iPhone, its agenda, favourite numbers and the preferences. Values are
+ * Everything WearSync writes to disk: its identity key, the paired iPhone, its agenda and health summary, favourite numbers and the preferences. Values are
  * encrypted with a key that never leaves the Android Keystore, as are queued health batches. Notifications are never written.
  */
 class Storage(context: Context) : Vault {
@@ -65,6 +66,15 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(AGENDA, value.takeIf { it.items.isNotEmpty() }?.encode())
 
+    /** The last one, with its time, for when the iPhone is away or locked. */
+    var healthSummary: HealthSummary?
+        get() = try {
+            read(HEALTH_SUMMARY)?.let(HealthSummary::decode)
+        } catch (_: WireException) {
+            null
+        }
+        set(value) = write(HEALTH_SUMMARY, value?.encode())
+
     /** The numbers the user chose to keep on the watch. */
     var favourites: List<Favourite>
         get() = try {
@@ -89,6 +99,7 @@ class Storage(context: Context) : Vault {
     fun forgetPhone() {
         agenda = Agenda()
         favourites = emptyList()
+        healthSummary = null
         trustedPeer = null
         phoneAddress = null
         settings = NotificationSettings()
@@ -147,6 +158,7 @@ class Storage(context: Context) : Vault {
         const val ADDRESS = "address"
         const val SETTINGS = "settings"
         const val AGENDA = "agenda"
+        const val HEALTH_SUMMARY = "healthSummary"
         const val FAVOURITES = "favourites"
         const val SEPARATION = "separation"
         const val GOAL_STEPS = "goalSteps"

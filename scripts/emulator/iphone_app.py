@@ -19,6 +19,7 @@ SERVICE, INFO, RX, TX = (UUID(f"5753000{n}-6B1F-4E0B-9C5A-2D7E8F3A1C40") for n i
 CLIENT_HELLO, SERVER_HELLO, CLIENT_REVEAL, SERVER_FINISHED, REJECT, SEALED = 1, 2, 3, 4, 5, 0x10
 PAIRING_DECISION, AGENDA, REMINDER_DONE = 0x10, 0x80, 0x81
 HEALTH_REQUEST, HEALTH_BATCH, HEALTH_ACK = 0x70, 0x71, 0x72
+HEALTH_SUMMARY, HEALTH_SUMMARY_REQUEST = 0x74, 0x75
 
 
 def public(key):
@@ -36,6 +37,12 @@ def packet(kind, body):
 
 def string(text):
     return struct.pack(">H", len(text.encode())) + text.encode()
+
+
+def health_summary(at, steps, metres, kilocalories, beats, resting, night):
+    """Every value present. [night] is (start, end, minutes asleep, deep, REM)."""
+    ms = lambda seconds: int(seconds * 1000)
+    return struct.pack(">BQIIIHQHQQHHH", 0x7F, ms(at), steps, metres, kilocalories, beats, ms(at), resting, ms(night[0]), ms(night[1]), *night[2:])
 
 
 def agenda(items):

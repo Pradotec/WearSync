@@ -485,13 +485,13 @@
         }
       }
     },
-    "Health data goes from the watch to Apple Health, nowhere else.": {
+    "Health data goes between the watch and Apple Health, nowhere else.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les données de santé vont de la montre à l’app Santé, nulle part ailleurs."
+            "value": "Les données de santé circulent entre la montre et l’app Santé, nulle part ailleurs."
           }
         }
       }
@@ -1068,6 +1068,17 @@
         }
       }
     },
+    "Show your day in Apple Health on the watch: steps, distance, energy, heart rate and last night. It goes to your watch, nowhere else. iOS does not tell WearSync what you refused.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez sur la montre votre journée dans l’app Santé : pas, distance, énergie, cœur et dernière nuit. Ces données vont sur votre montre, nulle part ailleurs. iOS n’indique pas à WearSync ce que vous avez refusé."
+          }
+        }
+      }
+    },
     "Sleep": {
       "extractionState": "manual",
       "localizations": {
@@ -1497,13 +1508,13 @@
         }
       }
     },
-    "WearSync writes what your watch measured. It only reads your weight, to leave the energy your body uses at rest out of workouts.": {
+    "WearSync writes what your watch measured. Here, it only asks to read your weight, to leave the energy your body uses at rest out of workouts.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "WearSync enregistre ce que votre montre a mesuré. L’app lit seulement votre poids, pour retirer des entraînements l’énergie dépensée au repos."
+            "value": "WearSync enregistre ce que votre montre a mesuré. Ici, il demande seulement à lire votre poids, pour retirer des entraînements l’énergie que le corps dépense au repos."
           }
         }
       }

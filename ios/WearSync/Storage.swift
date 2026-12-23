@@ -57,6 +57,11 @@ final class Storage {
         set { encode(newValue, "knownApps") }
     }
 
+    var sharesHealth: Bool {
+        get { defaults.bool(forKey: "sharesHealth") }
+        set { defaults.set(newValue, forKey: "sharesHealth") }
+    }
+
     var sharesAgenda: Bool {
         get { defaults.bool(forKey: "sharesAgenda") }
         set { defaults.set(newValue, forKey: "sharesAgenda") }
