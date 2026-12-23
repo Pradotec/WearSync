@@ -27,3 +27,4 @@ xcuserdata/
 
 # Local hardware reports may contain device identifiers
 hardware-reports/
+__pycache__/

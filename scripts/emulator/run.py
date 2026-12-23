@@ -1,0 +1,188 @@
+"""Drives the real watch app in a Wear OS emulator, with a fake iPhone on its virtual Bluetooth.
+
+Usage: run.py <apk> <folder for screenshots and logs>
+"""
+
+import asyncio
+import pathlib
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ElementTree
+
+from fake_iphone import FakeIphone, Notification
+
+PACKAGE = "com.pradotec.wearsync"
+PERMISSIONS = ["BLUETOOTH_CONNECT", "BLUETOOTH_ADVERTISE", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "ANSWER_PHONE_CALLS"]
+apk, output = sys.argv[1], pathlib.Path(sys.argv[2])
+output.mkdir(parents=True, exist_ok=True)
+started = time.monotonic()
+
+
+def log(text):
+    print(f"[{time.monotonic() - started:6.1f}] {text}", flush=True)
+
+
+def adb(*arguments, check=True):
+    return subprocess.run(["adb", *arguments], check=check, capture_output=True, timeout=60).stdout
+
+
+def shell(command, check=True):
+    return adb("shell", command, check=check).decode(errors="replace")
+
+
+async def aside(function, *arguments):
+    """adb must not block the Bluetooth side."""
+    return await asyncio.to_thread(function, *arguments)
+
+
+def screenshot(name):
+    (output / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def screen():
+    """What is on screen: a list of (text, x, y)."""
+    shell("uiautomator dump /data/local/tmp/ui.xml", check=False)
+    dump = shell("cat /data/local/tmp/ui.xml", check=False)
+    try:
+        root = ElementTree.fromstring(dump)
+    except ElementTree.ParseError:
+        return []
+    found = []
+    for node in root.iter("node"):
+        text = node.get("text") or node.get("content-desc")
+        if text:
+            left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+            found.append((text, (left + right) // 2, (top + bottom) // 2))
+    return found
+
+
+def alive():
+    return shell(f"pidof {PACKAGE}", check=False).strip()
+
+
+async def until(what, condition, timeout=30):
+    """Waits for a condition, which may be a plain function run beside the event loop."""
+    end = time.monotonic() + timeout
+    while True:
+        result = await aside(condition)
+        if result:
+            log(f"ok: {what}")
+            return result
+        if time.monotonic() > end:
+            await aside(screenshot, "failure")
+            raise AssertionError(f"not reached: {what}. On screen: {[text for text, *_ in await aside(screen)]}")
+        await asyncio.sleep(0.5)
+
+
+async def see(text, timeout=30):
+    return await until(f"« {text} » on screen", lambda: next((s for s in screen() if text in s[0]), None), timeout)
+
+
+async def tap(text, scrolls=6):
+    for _ in range(scrolls):
+        target = next((s for s in await aside(screen) if text in s[0]), None)
+        if target and 40 < target[2] < 414:
+            log(f"tap « {text} »")
+            await aside(shell, f"input tap {target[1]} {target[2]}")
+            await asyncio.sleep(1)
+            return
+        await aside(shell, "input swipe 227 320 227 170 400")
+        await asyncio.sleep(1)
+    await aside(screenshot, "failure")
+    raise AssertionError(f"no « {text} » to tap. On screen: {[t for t, *_ in await aside(screen)]}")
+
+
+def posted():
+    """The app's notifications, as Android holds them."""
+    dump = shell("dumpsys notification --noredact", check=False)
+    return [part for part in dump.split("NotificationRecord(")[1:] if f"pkg={PACKAGE}" in part[:300]]
+
+
+def is_posted(text):
+    return any(text in part for part in posted())
+
+
+async def scenario(phone):
+    # The app opens, in French.
+    await aside(adb, "install", "-r", apk)
+    for permission in PERMISSIONS:
+        await aside(shell, f"pm grant {PACKAGE} android.permission.{permission}")
+    await aside(shell, f"cmd locale set-app-locales {PACKAGE} --locales fr-FR", False)
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity")
+    await see("Non associé", 60)
+    await aside(screenshot, "1-home")
+
+    # Pairing without the iPhone app.
+    await tap("Associer l’iPhone")
+    await tap("Sans l’app iPhone")
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 90)
+    log("ok: the watch bonded and subscribed to the notifications")
+    await see("Connecté", 30)
+    await aside(screenshot, "2-paired")
+
+    # A message arrives, with several packets of text, and leaves.
+    long = "Tu viens ce soir ? " + "Voici un long message. " * 30
+    began = time.monotonic()
+    message = await phone.post(Notification("com.apple.MobileSMS", "Élodie Martin", long))
+    await until("the message is posted", lambda: is_posted("Élodie Martin"))
+    log(f"after about {time.monotonic() - began:.1f} s, adb included")
+    whatsapp = await phone.post(Notification("net.whatsapp.WhatsApp", "Paul", "Salut"))
+    await until("a second app is posted", lambda: is_posted("Salut"))
+    assert await aside(is_posted, "Répondre"), "a message has no reply action"
+    await phone.remove(whatsapp)
+    await until("the cleared one is gone", lambda: not is_posted("Salut"))
+
+    # An incoming call opens its screen, and declining reaches the iPhone.
+    call = await phone.post(Notification("com.apple.mobilephone", "Maman", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+    await see("Maman", 20)
+    await aside(screenshot, "3-call")
+    await tap("Refuser")
+    await until("the iPhone got the refusal", lambda: (call, False) in phone.actions, 10)
+
+    # Music.
+    await asyncio.wait_for(phone.media_registered.wait(), 20)
+    await phone.play("Daft Punk", "Voyager")
+    await aside(shell, f"am start -n {PACKAGE}/.ui.MainActivity -a com.pradotec.wearsync.MUSIC")
+    await see("Voyager")
+    await aside(screenshot, "4-music")
+    await tap("Suivant")
+    await until("the iPhone got « next track »", lambda: 3 in phone.media_commands, 10)
+
+    # Out of range, then back: what was missed arrives, what was cleared leaves.
+    await phone.disconnect()
+    await phone.remove(message)
+    await phone.post(Notification("net.whatsapp.WhatsApp", "Léa", "Manqué hors de portée"))
+    await asyncio.sleep(3)
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 60)
+    await until("the missed one is posted", lambda: is_posted("Manqué hors de portée"))
+    await until("the one cleared meanwhile is gone", lambda: not is_posted("Élodie Martin"))
+
+    # The app dies while connected, and comes back by itself.
+    before = await aside(alive)
+    phone.subscribed.clear()
+    await aside(shell, f"am crash {PACKAGE}")
+    await until("Android restarted the app", lambda: alive() not in ("", before), 60)
+
+
+async def main():
+    phone = FakeIphone(log)
+    await phone.start("android-netsim:name=iphone")
+    await scenario(phone)
+
+
+adb("logcat", "-c", check=False)
+failed = None
+try:
+    asyncio.run(asyncio.wait_for(main(), 900))
+except (Exception, KeyboardInterrupt) as error:
+    failed = error
+(output / "logcat.txt").write_bytes(adb("logcat", "-d", check=False))
+(output / "notifications.txt").write_text("\n---\n".join(posted()))
+if failed:
+    raise failed
+log("everything passed")
