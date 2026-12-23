@@ -159,9 +159,19 @@ async def scenario(phone):
     await phone.remove(whatsapp)
     await until("the cleared one is gone", lambda: not is_posted("Salut"))
 
-    # A call opens its screen over the watch face, and declining reaches the iPhone.
+    # A call while the watch shows its face: Android only announces it. The caller hangs up.
     await aside(shell, "input keyevent KEYCODE_HOME")
     await asyncio.sleep(2)
+    call = await phone.post(Notification("com.apple.mobilephone", "Tante Jeanne", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+    for step in range(3):
+        await asyncio.sleep(0.7)
+        await aside(screenshot, f"3-call-in-use-{step}")
+    await phone.remove(call)
+    await until("the call is gone", lambda: not is_posted("Tante Jeanne"), 10)
+
+    # At rest, it wakes the watch and takes the screen, and declining reaches the iPhone.
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await until("the screen is off", lambda: "mWakefulness=Awake" not in shell("dumpsys power"), 10)
     call = await phone.post(Notification("com.apple.mobilephone", "Maman", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
     await see("Maman", 20)
     await aside(screenshot, "3-call")
@@ -170,7 +180,8 @@ async def scenario(phone):
     await until("the call screen closed", lambda: not any("Maman" in text for text, *_ in screen()), 10)
 
     # The same while the app is open, for an app that only sends a notification. The caller hangs up.
-    await aside(shell, f"am start -n {PACKAGE}/.ui.MainActivity")
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity")
     call = await phone.post(Notification("net.whatsapp.WhatsApp", "Papa", "Appel vocal entrant"))
     await see("Papa", 20)
     await phone.remove(call)
