@@ -366,7 +366,14 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     override fun onRemoved(uid: Long) = show(inbox.removed(uid))
 
     override fun onAppName(appId: String, name: String) {
-        show(inbox.rename(appId, name))
+        val renamed = inbox.rename(appId, name).filterIsInstance<InboxChange.Post>().map { it.item.id }
+        update { it.copy(notifications = inbox.active) }
+        // The name comes right after an app's first notification. Reposting at once would silence the
+        // first one before Android has vibrated, and a call before its screen has opened.
+        if (renamed.isNotEmpty()) handler.postDelayed({
+            val shown = renamed.mapNotNull(inbox::find).filter { !it.notification.isCall }
+            notifier.apply(shown.map { InboxChange.Post(it, alert = false) }, storage.settings)
+        }, RENAME_MS)
         sendKnownApps()
     }
 
@@ -540,6 +547,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val ACTION_COMMAND = 2
         const val ANSWER_CHECK_MS = 3_000L
         const val MEDIA_REGISTRATION_MS = 4_000L
+        const val RENAME_MS = 3_000L
         const val TRACK_REFRESH_MS = 700L
         const val MAX_KNOWN_APPS = 300
     }

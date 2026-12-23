@@ -146,7 +146,10 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
     private companion object {
         val NEWEST_FIRST = compareByDescending<InboxItem> { it.receivedAtMs }.thenByDescending { it.id }
 
+        /** Apple's identifiers do not say it, and a call must not show "Mobilephone". */
+        val APPLE_NAMES = mapOf("com.apple.mobilephone" to "iPhone", "com.apple.MobileSMS" to "Messages", "com.apple.facetime" to "FaceTime")
+
         /** Shown until iOS answers with the real name: `net.whatsapp.WhatsApp` becomes `WhatsApp`. */
-        fun fallbackName(appId: String) = appId.substringAfterLast('.').replaceFirstChar(Char::uppercaseChar)
+        fun fallbackName(appId: String) = APPLE_NAMES[appId] ?: appId.substringAfterLast('.').replaceFirstChar(Char::uppercaseChar)
     }
 }

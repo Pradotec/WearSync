@@ -159,12 +159,22 @@ async def scenario(phone):
     await phone.remove(whatsapp)
     await until("the cleared one is gone", lambda: not is_posted("Salut"))
 
-    # An incoming call opens its screen, and declining reaches the iPhone.
+    # A call opens its screen over the watch face, and declining reaches the iPhone.
+    await aside(shell, "input keyevent KEYCODE_HOME")
+    await asyncio.sleep(2)
     call = await phone.post(Notification("com.apple.mobilephone", "Maman", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
     await see("Maman", 20)
     await aside(screenshot, "3-call")
     await tap("Refuser")
     await until("the iPhone got the refusal", lambda: (call, False) in phone.actions, 10)
+    await until("the call screen closed", lambda: not any("Maman" in text for text, *_ in screen()), 10)
+
+    # The same while the app is open, for an app that only sends a notification. The caller hangs up.
+    await aside(shell, f"am start -n {PACKAGE}/.ui.MainActivity")
+    call = await phone.post(Notification("net.whatsapp.WhatsApp", "Papa", "Appel vocal entrant"))
+    await see("Papa", 20)
+    await phone.remove(call)
+    await until("the call screen closed", lambda: not any("Papa" in text for text, *_ in screen()), 10)
 
     # Music.
     await asyncio.wait_for(phone.media_registered.wait(), 20)
