@@ -39,7 +39,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           mkdir -p "$XDG_RUNTIME_DIR" "$ANDROID_AVD_HOME" results
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          pip install --quiet bumble==0.0.236
+          pip install --quiet bumble==0.0.236 grpcio protobuf
           scripts/emulator/start.sh results
       - name: Run the scenario with a fake iPhone
         run: python scripts/emulator/run.py wear-os/app/build/outputs/apk/release/app-release.apk results
