@@ -9,7 +9,13 @@ yes | "$sdkmanager" --licenses >/dev/null || true
 echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n watch -k "$image" -d wearos_large_round
 nohup "$ANDROID_HOME/emulator/emulator" -avd watch -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none \
   -gpu swiftshader_indirect -memory 3072 > "$1/emulator.txt" 2>&1 &
-timeout 60 adb wait-for-device
-timeout 300 adb shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done'
+# The connection drops while Android starts: ask until it has answered several times in a row.
+ready=0
+for _ in $(seq 300); do
+  if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; then ready=$((ready + 1)); else ready=0; fi
+  [ "$ready" -lt 10 ] || break
+  sleep 1
+done
+[ "$ready" -ge 10 ] || { echo 'The emulator did not start.'; exit 1; }
 adb shell settings put global stay_on_while_plugged_in 7
 adb shell getprop ro.build.fingerprint
