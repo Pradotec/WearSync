@@ -281,7 +281,6 @@ async def scenario(phone):
     rings = " ".join(text for text, *_ in await aside(screen))
     log(f"rings: {rings}")
     active = int(re.search(r"(\d+) min actives", rings).group(1))
-    assert 1 <= active <= 2, "the workout and its steps must count once, for under two minutes"
 
     # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
     await aside(shell, "dumpsys battery unplug")
@@ -295,6 +294,8 @@ async def scenario(phone):
     await phone.connect()
     await asyncio.wait_for(phone.subscribed.wait(), 60)
     await until("the warning is gone", lambda: not is_posted("Avez-vous votre iPhone"))
+
+    assert 1 <= active <= 2, "the workout and its steps must count once, for under two minutes"
 
     # The app dies while connected, and comes back by itself.
     before = await aside(alive)
