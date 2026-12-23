@@ -55,10 +55,11 @@ class WorkoutLogTest {
         val brisk = Quantity(nine, nine + 180_000, 360.0)
         val slow = Quantity(nine + 3_600_000, nine + 4_200_000, 100.0)
         val yesterday = Quantity(nine - 86_400_000, nine - 86_300_000, 500.0)
-        val day = DayActivity(date).withSteps(listOf(brisk, slow, yesterday), ZoneOffset.UTC) { true }
+        val day = DayActivity(date).withSteps(listOf(brisk, slow, yesterday), ZoneOffset.UTC, emptyList())
         assertEquals(460, day.steps)
         assertEquals(3 to 1, day.activeMinutes to day.hours)
-        assertEquals(0, DayActivity(date).withSteps(listOf(brisk), ZoneOffset.UTC) { false }.activeMinutes)
+        assertEquals(1, DayActivity(date).withSteps(listOf(brisk), ZoneOffset.UTC, listOf(nine + 60_000..Long.MAX_VALUE)).activeMinutes)
+        assertEquals("overlapping measurements", 3, DayActivity(date).withSteps(listOf(brisk, brisk), ZoneOffset.UTC, emptyList()).activeMinutes)
         assertEquals(2_000, day.withTotal(Quantity(nine, nine + 5_000_000, 2_000.0), ZoneOffset.UTC).steps)
         assertEquals(day, DayActivity.decode(day.encode()))
         assertEquals(0, day.on(date.plusDays(1)).steps)

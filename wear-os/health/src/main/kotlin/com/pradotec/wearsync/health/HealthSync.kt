@@ -71,7 +71,7 @@ class HealthSync(
             override fun onFinished(workout: RecordedWorkout) = run("workout") {
                 queue.windows().firstOrNull { it.startMs == workout.startMs }?.let { queue.setWindow(it.copy(endMs = workout.endMs)) }
                 queue.add(HealthBatch.Recorded(workout))
-                setDay(today().let { it.copy(activeMs = it.activeMs + workout.activeMs) })
+                setDay(today().withWorkout(workout.activeMs))
                 report()
                 sendNext()
             }
@@ -167,7 +167,7 @@ class HealthSync(
             }
             val kept = if (kind == HealthKind.DISTANCE) points.filter { point -> windows.none { it.distance && point in it } } else points
             store(kind, sums.getValue(kind).add(kept))
-            if (kind == HealthKind.STEPS) setDay(today().withSteps(points, ZoneId.systemDefault()) { step -> windows.none { step in it } })
+            if (kind == HealthKind.STEPS) setDay(today().withSteps(points, ZoneId.systemDefault(), windows.map { it.startMs..it.endMs }))
         }
         data.getData(DataType.STEPS_DAILY).lastOrNull()?.let {
             val total = Quantity(it.getStartInstant(boot).toEpochMilli(), it.getEndInstant(boot).toEpochMilli(), it.value.toDouble())

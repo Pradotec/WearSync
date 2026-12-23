@@ -278,7 +278,10 @@ async def scenario(phone):
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.ACTIVITY")
     await asyncio.sleep(3)
     await aside(screenshot, "10-rings")
-    log(f"rings: {[text for text, *_ in await aside(screen)]}")
+    rings = " ".join(text for text, *_ in await aside(screen))
+    log(f"rings: {rings}")
+    active = int(re.search(r"(\d+) min actives", rings).group(1))
+    assert 1 <= active <= 2, "the workout and its steps must count once, for under two minutes"
 
     # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
     await aside(shell, "dumpsys battery unplug")

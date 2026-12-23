@@ -144,6 +144,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     private var running = false
     private var battery: BatteryStatus? = null
+    private var pluggedIn = false
     private val pairingTimer = Runnable { endPairing() }
     private val ringTimer = Runnable { stopRingingPhone() }
 
@@ -307,8 +308,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         update { it.copy(link = state, problem = problem, mtu = link.mtu) }
         if (changed) sendStatus()
         val connected = state == LinkStateMachine.State.READY || state == LinkStateMachine.State.LIMITED
-        val charging = battery?.state == BatteryStatus.State.CHARGING || battery?.state == BatteryStatus.State.FULL
-        separation.update(connected, expected = !storage.separationAlert || problem == LinkProblem.BLUETOOTH_OFF || charging || !isPaired)
+        // On its charger, the watch is not on a wrist.
+        separation.update(connected, expected = !storage.separationAlert || problem == LinkProblem.BLUETOOTH_OFF || pluggedIn || !isPaired)
     }
 
     override fun onAncsReady() {
@@ -551,6 +552,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                     else -> BatteryStatus.State.UNKNOWN
                 },
             )
+            pluggedIn = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
             // The broadcast also fires for voltage and temperature.
             if (status == battery) return
             battery = status
