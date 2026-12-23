@@ -94,6 +94,23 @@ async def tap(text, scrolls=6):
     raise AssertionError(f"no « {text} » to tap. On screen: {[t for t, *_ in await aside(screen)]}")
 
 
+async def accept_bonding():
+    """The watch's own Bluetooth dialog, as the user sees it."""
+    await until("the watch asks to accept the bond", lambda: "BluetoothPairing" in shell("dumpsys activity activities | grep -m1 topResumedActivity", False), 40)
+    await asyncio.sleep(1)
+    await aside(screenshot, "bonding")
+    for _ in range(4):
+        shown = await aside(screen)
+        log(f"dialog: {shown}")
+        accept = next((s for s in shown if re.fullmatch(r"(?i)(pair|ok|yes|accept|allow|confirm|done).*", s[0])), None)
+        if accept:
+            await aside(shell, f"input tap {accept[1]} {accept[2]}")
+            return
+        await aside(shell, "input swipe 227 320 227 170 300")
+        await asyncio.sleep(0.5)
+    raise AssertionError("no way to accept the bond")
+
+
 def posted():
     """The app's notifications, as Android holds them."""
     dump = shell("dumpsys notification --noredact", check=False)
@@ -119,7 +136,8 @@ async def scenario(phone):
     await tap("Associer l’iPhone")
     await tap("Sans l’app iPhone")
     await phone.connect()
-    await asyncio.wait_for(phone.subscribed.wait(), 90)
+    await accept_bonding()
+    await asyncio.wait_for(phone.subscribed.wait(), 60)
     log("ok: the watch bonded and subscribed to the notifications")
     await see("Connecté", 30)
     await aside(screenshot, "2-paired")
