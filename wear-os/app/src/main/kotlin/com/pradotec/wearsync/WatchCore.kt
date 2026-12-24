@@ -771,6 +771,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private fun show(changes: List<InboxChange>) {
         // Known before the call screen opens, which closes itself when nothing rings.
         update { it.copy(notifications = inbox.active, history = inbox.history) }
+        val asleep = !ringer.isScreenOn && notifier.allowed && changes.any { it is InboxChange.Post && it.alert && it.item.notification.isCall }
         changes.forEach { change ->
             when (change) {
                 is InboxChange.Cancel -> ringer.stop(change.id)
@@ -780,8 +781,17 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 }
             }
         }
-        notifier.apply(changes, storage.settings)
+        if (asleep) handler.postDelayed({ announce(changes) }, WAKE_UP_MS) else notifier.apply(changes, storage.settings)
     }
+
+    /** What is still true of [changes], held back while the screen woke up. */
+    private fun announce(changes: List<InboxChange>) = notifier.apply(
+        changes.mapNotNull { change ->
+            if (change !is InboxChange.Post) return@mapNotNull change
+            inbox.find(change.item.id)?.let { InboxChange.Post(it, change.alert) }
+        },
+        storage.settings,
+    )
 
     private fun packetSeen() = update { it.copy(lastPacketAtMs = System.currentTimeMillis()) }
 
@@ -797,6 +807,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val ANSWER_CHECK_MS = 3_000L
         const val MEDIA_REGISTRATION_MS = 4_000L
         const val RENAME_MS = 3_000L
+
+        /** Wear OS loses a call shown while it leaves its ambient mode. */
+        const val WAKE_UP_MS = 700L
         const val TRACK_REFRESH_MS = 700L
         const val MAX_KNOWN_APPS = 300
     }

@@ -356,6 +356,19 @@ async def everyday(phone):
     await until("the call screen closed", lambda: not any("Maman" in text for text, *_ in screen()), 10)
     await until("the message that gave way is back", lambda: is_posted("Élodie Martin"), 10)
 
+    # Wear OS may lose a call that arrives as its ambient mode starts or ends, so at several moments.
+    for number, rest in enumerate((0, 0.2, 0.5, 1, 4)):
+        await aside(shell, "input keyevent KEYCODE_HOME")
+        await asyncio.sleep(1)
+        await aside(shell, "input keyevent KEYCODE_SLEEP")
+        await until("the screen is off", lambda: "mWakefulness=Awake" not in shell("dumpsys power"), 10)
+        await asyncio.sleep(rest)
+        caller = f"Appelant {number}"
+        call = await phone.post(Notification("com.apple.mobilephone", caller, "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+        await see(caller, 15)
+        await phone.remove(call)
+        await until("the call is gone", lambda: not is_posted(caller), 10)
+
     # The same while the app is open, for an app that only sends a notification. The caller hangs up.
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity")

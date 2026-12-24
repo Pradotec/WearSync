@@ -16,6 +16,8 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
     private val power = context.getSystemService(PowerManager::class.java)
     private val timeout = Runnable { stop() }
 
+    val isScreenOn: Boolean get() = power.isInteractive
+
     /** Item of the ringing call. */
     var ringing: Int? = null
         private set
