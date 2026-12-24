@@ -155,6 +155,21 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     )
     private val separation = Separation(context, handler, notifier::phoneLeftBehind)
     private val phoneBattery = LowBattery()
+
+    /** The ambient mode of Wear OS is a "dream" for Android. */
+    private var dreaming = false
+    private var held: List<InboxChange>? = null
+    private var calledAsleep: Int? = null
+    private val release = Runnable { releaseHeld() }
+    private val awake = Runnable { onAwake() }
+    private val dreamReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            dreaming = intent.action == Intent.ACTION_DREAMING_STARTED
+            handler.removeCallbacks(awake)
+            if (!dreaming) handler.postDelayed(awake, AWAKE_MS)
+            if (ringer.ringing != null) LinkLog.add("ambient mode: $dreaming, during a call")
+        }
+    }
     private val link = LinkController(context, handler, this)
 
     private val classicPhone = ClassicPhone(context.getSystemService(BluetoothManager::class.java)?.adapter) { storage.phoneAddress }
@@ -228,6 +243,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         if (!running) {
             running = true
             context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), null, handler)
+            val dreams = IntentFilter(Intent.ACTION_DREAMING_STARTED).apply { addAction(Intent.ACTION_DREAMING_STOPPED) }
+            context.registerReceiver(dreamReceiver, dreams, null, handler)
         }
         link.start()
         health.start()
@@ -238,6 +255,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         if (!running) return@post
         running = false
         context.unregisterReceiver(batteryReceiver)
+        context.unregisterReceiver(dreamReceiver)
+        dreaming = false
+        releaseHeld()
         health.stop()
         link.stop()
         ringer.stop()
@@ -771,7 +791,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private fun show(changes: List<InboxChange>) {
         // Known before the call screen opens, which closes itself when nothing rings.
         update { it.copy(notifications = inbox.active, history = inbox.history) }
-        val asleep = !ringer.isScreenOn && notifier.allowed && changes.any { it is InboxChange.Post && it.alert && it.item.notification.isCall }
+        val call = changes.firstOrNull { it is InboxChange.Post && it.alert && it.item.notification.isCall } as InboxChange.Post?
+        val asleep = call != null && notifier.allowed && (dreaming || !ringer.isScreenOn)
         changes.forEach { change ->
             when (change) {
                 is InboxChange.Cancel -> ringer.stop(change.id)
@@ -781,17 +802,36 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 }
             }
         }
-        if (asleep) handler.postDelayed({ announce(changes) }, WAKE_UP_MS) else notifier.apply(changes, storage.settings)
+        if (!asleep) return notifier.apply(changes, storage.settings)
+        releaseHeld()
+        calledAsleep = call?.item?.id
+        held = changes
+        handler.postDelayed(release, WAKE_UP_MS)
     }
 
-    /** What is still true of [changes], held back while the screen woke up. */
-    private fun announce(changes: List<InboxChange>) = notifier.apply(
-        changes.mapNotNull { change ->
-            if (change !is InboxChange.Post) return@mapNotNull change
-            inbox.find(change.item.id)?.let { InboxChange.Post(it, change.alert) }
-        },
-        storage.settings,
-    )
+    /**
+     * Wear OS loses a call shown before it has left its ambient mode, which may take from a tenth of a second to
+     * several. So the call is held back until then, or shown again if that took longer than [WAKE_UP_MS].
+     */
+    private fun onAwake() {
+        if (held != null) return releaseHeld()
+        val id = calledAsleep?.takeIf { it == ringer.ringing } ?: return
+        calledAsleep = null
+        inbox.find(id)?.let { notifier.announceAgain(it, storage.settings) }
+    }
+
+    /** Shows what is still true of the changes held back. */
+    private fun releaseHeld() {
+        handler.removeCallbacks(release)
+        val changes = held ?: return
+        held = null
+        notifier.apply(
+            changes.mapNotNull { change ->
+                if (change is InboxChange.Post) inbox.find(change.item.id)?.let { InboxChange.Post(it, change.alert) } else change
+            },
+            storage.settings,
+        )
+    }
 
     private fun packetSeen() = update { it.copy(lastPacketAtMs = System.currentTimeMillis()) }
 
@@ -807,9 +847,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val ANSWER_CHECK_MS = 3_000L
         const val MEDIA_REGISTRATION_MS = 4_000L
         const val RENAME_MS = 3_000L
-
-        /** Wear OS loses a call shown while it leaves its ambient mode. */
-        const val WAKE_UP_MS = 700L
+        const val WAKE_UP_MS = 1_000L
+        const val AWAKE_MS = 200L
         const val TRACK_REFRESH_MS = 700L
         const val MAX_KNOWN_APPS = 300
     }
