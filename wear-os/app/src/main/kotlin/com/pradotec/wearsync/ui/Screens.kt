@@ -425,7 +425,7 @@ internal fun rememberTextInput(label: String, choices: List<String> = emptyList(
     }
     return {
         val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
-        val input = RemoteInput.Builder(ActionReceiver.KEY_TEXT).setLabel(label).setChoices(choices.toTypedArray()).build()
+        val input = RemoteInput.Builder(ActionReceiver.KEY_TEXT).setLabel(label).setChoices(choices.ifEmpty { null }?.toTypedArray()).build()
         RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(input))
         try {
             writer.launch(intent)

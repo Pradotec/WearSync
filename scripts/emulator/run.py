@@ -204,13 +204,22 @@ async def reminder(app):
     keyboard = next((s for s in await aside(screen) if re.search(r"(?i)keyboard|clavier", s[0])), None)
     log(f"input: {await aside(screen)}")
     assert keyboard, "no keyboard to write with"
-    await aside(shell, f"input tap {keyboard[1]} {keyboard[2]}")
-    await asyncio.sleep(3)
-    await aside(shell, "input text Pain")
-    await asyncio.sleep(1)
-    await aside(screenshot, "24-keyboard")
-    # The arrow that sends, which the screen reader of this script does not see.
-    await aside(shell, "input tap 377 132")
+    # Injected text first, then the keys on screen, as a finger does. The log tells which one the watch accepts.
+    keys = [f"input tap {x} {y}" for x, y in ((417, 200), (43, 268), (333, 200), (322, 335))]
+    for way, typing in (("text", ["input text Pain"]), ("keys", keys)):
+        await aside(shell, f"input tap {keyboard[1]} {keyboard[2]}")
+        await asyncio.sleep(3)
+        for command in typing:
+            await aside(shell, command)
+        await asyncio.sleep(1)
+        await aside(screenshot, f"24-keyboard-{way}")
+        # The arrow that sends, which the screen reader of this script does not see.
+        await aside(shell, "input tap 377 132")
+        await asyncio.sleep(3)
+        texts = [text for text, *_ in await aside(screen)]
+        log(f"after typing with {way}: {texts}")
+        if "Keyboard input" not in texts:
+            break
     await tap("Demain à 9 h")
     title = b"\0\4Pain"
     sent = await until("the iPhone is asked to add the reminder", lambda: next((p for t, p in app.received if t == iphone_app.REMINDER_ADD), None), 10)
