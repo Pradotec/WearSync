@@ -42,7 +42,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     /** When each notification other than a call vibrated last. */
     private val alertedAtMs = mutableMapOf<Int, Long>()
 
-    /** Whether the group has its summary. */
+    /** What is in the group: all but calls. */
+    private val grouped = mutableSetOf<Int>()
     private var summarized = false
 
     /** Taken away while a call rings. */
@@ -81,6 +82,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         when (change) {
             is InboxChange.Cancel -> {
                 shown.remove(change.id)
+                grouped.remove(change.id)
                 manager.cancel(change.id)
                 summarize()
             }
@@ -92,6 +94,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     fun clear() {
         shown.keys.forEach(manager::cancel)
         shown.clear()
+        grouped.clear()
         summarize()
     }
 
@@ -105,6 +108,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         shown[item.id] = content
         if (alert && notification.isCall) clearScreen() else if (alert) alertedAtMs[item.id] = SystemClock.elapsedRealtime()
         manager.notify(item.id, build(item, alert, settings, sent = null))
+        if (notification.isCall) grouped.remove(item.id) else grouped.add(item.id)
         summarize()
     }
 
@@ -114,8 +118,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
      */
     @SuppressLint("MissingPermission")
     private fun summarize() {
-        if (shown.isEmpty() != summarized) return
-        summarized = shown.isNotEmpty()
+        if (grouped.isNotEmpty() == summarized) return
+        summarized = !summarized
         if (!summarized) return manager.cancel(SUMMARY_ID)
         manager.notify(
             SUMMARY_ID,
