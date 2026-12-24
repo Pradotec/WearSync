@@ -1,4 +1,4 @@
-# WearSync 0.8.0
+# WearSync 0.9.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,19 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.9.0 / New in 0.9.0
+
+- Nouveau message depuis la montre, à un contact de l'iPhone. C'est l'iPhone qui l'envoie, avec Messages / New message
+  from the watch, to a contact of the iPhone. The iPhone sends it, with Messages.
+- Rappels ajoutés depuis la montre, à la voix ou au clavier / Reminders added from the watch, spoken or typed.
+- Alertes de batterie faible : celle de l'iPhone sur la montre, celle de la montre sur l'iPhone si vous l'activez / Low
+  battery warnings: the iPhone's on the watch, and the watch's on the iPhone if you turn it on.
+- Vibrations d'une app coupées pour une heure ou la journée, depuis une notification / Mute an app for an hour or the
+  day, from a notification.
+- Mesure du cœur à la demande, sans valeur médicale / Heart rate on demand, without medical value.
+
+Les rappels demandent les deux nouvelles apps. / Reminders need both new apps.
 
 ## Nouveau dans la 0.8.0 / New in 0.8.0
 

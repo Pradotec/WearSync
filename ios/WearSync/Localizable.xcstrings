@@ -12,6 +12,17 @@
         }
       }
     },
+    "%lld%% left": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il reste %lld %%"
+          }
+        }
+      }
+    },
     "About": {
       "extractionState": "manual",
       "localizations": {
@@ -140,6 +151,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apps"
+          }
+        }
+      }
+    },
+    "At 20 percent, when the watch is connected. If this turns off again, allow notifications for WearSync in iOS Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À 20 %, quand la montre est connectée. Si ce réglage se désactive, autorisez les notifications de WearSync dans les Réglages d’iOS."
           }
         }
       }
@@ -1321,13 +1343,13 @@
         }
       }
     },
-    "The next seven days go to your watch, nowhere else. You can complete reminders there.": {
+    "The next seven days go to your watch, nowhere else. You can add and complete reminders there.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les sept prochains jours vont sur votre montre, nulle part ailleurs. Vous pouvez y terminer vos rappels."
+            "value": "Les sept prochains jours vont sur votre montre, nulle part ailleurs. Vous pouvez y ajouter et y terminer des rappels."
           }
         }
       }
@@ -1530,6 +1552,17 @@
         }
       }
     },
+    "Warn when the watch battery is low": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévenir quand la batterie de la montre est faible"
+          }
+        }
+      }
+    },
     "Watch": {
       "extractionState": "manual",
       "localizations": {
@@ -1548,6 +1581,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batterie de la montre"
+          }
+        }
+      }
+    },
+    "Watch battery low": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie de la montre faible"
           }
         }
       }

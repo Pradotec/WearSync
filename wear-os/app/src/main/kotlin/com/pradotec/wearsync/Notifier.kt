@@ -260,6 +260,26 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     }
 
     @SuppressLint("MissingPermission")
+    fun phoneBatteryLow(percent: Int?) {
+        if (percent == null) return manager.cancel(BATTERY_ID)
+        if (!allowed) return
+        manager.notify(
+            BATTERY_ID,
+            NotificationCompat.Builder(context, NORMAL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.phone_battery_low))
+                .setContentText(context.getString(R.string.phone_battery_left, percent))
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setGroup("battery")
+                .setAutoCancel(true)
+                .setLocalOnly(true)
+                .setContentIntent(open(null))
+                .build(),
+        )
+    }
+
+    @SuppressLint("MissingPermission")
     fun remind(reminder: HealthReminder) {
         if (!allowed) return
         val (title, text) = when (reminder) {
@@ -368,6 +388,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val STAND_ID = 1_000_000_008
         private const val BREATHE_ID = 1_000_000_009
         private const val HEART_ID = 1_000_000_010
+        private const val BATTERY_ID = 1_000_000_011
 
         @StringRes
         fun describe(result: ReplyResult): Int = when (result) {

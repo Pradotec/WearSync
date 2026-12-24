@@ -18,7 +18,7 @@ struct SettingsView: View {
             } header: {
                 Text("Calendar and reminders")
             } footer: {
-                Text("The next seven days go to your watch, nowhere else. You can complete reminders there.")
+                Text("The next seven days go to your watch, nowhere else. You can add and complete reminders there.")
             }
             Section {
                 switch permission {
@@ -42,6 +42,11 @@ struct SettingsView: View {
                 Text("Find My Phone")
             } footer: {
                 Text("With WearSync open, the sound ignores the silent switch. In the background it respects the silent switch and Focus. It cannot ring after you force-quit the app.")
+            }
+            Section {
+                Toggle("Warn when the watch battery is low", isOn: Binding { model.warnsWatchBattery } set: { model.setWarnsWatchBattery($0) })
+            } footer: {
+                Text("At 20 percent, when the watch is connected. If this turns off again, allow notifications for WearSync in iOS Settings.")
             }
             Section("Privacy and security") {
                 Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")

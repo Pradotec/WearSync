@@ -237,6 +237,32 @@
     <string name="photo_failed">The photo was not saved. Check on the iPhone that WearSync may add photos.</string>
     <string name="camera_preview">What the iPhone camera sees</string>
     <string name="try_again">Try again</string>
+    <string name="phone_battery_low">iPhone battery low</string>
+    <string name="phone_battery_left">%1$d%% left</string>
+    <string name="battery_alert">Low iPhone battery</string>
+    <string name="battery_alert_detail">Warns at 20%</string>
+    <string name="new_message">New message</string>
+    <string name="write_message">Write</string>
+    <string name="mute_hour">Mute for 1 h</string>
+    <string name="mute_today">Mute today</string>
+    <string name="unmute">Unmute</string>
+    <string name="muted_until">%1$s does not vibrate until %2$s</string>
+    <string name="add_reminder">Add a reminder</string>
+    <string name="speak_or_type">Speak or type</string>
+    <string name="reminder_sending">Sending to the iPhone…</string>
+    <string name="reminder_added">Added to Reminders</string>
+    <string name="reminder_failed">Not added. In WearSync on the iPhone, turn on Calendar and reminders in Settings.</string>
+    <string name="add_another">Another one</string>
+    <string name="in_an_hour">In 1 hour</string>
+    <string name="tonight">Tonight at 7 pm</string>
+    <string name="tomorrow_morning">Tomorrow at 9 am</string>
+    <string name="no_date">Without a date</string>
+    <string name="measure_heart">Measure my heart</string>
+    <string name="heart_searching">Measuring… Keep still.</string>
+    <string name="heart_not_worn">Put the watch on, not too loose.</string>
+    <string name="heart_failed">This watch does not let apps measure the heart.</string>
+    <string name="heart_note">An indication, without medical value.</string>
+    <string name="heart_needs_access">Allow access to the heart rate.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

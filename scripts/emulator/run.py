@@ -185,7 +185,49 @@ async def answers(phone, app):
     await tap("Répondre")
     await scroll_to("Je pars du bureau")
     await aside(screenshot, "18-answers")
+    await aside(shell, "input keyevent KEYCODE_BACK")
+    await tap("Muet 1 h")
+    await see("ne vibre pas jusqu", 10)
     await phone.remove(message)
+
+
+async def reminder(app):
+    """A reminder made on the watch."""
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.AGENDA")
+    await tap("Ajouter un rappel")
+    await tap("Dicter ou écrire")
+    await asyncio.sleep(2)
+    await aside(screenshot, "23-input")
+    # The first button is the keyboard, whose place depends on the watch.
+    keyboard = next((s for s in await aside(screen) if re.search(r"(?i)keyboard|clavier", s[0])), None)
+    log(f"input: {await aside(screen)}")
+    assert keyboard, "no keyboard to write with"
+    await aside(shell, f"input tap {keyboard[1]} {keyboard[2]}")
+    await asyncio.sleep(3)
+    await aside(shell, "input text Pain")
+    await asyncio.sleep(1)
+    await aside(screenshot, "24-keyboard")
+    await aside(shell, "input keyevent KEYCODE_ENTER")
+    await tap("Demain à 9 h")
+    title = b"\0\4Pain"
+    sent = await until("the iPhone is asked to add the reminder", lambda: next((p for t, p in app.received if t == iphone_app.REMINDER_ADD), None), 10)
+    assert sent[8:] == title and int.from_bytes(sent[:8]) > time.time() * 1000, sent
+    await app.send(iphone_app.REMINDER_ADDED, b"\1")
+    await see("Ajouté dans Rappels", 10)
+
+
+async def low_battery(app):
+    await app.send(iphone_app.BATTERY, bytes([20, 1]))
+    await until("the watch warns of the iPhone's low battery", lambda: is_posted("Batterie de l’iPhone faible"), 10)
+    await app.send(iphone_app.BATTERY, bytes([20, 2]))
+    await until("charging takes the warning away", lambda: not is_posted("Batterie de l’iPhone faible"), 10)
+
+
+async def heart():
+    """With the measurements that Health Services invents."""
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HEART")
+    await until("the watch measures the heart", lambda: next((text for text, *_ in screen() if re.fullmatch(r"\d+ BPM", text)), None), 30)
+    await aside(screenshot, "25-heart")
 
 
 async def camera(app):
@@ -340,6 +382,8 @@ async def everyday(phone):
     await aside(screenshot, "7-tile")
 
     await answers(phone, app)
+    await reminder(app)
+    await low_battery(app)
     await camera(app)
     await breathing()
     await sitting()
@@ -347,7 +391,8 @@ async def everyday(phone):
     # A run, with the measurements that Health Services invents for tests.
     for action in ("USE_SYNTHETIC_PROVIDERS", "synthetic.user.START_RUNNING"):
         log(await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False))
-    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
+    await heart()
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
     await tap("Course")
     await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
     await asyncio.sleep(35)
@@ -495,6 +540,30 @@ async def placed_calls(phone):
     await see("Pour une urgence")
     await aside(screenshot, "15-emergency")
     assert len(calls.dialled) == 2, "an emergency number was dialled"
+    await written_messages(phone)
+
+
+async def written_messages(phone):
+    """An answer to a message, then a new one, sent by the iPhone."""
+    calls = phone.calls
+    message = await phone.post(Notification("com.apple.MobileSMS", "Élodie Martin", "Tu viens ?"))
+    await until("the message is posted", lambda: is_posted("Tu viens ?"))
+    await open_home()
+    await tap("Notifications")
+    await tap("Élodie Martin")
+    await tap("Répondre")
+    await tap("Oui", exact=True)
+    await until("the iPhone sends the answer", lambda: calls.messages == [("+33 (0)6 12 34 56 78", "Oui")], 40)
+    await see("Envoyé par l’iPhone", 15)
+    await phone.remove(message)
+    await open_home()
+    await tap("Nouveau message", scrolls=12)
+    await tap("Paul Durand", scrolls=12)
+    await tap("Écrire")
+    await tap("OK", exact=True)
+    await until("the iPhone sends the new message", lambda: calls.messages[1:] == [("0155555555", "OK")], 40)
+    await see("Envoyé par l’iPhone", 15)
+    await aside(screenshot, "26-written")
 
 
 PARTS = {"everyday": everyday, "calls": placed_calls}

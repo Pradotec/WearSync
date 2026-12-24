@@ -2,7 +2,7 @@
 
 ## Written, waiting for hardware
 
-Workouts, activity rings, the Apple Health summary, health reminders, the camera remote, custom short answers, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, calls placed from the watch, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
+Workouts, activity rings, the Apple Health summary, health reminders, the camera remote, custom short answers, new messages, adding reminders, battery warnings, muting an app, heart rate on demand, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, calls placed from the watch, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
 Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 1. T-01 on a OnePlus Watch 4: the first milestone.

@@ -68,6 +68,11 @@ final class Storage {
         set { defaults.set(newValue, forKey: "sharesHealth") }
     }
 
+    var warnsWatchBattery: Bool {
+        get { defaults.bool(forKey: "warnsWatchBattery") }
+        set { defaults.set(newValue, forKey: "warnsWatchBattery") }
+    }
+
     var sharesAgenda: Bool {
         get { defaults.bool(forKey: "sharesAgenda") }
         set { defaults.set(newValue, forKey: "sharesAgenda") }

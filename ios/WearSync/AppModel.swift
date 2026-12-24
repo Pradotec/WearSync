@@ -1,5 +1,6 @@
 import Observation
 import UIKit
+import UserNotifications
 import WearSyncCore
 
 /// What the screens show and do, above the Bluetooth link.
@@ -28,6 +29,8 @@ final class AppModel {
         }
     }
 
+    private(set) var warnsWatchBattery: Bool
+
     var quickReplies: [String] {
         didSet {
             guard quickReplies != oldValue else { return }
@@ -37,6 +40,7 @@ final class AppModel {
     }
 
     @ObservationIgnored private let storage: Storage
+    @ObservationIgnored private var lowBattery = LowBattery()
     @ObservationIgnored private var pingStarted: ContinuousClock.Instant?
 
     init(storage: Storage = Storage()) {
@@ -44,6 +48,7 @@ final class AppModel {
         settings = storage.notificationSettings
         knownApps = storage.knownApps
         quickReplies = storage.quickReplies
+        warnsWatchBattery = storage.warnsWatchBattery
         let link = WatchLink(storage: storage, log: log)
         self.link = link
         health = HealthModel(log: log) { [weak link] in link?.send($0, $1) }
@@ -82,6 +87,38 @@ final class AppModel {
         health.forget()
     }
 
+    /// Needs the permission to show notifications.
+    func setWarnsWatchBattery(_ enabled: Bool) {
+        warnsWatchBattery = enabled
+        storage.warnsWatchBattery = enabled
+        guard enabled else { return clearBatteryWarning() }
+        Task {
+            guard await !Ringer.requestPermission() else { return }
+            warnsWatchBattery = false
+            storage.warnsWatchBattery = false
+        }
+    }
+
+    private func checkWatchBattery() {
+        guard let battery else { return }
+        switch lowBattery.update(battery) {
+        case .warn:
+            guard warnsWatchBattery else { return }
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "Watch battery low")
+            content.body = String(localized: "\(battery.percent ?? 0)% left")
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.batteryWarning, content: content, trigger: nil))
+        case .clear: clearBatteryWarning()
+        case .none: break
+        }
+    }
+
+    private func clearBatteryWarning() {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.batteryWarning])
+    }
+
+    private static let batteryWarning = "watch-battery"
+
     private func sendEverything() {
         ringingWatch = false
         let device = UIDevice.current
@@ -114,9 +151,11 @@ final class AppModel {
             case .deviceInfo: link.updateInfo(try DeviceInfo(decoding: message.payload))
             case .battery:
                 battery = try BatteryStatus(decoding: message.payload)
+                checkWatchBattery()
                 agenda.syncIfStale()
                 summary.syncIfStale()
             case .reminderDone: agenda.complete(try Agenda.completedReminder(message.payload))
+            case .reminderAdd: agenda.add(try NewReminder(decoding: message.payload))
             case .healthSummaryRequest: summary.sync()
             case .cameraCommand: if let command = try CameraCommand(decoding: message.payload) { camera.handle(command) }
             case .cameraFrameRequest: camera.requestFrame()

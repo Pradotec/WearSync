@@ -98,6 +98,8 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0075 | HEALTH_SUMMARY_REQUEST | to iPhone | empty |
 | 0x0080 | AGENDA | to watch | count u16, then flags u8 (1 all day, 2 reminder), start u64, end u64, id string, title string, location string |
 | 0x0081 | REMINDER_DONE | to iPhone | id string |
+| 0x0082 | REMINDER_ADD | to iPhone | due u64, 0 for no date, title string |
+| 0x0083 | REMINDER_ADDED | to watch | success u8, for the last REMINDER_ADD |
 | 0x0090 | CAMERA_STATUS | to watch | state u8 (0 unavailable, 1 open, 2 busy), flags u8 (1 front camera), last photo u8 (0 none, 1 saved, 2 failed) |
 | 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
 | 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |

@@ -64,6 +64,17 @@ final class AgendaModel {
         if isEnabled, Date.now.timeIntervalSince(lastRead) > Self.lifetime { sync() }
     }
 
+    /// Tells the watch whether it worked.
+    func add(_ reminder: NewReminder) {
+        guard isEnabled else { return send(.reminderAdded, Data([0])) }
+        Task {
+            let added = await reader.add(reminder)
+            log.add("reminder added: \(added)")
+            send(.reminderAdded, Data([added ? 1 : 0]))
+            sync()
+        }
+    }
+
     func complete(_ reminder: String) {
         guard isEnabled else { return }
         Task {
@@ -114,6 +125,23 @@ actor AgendaReader {
     func complete(_ id: String) -> Bool {
         guard Self.access.reminders, let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else { return false }
         reminder.isCompleted = true
+        do {
+            try store.save(reminder, commit: true)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func add(_ new: NewReminder) -> Bool {
+        guard Self.access.reminders, let list = store.defaultCalendarForNewReminders() else { return false }
+        let reminder = EKReminder(eventStore: store)
+        reminder.title = new.title
+        reminder.calendar = list
+        if let due = new.due {
+            reminder.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: due)
+            reminder.addAlarm(EKAlarm(absoluteDate: due))
+        }
         do {
             try store.save(reminder, commit: true)
             return true

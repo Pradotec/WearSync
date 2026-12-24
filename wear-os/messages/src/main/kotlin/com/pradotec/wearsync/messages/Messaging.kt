@@ -44,7 +44,8 @@ class Messaging(private val sessions: PhoneSessions) {
         return send(address, text)
     }
 
-    private fun send(address: String, text: String): ReplyResult {
+    /** [address] is a phone number or an e-mail address. */
+    fun send(address: String, text: String): ReplyResult {
         var leaving = false
         var sent = false
         try {

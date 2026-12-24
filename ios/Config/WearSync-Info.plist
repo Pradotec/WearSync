@@ -11,7 +11,7 @@
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>WearSync shows your next events on your watch.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>WearSync shows your reminders on your watch, where you can complete them.</string>
+	<string>WearSync shows your reminders on your watch, where you can add and complete them.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>WearSync shows what the camera sees on your watch, so that you can take photos from a distance.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

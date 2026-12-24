@@ -109,13 +109,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "WearSync affiche vos rappels sur votre montre, où vous pouvez les terminer."
+            "value": "WearSync affiche vos rappels sur votre montre, où vous pouvez en ajouter et les terminer."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "WearSync shows your reminders on your watch, where you can complete them."
+            "value": "WearSync shows your reminders on your watch, where you can add and complete them."
           }
         }
       }

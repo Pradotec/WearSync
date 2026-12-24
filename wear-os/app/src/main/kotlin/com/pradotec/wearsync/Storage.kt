@@ -112,6 +112,10 @@ class Storage(context: Context) : Vault {
             putBoolean(REMIND_STAND, value.stand).putInt(REMIND_BREATHE, value.breatheAt ?: OFF).putInt(REMIND_HEART, value.heartRateAbove ?: OFF)
         }
 
+    var batteryAlert: Boolean
+        get() = preferences.getBoolean(BATTERY_ALERT, true)
+        set(value) = preferences.edit { putBoolean(BATTERY_ALERT, value) }
+
     var goals: Goals
         get() = Goals().let { Goals(preferences.getInt(GOAL_STEPS, it.steps), preferences.getInt(GOAL_ACTIVE, it.activeMinutes), preferences.getInt(GOAL_HOURS, it.hours)) }
         set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours) }
@@ -187,6 +191,7 @@ class Storage(context: Context) : Vault {
         const val REMIND_BREATHE = "remindBreathe"
         const val REMIND_HEART = "remindHeart"
         const val OFF = -1
+        const val BATTERY_ALERT = "batteryAlert"
         const val GOAL_STEPS = "goalSteps"
         const val GOAL_ACTIVE = "goalActive"
         const val GOAL_HOURS = "goalHours"

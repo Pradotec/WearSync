@@ -76,5 +76,10 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-35 Reminders | Turn all three on for a week; sit, walk, sleep, take the watch off, charge it, record a workout | Reminders only when worn, awake and still; note how often the watch measures the heart at rest, on which the last one depends |
 | T-36 Camera remote | WearSync open, then in the background, then the iPhone locked; both cameras; upright and sideways; with a delay; without access to photos | A picture several times a second, note how many; the right way up; the photo in the library, or a clear message |
 | T-37 Short answers | Add, order and delete some on the iPhone, with the watch near and away; answer a message | The same on the watch, once connected |
+| T-38 New message | To an iMessage contact, an SMS contact, and with the iPhone away | Sent once, to the right person, visible in Messages; otherwise a clear message |
+| T-39 New reminder | Spoken and typed, with each time and without a date | In Reminders on the iPhone, with an alert at the right time |
+| T-40 Low battery | Let the iPhone, then the watch, go below 20%, then charge | One warning on the other device, gone once charging |
+| T-41 Muting | Mute an app for an hour and for the day; receive a message and a call | The message arrives without vibrating, the call rings |
+| T-42 Heart rate on demand | Worn, loose, and off the wrist; compare with the watch's own app | Close values, or a clear message; the sensor off after leaving |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

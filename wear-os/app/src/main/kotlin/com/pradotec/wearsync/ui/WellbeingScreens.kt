@@ -24,7 +24,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.FilledTonalButton
@@ -35,7 +38,9 @@ import androidx.wear.compose.material3.Text
 import com.pradotec.wearsync.R
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
+import com.pradotec.wearsync.health.HeartReading
 import com.pradotec.wearsync.health.ReminderSettings
+import com.pradotec.wearsync.health.measureHeart
 
 @Composable
 internal fun RemindersScreen(state: WatchState, core: WatchCore) {
@@ -65,6 +70,31 @@ private fun TransformingLazyColumnScope.toggle(checked: Boolean, label: Int, det
 private fun TransformingLazyColumnScope.slider(value: Int, label: Int, range: IntProgression, change: (Int) -> Unit) {
     note { stringResource(label, value) }
     item { Slider(value = value, onValueChange = change, valueProgression = range, modifier = Modifier.fillMaxWidth(), segmented = false) }
+}
+
+@Composable
+internal fun HeartScreen(allowed: Boolean, openAccess: () -> Unit) {
+    if (!allowed) return ListScreen(R.string.heart_rate) {
+        note(R.string.heart_needs_access)
+        action(R.string.allow_health, primary = true, onClick = openAccess)
+    }
+    val context = LocalContext.current
+    val flow = remember { measureHeart(context) }
+    val reading by flow.collectAsStateWithLifecycle(HeartReading.Searching, minActiveState = Lifecycle.State.RESUMED)
+    ListScreen(R.string.heart_rate) {
+        when (val current = reading) {
+            is HeartReading.Beats -> item {
+                Text(
+                    stringResource(R.string.current_heart_rate, current.bpm), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            HeartReading.Searching -> note(R.string.heart_searching)
+            HeartReading.NotWorn -> note(R.string.heart_not_worn)
+            HeartReading.Failed -> note(R.string.heart_failed)
+        }
+        note(R.string.heart_note)
+    }
 }
 
 /** Slow breathing, out longer than in, guided by a circle and by vibrations: it works with closed eyes. */

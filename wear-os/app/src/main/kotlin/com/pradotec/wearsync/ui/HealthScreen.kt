@@ -46,6 +46,7 @@ internal fun HealthScreen(state: WatchState, permissionMissing: Boolean, core: W
                 note { stringResource(R.string.summary_from, clock(summary.atMs)) }
             }
         }
+        action(R.string.measure_heart) { open(Route.HEART) }
         action(R.string.breathe) { open(Route.BREATHE) }
         action(R.string.reminders) { open(Route.REMINDERS) }
         if (!permissionMissing) action(R.string.health_sync, onClick = openSync)

@@ -3,7 +3,6 @@ package com.pradotec.wearsync.ui
 import android.bluetooth.BluetoothManager
 import android.app.RemoteInput
 import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.os.Build
 import android.text.format.DateFormat
 import android.text.format.DateUtils
@@ -22,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,7 +61,7 @@ import com.pradotec.wearsync.BuildConfig
 import com.pradotec.wearsync.HandsFree
 import com.pradotec.wearsync.Notifier
 import com.pradotec.wearsync.R
-import com.pradotec.wearsync.Reply
+import com.pradotec.wearsync.ReminderTime
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.ancs.Category
@@ -119,6 +119,8 @@ internal object Route {
     const val BREATHE = "breathe"
     const val REMINDERS = "reminders"
     const val CAMERA = "camera"
+    const val HEART = "heart"
+    const val NEW_REMINDER = "newReminder"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
 }
@@ -171,16 +173,18 @@ fun WatchApp(
             }
             composable("${Route.NOTIFICATION}/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.toIntOrNull()
-                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state.reply?.takeIf { it.itemId == id }, core, state.quickReplies, { navigation.navigate(Route.RECENTS) }) { navigation.popBackStack() }
+                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state, core, { navigation.navigate(Route.RECENTS) }) { navigation.popBackStack() }
             }
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
             composable(Route.HEALTH) { HealthScreen(state, missingHealth.isNotEmpty(), core, navigation::navigate) }
             composable(Route.BREATHE) { BreatheScreen() }
             composable(Route.REMINDERS) { RemindersScreen(state, core) }
+            composable(Route.HEART) { HeartScreen(HealthSync.HEART_RATE_PERMISSION !in missingHealth) { navigation.navigate(Route.HEALTH_SYNC) } }
+            composable(Route.NEW_REMINDER) { NewReminderScreen(state, core) }
             composable(Route.CAMERA) { CameraScreen(state, core) }
             composable(Route.HEALTH_SYNC) { HealthSyncScreen(state, missingHealth, onRequestHealth) }
             composable(Route.MUSIC) { MusicScreen(state, core) }
-            composable(Route.AGENDA) { AgendaScreen(state, core) }
+            composable(Route.AGENDA) { AgendaScreen(state, core) { navigation.navigate(Route.NEW_REMINDER) } }
             composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
             composable(Route.GOALS) { GoalsScreen(state.goals, core) }
             composable(Route.WORKOUT) { WorkoutScreen(core, onStartWorkout) { navigation.popBackStack() } }
@@ -272,6 +276,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
             action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }) { open(Route.AGENDA) }
             action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }
             action(R.string.calls) { open(Route.CALLS) }
+            action(R.string.new_message) { open(Route.CONTACTS) }
             if (state.appConnected) {
                 action(R.string.camera) { open(Route.CAMERA) }
                 action(if (state.ringingPhone) R.string.stop_ringing else R.string.find_iphone) { core.ringPhone(!state.ringingPhone) }
@@ -374,14 +379,12 @@ private fun NotificationCard(item: InboxItem, hidden: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore, quickReplies: List<String>, openRecents: () -> Unit, close: () -> Unit) {
+private fun NotificationScreen(item: InboxItem?, state: WatchState, core: WatchCore, openRecents: () -> Unit, close: () -> Unit) {
     if (item == null) return ListScreen(R.string.notification) { note(R.string.gone) }
     val notification = item.notification
-    val replyLabel = stringResource(R.string.reply)
-    val writer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
-        val text = answer.data?.let(RemoteInput::getResultsFromIntent)?.getCharSequence(ActionReceiver.KEY_TEXT)?.toString()?.trim()
-        if (!text.isNullOrEmpty()) core.reply(item.id, notification.title, text)
-    }
+    val context = LocalContext.current
+    val reply = state.reply?.takeIf { it.itemId == item.id }
+    val answer = rememberTextInput(stringResource(R.string.reply), state.quickReplies) { core.reply(item.id, notification.title, it) }
     ListScreen(item.appName) {
         item { Text(notification.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium) }
         if (notification.subtitle.isNotBlank()) {
@@ -394,19 +397,7 @@ private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore,
                 note { reply.text }
                 note(reply.result?.let(Notifier::describe) ?: R.string.reply_sending)
             }
-            if (reply == null || reply.result != null) action(R.string.reply, primary = true) {
-                val intent: Intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
-                val input = RemoteInput.Builder(ActionReceiver.KEY_TEXT)
-                    .setLabel(replyLabel)
-                    .setChoices(quickReplies.toTypedArray())
-                    .build()
-                RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(input))
-                try {
-                    writer.launch(intent)
-                } catch (_: ActivityNotFoundException) {
-                    LinkLog.add("this watch has no text input screen")
-                }
-            }
+            if (reply == null || reply.result != null) action(R.string.reply, primary = true, onClick = answer)
         }
         // The history gives the exact number, where a name could belong to several people.
         if (notification.category == Category.MISSED_CALL && notification.appId == HandsFree.PHONE_APP) action(R.string.call_back, primary = true, onClick = openRecents)
@@ -414,7 +405,66 @@ private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore,
             notification.positiveLabel?.let { action({ it }, primary = true) { core.act(item.id, positive = true); close() } }
             notification.negativeLabel?.let { action({ it }) { core.act(item.id, positive = false); close() } }
         }
+        val muted = state.mutedApps[notification.appId]?.takeIf { it > System.currentTimeMillis() }
+        if (muted != null) {
+            note { stringResource(R.string.muted_until, item.appName, DateUtils.formatDateTime(context, muted, DateUtils.FORMAT_SHOW_TIME)) }
+            action(R.string.unmute) { core.mute(notification.appId, null) }
+        } else if (!notification.isCall) {
+            action(R.string.mute_hour, detail = { item.appName }) { core.mute(notification.appId, System.currentTimeMillis() + 3_600_000) }
+            action(R.string.mute_today, detail = { item.appName }) { core.mute(notification.appId, startOfDay(System.currentTimeMillis() + 86_400_000)) }
+        }
     }
+}
+
+/** Opens the watch's own screen to speak, type or choose a text. Blank answers are ignored. */
+@Composable
+internal fun rememberTextInput(label: String, choices: List<String> = emptyList(), onText: (String) -> Unit): () -> Unit {
+    val writer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
+        val text = answer.data?.let(RemoteInput::getResultsFromIntent)?.getCharSequence(ActionReceiver.KEY_TEXT)?.toString()?.trim()
+        if (!text.isNullOrEmpty()) onText(text)
+    }
+    return {
+        val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
+        val input = RemoteInput.Builder(ActionReceiver.KEY_TEXT).setLabel(label).setChoices(choices.toTypedArray()).build()
+        RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(input))
+        try {
+            writer.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            LinkLog.add("this watch has no text input screen")
+        }
+    }
+}
+
+@Composable
+private fun NewReminderScreen(state: WatchState, core: WatchCore) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var sent by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberTextInput(stringResource(R.string.add_reminder)) { title = it; sent = false }
+    ListScreen(R.string.add_reminder) {
+        if (title.isEmpty()) return@ListScreen action(R.string.speak_or_type, primary = true, onClick = ask)
+        item { Text(title, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium) }
+        if (!sent) {
+            val now = System.currentTimeMillis()
+            ReminderTime.entries.forEach { time ->
+                time.at(now, ZoneId.systemDefault())?.let { due -> action(label(time)) { core.addReminder(title, due); sent = true } }
+            }
+            return@ListScreen
+        }
+        note(when (state.reminderAdded) {
+            null -> R.string.reminder_sending
+            true -> R.string.reminder_added
+            false -> R.string.reminder_failed
+        })
+        action(R.string.add_another, onClick = ask)
+    }
+}
+
+@StringRes
+private fun label(time: ReminderTime): Int = when (time) {
+    ReminderTime.IN_AN_HOUR -> R.string.in_an_hour
+    ReminderTime.TONIGHT -> R.string.tonight
+    ReminderTime.TOMORROW -> R.string.tomorrow_morning
+    ReminderTime.NO_DATE -> R.string.no_date
 }
 
 @Composable
@@ -518,7 +568,7 @@ private fun MusicScreen(state: WatchState, core: WatchCore) {
 private fun nextTitle(state: WatchState) = state.agenda.next(System.currentTimeMillis())?.title?.ifBlank { null }
 
 @Composable
-private fun AgendaScreen(state: WatchState, core: WatchCore) {
+private fun AgendaScreen(state: WatchState, core: WatchCore, add: () -> Unit) {
     val context = LocalContext.current
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -530,6 +580,7 @@ private fun AgendaScreen(state: WatchState, core: WatchCore) {
     val days = state.agenda.current(now).groupBy { startOfDay(maxOf(it.startMs, now)) }.toSortedMap()
     ListScreen(R.string.agenda) {
         if (days.isEmpty()) note(if (state.phone == null) R.string.agenda_needs_app else R.string.nothing_planned)
+        if (state.appConnected) action(R.string.add_reminder, onClick = add)
         days.forEach { (day, items) ->
             item { ListHeader { Text(DateUtils.formatDateTime(context, day, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)) } }
             items(items) { AgendaCard(it, now, if (it.reminder && state.appConnected) ({ core.completeReminder(it.id) }) else null) }
@@ -581,6 +632,11 @@ private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) ->
     item {
         SwitchButton(state.separationAlert, core::setSeparationAlert, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.separation_detail)) }) {
             Text(stringResource(R.string.separation_alert))
+        }
+    }
+    item {
+        SwitchButton(state.batteryAlert, core::setBatteryAlert, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.battery_alert_detail)) }) {
+            Text(stringResource(R.string.battery_alert))
         }
     }
     action(R.string.diagnostics) { open(Route.DIAGNOSTICS) }

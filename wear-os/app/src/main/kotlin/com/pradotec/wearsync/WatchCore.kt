@@ -69,6 +69,9 @@ import java.util.concurrent.Executors
 /** The last answer given to a message. */
 data class Reply(val itemId: Int, val text: String, /** Null while it is being sent. */ val result: ReplyResult?)
 
+/** A message written on the watch to a number of a contact. */
+data class Written(val address: String, val text: String, /** Null while it is being sent. */ val result: ReplyResult?)
+
 /** Everything the watch UI shows. */
 data class WatchState(
     val link: LinkStateMachine.State = LinkStateMachine.State.STOPPED,
@@ -107,6 +110,12 @@ data class WatchState(
     val reminders: ReminderSettings = ReminderSettings(),
     /** Offered when answering a message. */
     val quickReplies: List<String> = emptyList(),
+    val written: Written? = null,
+    val batteryAlert: Boolean = true,
+    /** Apps that do not vibrate for now, and until when. */
+    val mutedApps: Map<String, Long> = emptyMap(),
+    /** Whether the iPhone added the last reminder made here. Null until it answers. */
+    val reminderAdded: Boolean? = null,
     /** Null until the iPhone app says something about its camera. */
     val camera: CameraStatus? = null,
 )
@@ -143,6 +152,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         onProblem = { problem -> update { it.copy(callProblem = problem) } },
     )
     private val separation = Separation(context, handler, notifier::phoneLeftBehind)
+    private val phoneBattery = LowBattery()
     private val link = LinkController(context, handler, this)
 
     private val classicPhone = ClassicPhone(context.getSystemService(BluetoothManager::class.java)?.adapter) { storage.phoneAddress }
@@ -203,7 +213,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val cameraFrame: StateFlow<Bitmap?> = mutableFrame
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, reminders = storage.reminders, quickReplies = quickReplies()) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -289,6 +299,51 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         update { it.copy(reminders = reminders) }
         health.setReminders(reminders)
     }
+
+    fun setBatteryAlert(enabled: Boolean) = handler.post {
+        storage.batteryAlert = enabled
+        update { it.copy(batteryAlert = enabled) }
+        if (!enabled) notifier.phoneBatteryLow(null)
+    }
+
+    private fun checkPhoneBattery() {
+        val current = mutable.value
+        when (phoneBattery.update(current.phoneBattery, current.phoneCharging)) {
+            LowBattery.Change.WARN -> if (storage.batteryAlert) notifier.phoneBatteryLow(current.phoneBattery)
+            LowBattery.Change.CLEAR -> notifier.phoneBatteryLow(null)
+            LowBattery.Change.NONE -> Unit
+        }
+    }
+
+    /** Its notifications still arrive, without vibrating. Calls always ring. Null brings the vibrations back. */
+    fun mute(appId: String, untilMs: Long?) = handler.post {
+        update { it.copy(mutedApps = if (untilMs == null) it.mutedApps - appId else it.mutedApps + (appId to untilMs)) }
+    }
+
+    private fun quietened(change: InboxChange): InboxChange {
+        if (change !is InboxChange.Post || !change.alert || change.item.notification.isCall) return change
+        val until = mutable.value.mutedApps[change.item.notification.appId] ?: return change
+        return change.copy(alert = System.currentTimeMillis() >= until)
+    }
+
+    /** [dueMs] is 0 for no date. */
+    fun addReminder(title: String, dueMs: Long) = handler.post {
+        update { it.copy(reminderAdded = if (channel.isEstablished) null else false) }
+        if (channel.isEstablished) perform(channel.send(MessageType.REMINDER_ADD, ByteWriter().u64(dueMs).string(title).toByteArray()))
+    }
+
+    fun write(address: String, text: String) = handler.post {
+        update { it.copy(written = Written(address, text, result = null)) }
+        messagingThread.execute {
+            val result = messaging.send(address, text)
+            handler.post {
+                LinkLog.add("message: $result")
+                update { it.copy(written = Written(address, text, result)) }
+            }
+        }
+    }
+
+    fun clearWritten() = handler.post { update { if (it.written?.result == null) it else it.copy(written = null) } }
 
     /** Inexact, which needs no permission and lets the watch group its work. */
     private fun scheduleReminders(atMs: Long?) {
@@ -464,7 +519,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         if (command.first().toInt() != ACTION_COMMAND) ancs.onControlPointError()
     }
 
-    override fun onPhoneBattery(percent: Int) = update { it.copy(phoneBattery = percent) }
+    override fun onPhoneBattery(percent: Int) {
+        update { it.copy(phoneBattery = percent) }
+        // The app also knows whether it charges, and sends that by itself.
+        if (!channel.isEstablished) checkPhoneBattery()
+    }
 
     override fun onMediaUpdate(value: ByteArray) = ams.onEntityUpdate(value)
     override fun onMediaCommands(value: ByteArray) = ams.onCommands(value)
@@ -516,7 +575,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     override fun onNotification(notification: AncsNotification, updated: Boolean) {
         update { it.copy(received = it.received + 1) }
-        show(inbox.post(notification, ::isBlocked))
+        show(inbox.post(notification, ::isBlocked).map(::quietened))
     }
 
     override fun onRemoved(uid: Long) = show(inbox.removed(uid))
@@ -572,6 +631,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             MessageType.BATTERY -> BatteryStatus.decode(message.payload).let { status ->
                 val charging = status.state == BatteryStatus.State.CHARGING || status.state == BatteryStatus.State.FULL
                 update { it.copy(phoneBattery = status.percent ?: it.phoneBattery, phoneCharging = charging) }
+                checkPhoneBattery()
             }
             MessageType.NOTIFICATION_SETTINGS -> applySettings(NotificationSettings.decode(message.payload))
             MessageType.FIND_START -> notifier.ring(true)
@@ -583,6 +643,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             MessageType.HEALTH_REQUEST -> health.onRequest(HealthKind.fromMask(ByteReader(message.payload).u32()))
             MessageType.HEALTH_ACK -> health.onAcknowledged(ByteReader(message.payload).u64())
             MessageType.AGENDA -> setAgenda(Agenda.decode(message.payload))
+            MessageType.REMINDER_ADDED -> ByteReader(message.payload).u8().let { added -> update { it.copy(reminderAdded = added == 1) } }
             MessageType.HEALTH_SUMMARY -> {
                 val summary = HealthSummary.decode(message.payload)
                 storage.healthSummary = summary
@@ -625,6 +686,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         health.clear()
         notifier.clear()
         separation.cancel()
+        notifier.phoneBatteryLow(null)
         inbox.clearAll()
         ringer.stop()
         update {
@@ -632,7 +694,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
                 favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null,
-                quickReplies = quickReplies(), camera = null,
+                quickReplies = quickReplies(), camera = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }
         link.restart()

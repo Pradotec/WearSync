@@ -226,6 +226,32 @@
     <string name="photo_failed">La photo n’a pas été enregistrée. Vérifiez sur l’iPhone que WearSync peut ajouter des photos.</string>
     <string name="camera_preview">Ce que voit l’appareil photo de l’iPhone</string>
     <string name="try_again">Réessayer</string>
+    <string name="phone_battery_low">Batterie de l’iPhone faible</string>
+    <string name="phone_battery_left">Il reste %1$d %%</string>
+    <string name="battery_alert">Batterie iPhone faible</string>
+    <string name="battery_alert_detail">Prévient à 20 %</string>
+    <string name="new_message">Nouveau message</string>
+    <string name="write_message">Écrire</string>
+    <string name="mute_hour">Muet 1 h</string>
+    <string name="mute_today">Muet aujourd’hui</string>
+    <string name="unmute">Remettre les vibrations</string>
+    <string name="muted_until">%1$s ne vibre pas jusqu’à %2$s</string>
+    <string name="add_reminder">Ajouter un rappel</string>
+    <string name="speak_or_type">Dicter ou écrire</string>
+    <string name="reminder_sending">Envoi à l’iPhone…</string>
+    <string name="reminder_added">Ajouté dans Rappels</string>
+    <string name="reminder_failed">Non ajouté. Dans WearSync sur l’iPhone, activez Agenda et rappels dans Réglages.</string>
+    <string name="add_another">Un autre</string>
+    <string name="in_an_hour">Dans 1 heure</string>
+    <string name="tonight">Ce soir à 19 h</string>
+    <string name="tomorrow_morning">Demain à 9 h</string>
+    <string name="no_date">Sans date</string>
+    <string name="measure_heart">Mesurer mon cœur</string>
+    <string name="heart_searching">Mesure en cours… Restez immobile.</string>
+    <string name="heart_not_worn">Mettez la montre au poignet, assez serrée.</string>
+    <string name="heart_failed">Cette montre ne permet pas aux apps de mesurer le cœur.</string>
+    <string name="heart_note">Une indication, sans valeur médicale.</string>
+    <string name="heart_needs_access">Autorisez l’accès à la fréquence cardiaque.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

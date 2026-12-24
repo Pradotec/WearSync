@@ -1,15 +1,17 @@
-"""The classic Bluetooth side of an iPhone: phone calls for a hands-free device, and the phone book.
+"""The classic Bluetooth side of an iPhone: phone calls for a hands-free device, the phone book, and messages.
 
-As with the rest of the fake iPhone, this follows the public profiles (HFP and PBAP). It carries no sound.
+As with the rest of the fake iPhone, this follows the public profiles (HFP, PBAP and MAP). It carries no sound.
 """
 
 import asyncio
+import re
 import struct
 
 from bumble import hfp, rfcomm
 from bumble.core import BT_BR_EDR_TRANSPORT, UUID
 
 PHONE_BOOK = UUID.from_16_bits(0x112F)
+MESSAGES = UUID.from_16_bits(0x1132)
 CONTACTS = """BEGIN:VCARD
 VERSION:3.0
 FN:Élodie Martin
@@ -41,14 +43,18 @@ class IphoneCalls:
         self.dialled = []
         self.hung_up = 0
         self.read = []
+        self.messages = []  # (address, text)
+        self.outgoing = b""
         self.ready = asyncio.Event()
         device.on("connection", self._on_connection)
         self.server = server = rfcomm.Server(device)
         book = server.listen(self._on_book)
         gateway = server.listen(self._on_gateway)
+        messages = server.listen(self._on_book)
         device.sdp_service_records = {
             0x10001: rfcomm.make_service_sdp_records(0x10001, book, PHONE_BOOK),
             0x10002: hfp.make_ag_sdp_records(0x10002, gateway, self._configuration()),
+            0x10003: rfcomm.make_service_sdp_records(0x10003, messages, MESSAGES),
         }
 
     @staticmethod
@@ -159,7 +165,7 @@ class IphoneCalls:
         self.gateway.update_ag_indicator(hfp.AgIndicator.CALL, 0)
         self.gateway.update_ag_indicator(hfp.AgIndicator.CALL_SETUP, 0)
 
-    # Phone book, over OBEX
+    # Phone book and messages, over OBEX
 
     def _on_book(self, channel):
         received = bytearray()
@@ -173,12 +179,32 @@ class IphoneCalls:
 
         channel.sink = on_data
 
+    @staticmethod
+    def _body(packet):
+        at = 3
+        while at < len(packet):
+            kind = packet[at]
+            size = {0x80: 2, 0xC0: 5}.get(kind & 0xC0) or struct.unpack_from(">H", packet, at + 1)[0]
+            if kind in (0x48, 0x49):
+                return packet[at + 3:at + size]
+            at += size
+        return b""
+
     def _answer(self, packet):
         def answer(code, content=b""):
             return struct.pack(">BH", code, 3 + len(content)) + content
 
         if packet[0] == 0x80:
             return answer(0xA0, bytes([0x10, 0]) + struct.pack(">H", 0x3FFE) + b"\xcb\0\0\0\1")
+        if packet[0] in (0x02, 0x82):
+            self.outgoing += self._body(packet)
+            if packet[0] == 0x02:
+                return answer(0x90)
+            message, self.outgoing = self.outgoing.decode(), b""
+            sent = re.search(r"(?:TEL|EMAIL):(.*?)\r\n.*BEGIN:MSG\r\n(.*)\r\nEND:MSG", message, re.DOTALL)
+            self.log(f"the watch sends {sent.groups()}")
+            self.messages.append(sent.groups())
+            return answer(0xA0)
         if packet[0] != 0x83:
             return answer(0xA0)
         name = "cch.vcf" if "cch.vcf".encode("utf-16-be") in packet else "pb.vcf"

@@ -56,6 +56,8 @@ object MessageType {
     const val HEALTH_SUMMARY_REQUEST = 0x0075
     const val AGENDA = 0x0080
     const val REMINDER_DONE = 0x0081
+    const val REMINDER_ADD = 0x0082
+    const val REMINDER_ADDED = 0x0083
     const val CAMERA_STATUS = 0x0090
     const val CAMERA_FRAME = 0x0091
     const val CAMERA_FRAME_REQUEST = 0x0092

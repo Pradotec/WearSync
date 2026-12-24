@@ -1,10 +1,6 @@
 package com.pradotec.wearsync.ui
 
-import android.app.RemoteInput
-import android.content.ActivityNotFoundException
 import android.text.format.DateUtils
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,16 +36,14 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
-import androidx.wear.input.RemoteInputIntentHelper
-import com.pradotec.wearsync.ActionReceiver
 import com.pradotec.wearsync.CallProblem
 import com.pradotec.wearsync.Favourite
 import com.pradotec.wearsync.HandsFree
+import com.pradotec.wearsync.Notifier
 import com.pradotec.wearsync.R
 import com.pradotec.wearsync.Reading
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
-import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.messages.Contact
 import com.pradotec.wearsync.messages.NumberKind
 import com.pradotec.wearsync.messages.PhoneNumber
@@ -100,21 +94,11 @@ internal fun CallsScreen(state: WatchState, allowed: Boolean, core: WatchCore, o
 internal fun ContactsScreen(contacts: Reading<Contact>, core: WatchCore, choose: (Callee) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     val label = stringResource(R.string.search)
-    val writer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
-        answer.data?.let(RemoteInput::getResultsFromIntent)?.getCharSequence(ActionReceiver.KEY_TEXT)?.let { search = it.toString().trim() }
-    }
+    val ask = rememberTextInput(label) { search = it }
     LaunchedEffect(contacts) { if (contacts == Reading.None) core.readContacts() }
     ListScreen(R.string.contacts) {
         reading(contacts, core::readContacts) { all ->
-            action({ search.ifEmpty { label } }, primary = true) {
-                val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
-                RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(RemoteInput.Builder(ActionReceiver.KEY_TEXT).setLabel(label).build()))
-                try {
-                    writer.launch(intent)
-                } catch (_: ActivityNotFoundException) {
-                    LinkLog.add("this watch has no text input screen")
-                }
-            }
+            action({ search.ifEmpty { label } }, primary = true, onClick = ask)
             if (search.isNotEmpty()) action(R.string.show_all) { search = "" }
             val words = plain(search).split(' ')
             val found = all.filter { contact -> plain(contact.name).let { name -> words.all(name::contains) } }
@@ -151,10 +135,22 @@ internal fun RecentsScreen(recents: Reading<RecentCall>, core: WatchCore, choose
 @Composable
 internal fun CalleeScreen(callee: Callee?, state: WatchState, core: WatchCore) {
     if (callee == null) return ListScreen(R.string.calls) {}
+    var address by rememberSaveable { mutableStateOf("") }
+    val write = rememberTextInput(stringResource(R.string.write_message), state.quickReplies) { core.write(address, it) }
+    LaunchedEffect(callee) { core.clearWritten() }
     ListScreen(callee.name.ifBlank { callee.numbers.first().number }) {
         state.callProblem?.let { note(describe(it)) }
         for (phone in callee.numbers) {
             action(R.string.call_action, detail = { phone.number }, primary = true) { core.dial(callee.name, phone.number) }
+            val written = state.written?.takeIf { it.address == phone.number }
+            if (written != null) {
+                note { written.text }
+                note(written.result?.let(Notifier::describe) ?: R.string.reply_sending)
+            }
+            if (written == null || written.result != null) action(R.string.write_message, detail = { phone.number }) {
+                address = phone.number
+                write()
+            }
             val favourite = Favourite(callee.name, phone)
             action(if (favourite in state.favourites) R.string.remove_favourite else R.string.add_favourite, detail = { stringResource(label(phone.kind)) }) {
                 core.toggleFavourite(favourite)

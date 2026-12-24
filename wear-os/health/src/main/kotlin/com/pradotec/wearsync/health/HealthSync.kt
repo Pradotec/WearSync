@@ -342,7 +342,7 @@ class HealthSync(
         )
         private val MEASURED: Map<HealthKind, DataType<*, *>> = SUMMED + (HealthKind.HEART_RATE to DataType.HEART_RATE_BPM)
 
-        internal val HEART_RATE_PERMISSION =
+        val HEART_RATE_PERMISSION =
             if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE" else Manifest.permission.BODY_SENSORS
 
         /** Asked first. */
