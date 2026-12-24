@@ -46,6 +46,7 @@ object MessageType {
     const val FIND_STOP = 0x0041
     const val NOTIFICATION_SETTINGS = 0x0050
     const val NOTIFICATION_APPS = 0x0051
+    const val QUICK_REPLIES = 0x0052
     const val LINK_STATUS = 0x0060
     const val HEALTH_REQUEST = 0x0070
     const val HEALTH_BATCH = 0x0071
@@ -55,6 +56,10 @@ object MessageType {
     const val HEALTH_SUMMARY_REQUEST = 0x0075
     const val AGENDA = 0x0080
     const val REMINDER_DONE = 0x0081
+    const val CAMERA_STATUS = 0x0090
+    const val CAMERA_FRAME = 0x0091
+    const val CAMERA_FRAME_REQUEST = 0x0092
+    const val CAMERA_COMMAND = 0x0093
 }
 
 /** Payloads may grow at the end in later versions, so decoders ignore trailing bytes. */

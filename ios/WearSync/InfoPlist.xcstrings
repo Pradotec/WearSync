@@ -35,6 +35,23 @@
         }
       }
     },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync affiche sur votre montre ce que voit l’appareil photo, pour prendre des photos à distance."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync shows what the camera sees on your watch, so that you can take photos from a distance."
+          }
+        }
+      }
+    },
     "NSHealthShareUsageDescription": {
       "extractionState": "manual",
       "localizations": {
@@ -65,6 +82,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "WearSync saves the heart rate, steps, sleep, workouts and other data measured by your watch to Apple Health."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync enregistre dans votre photothèque les photos prises depuis votre montre."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync saves the photos taken from your watch to your library."
           }
         }
       }

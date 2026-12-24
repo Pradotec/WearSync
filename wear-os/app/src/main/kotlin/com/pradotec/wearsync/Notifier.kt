@@ -24,6 +24,7 @@ import androidx.core.graphics.createBitmap
 import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
+import com.pradotec.wearsync.health.HealthReminder
 import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.NotificationSettings
@@ -32,7 +33,7 @@ import com.pradotec.wearsync.ui.CallActivity
 import com.pradotec.wearsync.ui.MainActivity
 
 /** Turns inbox changes into Wear OS notifications. */
-class Notifier(private val context: Context) {
+class Notifier(private val context: Context, private val quickReplies: () -> List<String>) {
     private val manager = NotificationManagerCompat.from(context)
 
     /** What is on screen, to avoid reposting identical content: Android rate-limits updates. */
@@ -54,6 +55,7 @@ class Notifier(private val context: Context) {
                 // CallRinger takes over at once. But without a vibration of its own, Android marks the
                 // notification as silent, and Wear OS then neither shows the call nor wakes the watch.
                 channel(CALLS, context.getString(R.string.calls), CallRinger.PATTERN),
+                channel(HEALTH, context.getString(R.string.reminders), longArrayOf(0, 120, 100, 120)),
                 NotificationChannel(LINK, context.getString(R.string.connection), NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(FIND, context.getString(R.string.find_watch), NotificationManager.IMPORTANCE_HIGH).apply {
                     vibrationPattern = longArrayOf(0, 800, 400)
@@ -200,7 +202,7 @@ class Notifier(private val context: Context) {
             .addRemoteInput(
                 RemoteInput.Builder(ActionReceiver.KEY_TEXT)
                     .setLabel(context.getString(R.string.reply))
-                    .setChoices(context.resources.getStringArray(R.array.quick_replies))
+                    .setChoices(quickReplies().toTypedArray())
                     .build(),
             )
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
@@ -253,6 +255,39 @@ class Notifier(private val context: Context) {
                 .setAutoCancel(true)
                 .setLocalOnly(true)
                 .setContentIntent(open(null))
+                .build(),
+        )
+    }
+
+    @SuppressLint("MissingPermission")
+    fun remind(reminder: HealthReminder) {
+        if (!allowed) return
+        val (title, text) = when (reminder) {
+            HealthReminder.Stand -> context.getString(R.string.stand_title) to context.getString(R.string.stand_text)
+            HealthReminder.Breathe -> context.getString(R.string.breathe_title) to context.getString(R.string.breathe_text)
+            is HealthReminder.HighHeartRate ->
+                context.getString(R.string.high_heart_title, reminder.bpm) to context.getString(R.string.high_heart_text)
+        }
+        val (id, screen) = when (reminder) {
+            HealthReminder.Stand -> STAND_ID to MainActivity.ACTION_ACTIVITY
+            HealthReminder.Breathe -> BREATHE_ID to MainActivity.ACTION_BREATHE
+            is HealthReminder.HighHeartRate -> HEART_ID to MainActivity.ACTION_HEALTH
+        }
+        val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(screen), PendingIntent.FLAG_IMMUTABLE)
+        manager.notify(
+            id,
+            NotificationCompat.Builder(context, HEALTH)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setGroup("reminder-$id")
+                .setAutoCancel(true)
+                .setLocalOnly(true)
+                .setContentIntent(intent)
+                .apply { if (reminder !is HealthReminder.HighHeartRate) setTimeoutAfter(REMINDER_MS) }
                 .build(),
         )
     }
@@ -330,6 +365,9 @@ class Notifier(private val context: Context) {
         private const val SEPARATION_ID = 1_000_000_003
         private const val CALL_ID = 1_000_000_004
         private const val REPLY_ID = 1_000_000_005
+        private const val STAND_ID = 1_000_000_008
+        private const val BREATHE_ID = 1_000_000_009
+        private const val HEART_ID = 1_000_000_010
 
         @StringRes
         fun describe(result: ReplyResult): Int = when (result) {
@@ -349,5 +387,9 @@ class Notifier(private val context: Context) {
         private const val CALLS = "calls"
         const val LINK = "link"
         private const val FIND = "find"
+        private const val HEALTH = "health"
+
+        /** An old reminder to stand up helps nobody. */
+        private const val REMINDER_MS = 30 * 60_000L
     }
 }

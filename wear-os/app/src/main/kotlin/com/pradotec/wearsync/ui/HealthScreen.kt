@@ -20,7 +20,8 @@ import java.text.NumberFormat
 
 /** The user's day in Apple Health, from every source: the watch's own counts are on the activity screen. */
 @Composable
-internal fun HealthScreen(state: WatchState, permissionMissing: Boolean, core: WatchCore, openSync: () -> Unit) {
+internal fun HealthScreen(state: WatchState, permissionMissing: Boolean, core: WatchCore, open: (String) -> Unit) {
+    val openSync = { open(Route.HEALTH_SYNC) }
     val context = LocalContext.current
     LaunchedEffect(state.appConnected) { core.requestHealthSummary() }
     // Yesterday's totals are not today's, so an old summary is not shown at all.
@@ -45,6 +46,8 @@ internal fun HealthScreen(state: WatchState, permissionMissing: Boolean, core: W
                 note { stringResource(R.string.summary_from, clock(summary.atMs)) }
             }
         }
+        action(R.string.breathe) { open(Route.BREATHE) }
+        action(R.string.reminders) { open(Route.REMINDERS) }
         if (!permissionMissing) action(R.string.health_sync, onClick = openSync)
     }
 }

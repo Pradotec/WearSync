@@ -43,6 +43,12 @@ struct DashboardView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .disabled(link.state != .ready)
+                    Button { model.camera.present() } label: {
+                        Label("Camera remote", systemImage: "camera.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .disabled(link.state != .ready)
                 }
             }
             .padding()

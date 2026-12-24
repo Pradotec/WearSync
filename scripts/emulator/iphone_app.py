@@ -20,6 +20,8 @@ CLIENT_HELLO, SERVER_HELLO, CLIENT_REVEAL, SERVER_FINISHED, REJECT, SEALED = 1, 
 PAIRING_DECISION, AGENDA, REMINDER_DONE = 0x10, 0x80, 0x81
 HEALTH_REQUEST, HEALTH_BATCH, HEALTH_ACK = 0x70, 0x71, 0x72
 HEALTH_SUMMARY, HEALTH_SUMMARY_REQUEST = 0x74, 0x75
+QUICK_REPLIES = 0x52
+CAMERA_STATUS, CAMERA_FRAME, CAMERA_FRAME_REQUEST, CAMERA_COMMAND = 0x90, 0x91, 0x92, 0x93
 
 
 def public(key):
@@ -43,6 +45,20 @@ def health_summary(at, steps, metres, kilocalories, beats, resting, night):
     """Every value present. [night] is (start, end, minutes asleep, deep, REM)."""
     ms = lambda seconds: int(seconds * 1000)
     return struct.pack(">BQIIIHQHQQHHH", 0x7F, ms(at), steps, metres, kilocalories, beats, ms(at), resting, ms(night[0]), ms(night[1]), *night[2:])
+
+
+def strings(texts):
+    return struct.pack(">H", len(texts)) + b"".join(map(string, texts))
+
+
+def picture(width=200, height=150):
+    """A PNG of a gradient, which Android reads like the JPEG of a real iPhone."""
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+    rows = b"".join(b"\0" + bytes(v for x in range(width) for v in (30, 90 + x // 2, 255 - y)) for y in range(height))
+    head = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 
 
 def agenda(items):

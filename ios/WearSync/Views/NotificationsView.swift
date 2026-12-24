@@ -20,6 +20,7 @@ struct NotificationsView: View {
             } footer: {
                 Text("Changes apply when the watch is connected. Calls always vibrate and show the caller.")
             }
+            Section { NavigationLink("Short answers") { QuickRepliesView() } }
             Section {
                 if model.knownApps.isEmpty { Text("No app has notified your watch yet.").foregroundStyle(.secondary) }
                 ForEach(model.knownApps) { app in

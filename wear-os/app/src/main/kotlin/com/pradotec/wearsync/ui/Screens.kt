@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -117,6 +116,9 @@ internal object Route {
     const val ACTIVITY = "activity"
     const val GOALS = "goals"
     const val WORKOUT = "workout"
+    const val BREATHE = "breathe"
+    const val REMINDERS = "reminders"
+    const val CAMERA = "camera"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
 }
@@ -169,10 +171,13 @@ fun WatchApp(
             }
             composable("${Route.NOTIFICATION}/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.toIntOrNull()
-                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state.reply?.takeIf { it.itemId == id }, core, { navigation.navigate(Route.RECENTS) }) { navigation.popBackStack() }
+                NotificationScreen((state.notifications + state.history).firstOrNull { it.id == id }, state.reply?.takeIf { it.itemId == id }, core, state.quickReplies, { navigation.navigate(Route.RECENTS) }) { navigation.popBackStack() }
             }
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
-            composable(Route.HEALTH) { HealthScreen(state, missingHealth.isNotEmpty(), core) { navigation.navigate(Route.HEALTH_SYNC) } }
+            composable(Route.HEALTH) { HealthScreen(state, missingHealth.isNotEmpty(), core, navigation::navigate) }
+            composable(Route.BREATHE) { BreatheScreen() }
+            composable(Route.REMINDERS) { RemindersScreen(state, core) }
+            composable(Route.CAMERA) { CameraScreen(state, core) }
             composable(Route.HEALTH_SYNC) { HealthSyncScreen(state, missingHealth, onRequestHealth) }
             composable(Route.MUSIC) { MusicScreen(state, core) }
             composable(Route.AGENDA) { AgendaScreen(state, core) }
@@ -268,6 +273,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
             action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }
             action(R.string.calls) { open(Route.CALLS) }
             if (state.appConnected) {
+                action(R.string.camera) { open(Route.CAMERA) }
                 action(if (state.ringingPhone) R.string.stop_ringing else R.string.find_iphone) { core.ringPhone(!state.ringingPhone) }
             }
         }
@@ -368,11 +374,10 @@ private fun NotificationCard(item: InboxItem, hidden: Boolean, onClick: () -> Un
 }
 
 @Composable
-private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore, openRecents: () -> Unit, close: () -> Unit) {
+private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore, quickReplies: List<String>, openRecents: () -> Unit, close: () -> Unit) {
     if (item == null) return ListScreen(R.string.notification) { note(R.string.gone) }
     val notification = item.notification
     val replyLabel = stringResource(R.string.reply)
-    val quickReplies = stringArrayResource(R.array.quick_replies)
     val writer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
         val text = answer.data?.let(RemoteInput::getResultsFromIntent)?.getCharSequence(ActionReceiver.KEY_TEXT)?.toString()?.trim()
         if (!text.isNullOrEmpty()) core.reply(item.id, notification.title, text)
@@ -393,7 +398,7 @@ private fun NotificationScreen(item: InboxItem?, reply: Reply?, core: WatchCore,
                 val intent: Intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
                 val input = RemoteInput.Builder(ActionReceiver.KEY_TEXT)
                     .setLabel(replyLabel)
-                    .setChoices(quickReplies)
+                    .setChoices(quickReplies.toTypedArray())
                     .build()
                 RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(input))
                 try {

@@ -1,4 +1,4 @@
-# WearSync 0.7.0
+# WearSync 0.8.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,19 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.8.0 / New in 0.8.0
+
+- Télécommande photo : la montre montre ce que voit l'iPhone et déclenche, tout de suite ou après 3 secondes. WearSync
+  doit être ouverte sur l'iPhone / Camera remote: the watch shows what the iPhone sees and takes the photo, at once or
+  after 3 seconds. WearSync must be open on the iPhone.
+- Rappels de santé, désactivés au départ : se lever, respirer, cœur élevé au repos. Sans valeur médicale / Health
+  reminders, off at first: stand up, breathe, high heart rate at rest. Without medical value.
+- Séances de respiration guidées par des vibrations / Breathing sessions guided by vibrations.
+- Réponses rapides personnalisées, dans l'app iPhone, Notifications > Réponses rapides / Your own short answers, in the
+  iPhone app, Notifications > Short answers.
+
+La photo et les réponses demandent les deux nouvelles apps. / The camera and the answers need both new apps.
 
 ## Nouveau dans la 0.7.0 / New in 0.7.0
 

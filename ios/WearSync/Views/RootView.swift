@@ -14,6 +14,7 @@ struct RootView: View {
         .sheet(isPresented: .constant(model.link.pairingCode != nil)) {
             PairingCodeView(code: model.link.pairingCode ?? "")
         }
+        .fullScreenCover(isPresented: .constant(model.camera.isPresented)) { CameraView() }
         .fullScreenCover(isPresented: .constant(model.ringer.isRinging)) { RingingView() }
     }
 }

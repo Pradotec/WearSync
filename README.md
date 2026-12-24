@@ -3,7 +3,7 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.7.0 passes its automated tests but **has not yet run on a real watch or iPhone**. See the
+> Version 0.8.0 passes its automated tests but **has not yet run on a real watch or iPhone**. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
 No account, no server, no analytics. The watch app has no Internet permission.
@@ -19,6 +19,9 @@ No account, no server, no analytics. The watch app has no Internet permission.
 | Calling from the watch: contacts, favourites, recent calls, keypad | written | if iOS connects to the watch as a hands-free device; the iPhone dials |
 | Sound of phone calls on the watch | written | if iOS connects to the watch as a hands-free device; Internet calls stay on the iPhone |
 | Music: track, play, pause, skip, volume | written | whatever app is playing on the iPhone |
+| Health reminders: stand up, breathe, high heart rate at rest | written | off at first; without medical value; the last one depends on how often the watch measures |
+| Camera remote with a live picture | written | WearSync must be open on the iPhone |
+| Your own short answers | written | set in the iPhone app |
 | Heart rate, steps, distance, floors to Apple Health | written | depends on the watch's sensors and permissions |
 | Sleep to Apple Health | written | with stages only if a sleep app on the watch shares them |
 | Recording workouts: heart rate, distance, pace, GPS route, energy | written | 12 kinds, no swimming; saved in Apple Health |

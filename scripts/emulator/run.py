@@ -170,6 +170,78 @@ async def pair(phone):
     await aside(screenshot, "2-paired")
 
 
+def watch_time():
+    return int(shell("date +%s"))
+
+
+async def answers(phone, app):
+    """The user's own short answers, set on the iPhone."""
+    await app.send(iphone_app.QUICK_REPLIES, iphone_app.strings(["Je pars du bureau", "Bisous"]))
+    message = await phone.post(Notification("com.apple.MobileSMS", "Hugo Petit", "Tu rentres quand ?"))
+    await until("the question is posted", lambda: is_posted("Hugo Petit"))
+    await open_home()
+    await tap("Notifications")
+    await tap("Hugo Petit")
+    await tap("Répondre")
+    await scroll_to("Je pars du bureau")
+    await aside(screenshot, "18-answers")
+    await phone.remove(message)
+
+
+async def camera(app):
+    """The iPhone's camera, seen and controlled from the watch."""
+    def asked(command):
+        return lambda: (iphone_app.CAMERA_COMMAND, command) in app.received
+
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CAMERA")
+    await until("the watch asks for the camera", asked(b"\1\0"), 15)
+    await app.send(iphone_app.CAMERA_STATUS, b"\0\0\0")
+    await see("Ouvrez WearSync sur l’iPhone")
+    await app.send(iphone_app.CAMERA_STATUS, b"\1\0\0")
+    await until("the watch asks for a picture", lambda: any(type == iphone_app.CAMERA_FRAME_REQUEST for type, _ in app.received), 10)
+    before = sum(type == iphone_app.CAMERA_FRAME_REQUEST for type, _ in app.received)
+    await app.send(iphone_app.CAMERA_FRAME, iphone_app.picture())
+    await see("Ce que voit l’appareil photo")
+    await until("the watch asks for the next picture", lambda: sum(type == iphone_app.CAMERA_FRAME_REQUEST for type, _ in app.received) > before, 10)
+    await aside(screenshot, "19-camera")
+    await tap("Dans 3 secondes")
+    await until("the iPhone is told to take a photo in 3 seconds", asked(b"\2\3"), 10)
+    await app.send(iphone_app.CAMERA_STATUS, b"\1\0\1")
+    await until("the watch says that the photo is saved", lambda: any("Photo enregistrée" in text for text, *_ in screen()), 10)
+    await open_home()
+    await until("the camera closes with the screen", asked(b"\4\0"), 10)
+
+
+async def breathing():
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.BREATHE")
+    await tap("1 min")
+    await until("the session guides", lambda: any(text in ("Inspirez", "Expirez") for text, *_ in screen()), 15)
+    await aside(screenshot, "20-breathe")
+    await see("Bravo", 80)
+
+
+async def sitting():
+    """The clock jumps to the next day at 11:00, long after the last steps."""
+    await aside(shell, "dumpsys battery unplug")
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HEALTH")
+    await tap("Rappels de santé")
+    await tap("Se lever")
+    await aside(screenshot, "21-reminders")
+    await aside(shell, "settings put global auto_time 0")
+    now = await aside(watch_time)
+    zone = await aside(shell, "date +%z")
+    offset = int(zone.strip()[:3]) * 3600
+    target = ((now + offset) // 86400 + 1) * 86400 + 11 * 3600 - offset
+    assert not await aside(is_posted, "moment de bouger"), "reminded too early"
+    log(await aside(shell, f"cmd alarm set-time {target}000", False))
+    if abs(await aside(watch_time) - target) > 60:
+        log(await aside(shell, f"su 0 date @{target}", False))
+    await until("the watch's clock jumped", lambda: abs(watch_time() - target) < 120, 10)
+    await until("the watch reminds to stand up", lambda: is_posted("moment de bouger"), 90)
+    await aside(screenshot, "22-stand")
+    await aside(shell, "dumpsys battery reset")
+
+
 async def everyday(phone):
     opened = time.monotonic()
     # A message arrives, with several packets of text, and leaves.
@@ -269,6 +341,11 @@ async def everyday(phone):
     await see("Dentiste")
     await aside(screenshot, "7-tile")
 
+    await answers(phone, app)
+    await camera(app)
+    await breathing()
+    await sitting()
+
     # A run, with the measurements that Health Services invents for tests.
     for action in ("USE_SYNTHETIC_PROVIDERS", "synthetic.user.START_RUNNING"):
         log(await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False))
@@ -308,7 +385,7 @@ async def everyday(phone):
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HEALTH")
     await see("Afficher sur la montre")
     await until("the watch asked for the health summary", lambda: any(type == iphone_app.HEALTH_SUMMARY_REQUEST for type, _ in app.received), 10)
-    now = time.time()
+    now = await aside(watch_time)
     await app.send(iphone_app.HEALTH_SUMMARY, iphone_app.health_summary(now, 8123, 5240, 312, 64, 55, (now - 30000, now - 3000, 432, 65, 98)))
     await see("5,24 km", 15)
     await aside(screenshot, "16-health")

@@ -195,6 +195,37 @@
     <string name="summary_empty">L’app Santé n’a rien pour aujourd’hui, ou ne le partage pas avec WearSync.</string>
     <string name="summary_from">Depuis l’app Santé, à %1$s</string>
     <string name="sleep_stages">Profond %1$s, paradoxal %2$s</string>
+    <string name="reminders">Rappels de santé</string>
+    <string name="stand_title">C’est le moment de bouger</string>
+    <string name="stand_text">Vous êtes assis depuis une heure. Quelques pas suffisent.</string>
+    <string name="breathe">Respirer</string>
+    <string name="breathe_title">Une minute pour respirer</string>
+    <string name="breathe_text">Touchez pour lancer une courte séance de respiration.</string>
+    <string name="high_heart_title">Cœur : %1$d BPM</string>
+    <string name="high_heart_text">Il est élevé depuis dix minutes, sans que vous marchiez. Ce n’est pas une mesure médicale. Si vous vous sentez mal, demandez de l’aide.</string>
+    <string name="remind_stand">Se lever</string>
+    <string name="remind_stand_detail">Après une heure sans marcher, de 9 h à 21 h</string>
+    <string name="remind_breathe">Respirer</string>
+    <string name="remind_breathe_detail">Une fois par jour</string>
+    <string name="remind_hour">À %1$d h</string>
+    <string name="remind_heart">Cœur élevé</string>
+    <string name="remind_heart_detail">Dix minutes au repos</string>
+    <string name="remind_from">À partir de %1$d BPM</string>
+    <string name="reminders_note">De simples indications, sans valeur médicale. La montre ne détecte pas les problèmes cardiaques et n’appelle personne.</string>
+    <string name="inhale">Inspirez</string>
+    <string name="exhale">Expirez</string>
+    <string name="breathe_done">Bravo</string>
+    <string name="camera">Appareil photo</string>
+    <string name="camera_waiting">Ouverture de l’appareil photo sur l’iPhone…</string>
+    <string name="camera_unavailable">Ouvrez WearSync sur l’iPhone déverrouillé et autorisez l’appareil photo.</string>
+    <string name="camera_needs_app">Connectez d’abord l’app WearSync de l’iPhone.</string>
+    <string name="take_photo">Prendre la photo</string>
+    <string name="take_photo_later">Dans 3 secondes</string>
+    <string name="switch_camera">Changer de caméra</string>
+    <string name="photo_saved">Photo enregistrée sur l’iPhone</string>
+    <string name="photo_failed">La photo n’a pas été enregistrée. Vérifiez sur l’iPhone que WearSync peut ajouter des photos.</string>
+    <string name="camera_preview">Ce que voit l’appareil photo de l’iPhone</string>
+    <string name="try_again">Réessayer</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

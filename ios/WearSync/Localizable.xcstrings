@@ -34,6 +34,17 @@
         }
       }
     },
+    "Add": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter"
+          }
+        }
+      }
+    },
     "Allow WearSync to use Bluetooth in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -52,6 +63,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autoriser l’accès complet dans Réglages"
+          }
+        }
+      }
+    },
+    "Allow in Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser dans Réglages"
           }
         }
       }
@@ -199,6 +221,17 @@
         }
       }
     },
+    "Camera remote": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécommande photo"
+          }
+        }
+      }
+    },
     "Change what WearSync may write in the Health app: your profile picture > Apps > WearSync.": {
       "extractionState": "manual",
       "localizations": {
@@ -239,6 +272,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Effacer aussi sur l’iPhone"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
           }
         }
       }
@@ -650,6 +694,17 @@
         }
       }
     },
+    "New answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle réponse"
+          }
+        }
+      }
+    },
     "No app has notified your watch yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -800,6 +855,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Désactivée"
+          }
+        }
+      }
+    },
+    "Offered on the watch when you answer in Messages. Without any here, the watch offers its own. They stay on your iPhone and your watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposées sur la montre quand vous répondez dans Messages. Si la liste est vide, la montre propose les siennes. Elles restent sur votre iPhone et votre montre."
           }
         }
       }
@@ -1057,6 +1123,17 @@
         }
       }
     },
+    "Short answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponses rapides"
+          }
+        }
+      }
+    },
     "Show on watch": {
       "extractionState": "manual",
       "localizations": {
@@ -1167,6 +1244,17 @@
         }
       }
     },
+    "Switch camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer de caméra"
+          }
+        }
+      }
+    },
     "Sync now": {
       "extractionState": "manual",
       "localizations": {
@@ -1196,6 +1284,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Système"
+          }
+        }
+      }
+    },
+    "Take the photo from your watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prenez la photo depuis votre montre."
           }
         }
       }
@@ -1328,6 +1427,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cet appareil ne prend pas en charge le Bluetooth LE."
+          }
+        }
+      }
+    },
+    "This device has no camera that WearSync can use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil n’a pas de caméra utilisable par WearSync."
           }
         }
       }
@@ -1482,6 +1592,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Caractéristiques GATT de WearSync"
+          }
+        }
+      }
+    },
+    "WearSync has no access to the camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync n’a pas accès à l’appareil photo."
+          }
+        }
+      }
+    },
+    "WearSync may not add photos to your library, so photos cannot be saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync ne peut pas ajouter de photos à votre photothèque : elles ne seraient pas enregistrées."
           }
         }
       }

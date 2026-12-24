@@ -111,6 +111,7 @@ class ActionReceiver : BroadcastReceiver() {
             DISMISS -> context.core.dismiss(id)
             END_CALL -> context.core.endCall()
             STOP_RINGING -> context.core.stopRinging()
+            CHECK_REMINDERS -> goAsync().let { pending -> context.core.health.checkReminders(pending::finish) }
         }
     }
 
@@ -120,6 +121,7 @@ class ActionReceiver : BroadcastReceiver() {
         const val DISMISS = "com.pradotec.wearsync.DISMISS"
         const val END_CALL = "com.pradotec.wearsync.END_CALL"
         const val STOP_RINGING = "com.pradotec.wearsync.STOP_RINGING"
+        const val CHECK_REMINDERS = "com.pradotec.wearsync.CHECK_REMINDERS"
         const val REPLY = "com.pradotec.wearsync.REPLY"
         const val EXTRA_ID = "id"
         const val EXTRA_SENDER = "sender"

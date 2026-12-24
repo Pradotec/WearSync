@@ -126,6 +126,8 @@ class MainActivity : ComponentActivity() {
             ACTION_WORKOUT -> openScreen = Route.WORKOUT
             ACTION_AGENDA -> openScreen = Route.AGENDA
             ACTION_CALLS -> openScreen = Route.CALLS
+            ACTION_BREATHE -> openScreen = Route.BREATHE
+            ACTION_CAMERA -> openScreen = Route.CAMERA
         }
         if (intent.hasExtra(EXTRA_ITEM)) openItem = intent.getIntExtra(EXTRA_ITEM, 0)
     }
@@ -136,6 +138,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_ACTIVITY = "com.pradotec.wearsync.ACTIVITY"
         const val ACTION_WORKOUT = "com.pradotec.wearsync.WORKOUT"
         const val ACTION_CALLS = "com.pradotec.wearsync.CALLS"
+        const val ACTION_BREATHE = "com.pradotec.wearsync.BREATHE"
+        const val ACTION_CAMERA = "com.pradotec.wearsync.CAMERA"
         const val ACTION_HEALTH = "com.pradotec.wearsync.HEALTH"
         const val ACTION_AGENDA = "com.pradotec.wearsync.AGENDA"
 

@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.core.content.edit
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.Goals
+import com.pradotec.wearsync.health.ReminderSettings
 import com.pradotec.wearsync.health.Vault
 import com.pradotec.wearsync.messages.NumberKind
 import com.pradotec.wearsync.messages.PhoneNumber
@@ -16,6 +17,7 @@ import com.pradotec.wearsync.protocol.ByteWriter
 import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
+import com.pradotec.wearsync.protocol.QuickReplies
 import com.pradotec.wearsync.protocol.WireException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
@@ -92,6 +94,24 @@ class Storage(context: Context) : Vault {
         get() = preferences.getBoolean(SEPARATION, false)
         set(value) = preferences.edit { putBoolean(SEPARATION, value) }
 
+    var quickReplies: List<String>
+        get() = try {
+            read(QUICK_REPLIES)?.let(QuickReplies::decode).orEmpty()
+        } catch (_: WireException) {
+            emptyList()
+        }
+        set(value) = write(QUICK_REPLIES, value.takeIf { it.isNotEmpty() }?.let(QuickReplies::encode))
+
+    var reminders: ReminderSettings
+        get() = ReminderSettings(
+            preferences.getBoolean(REMIND_STAND, false),
+            preferences.getInt(REMIND_BREATHE, OFF).takeIf { it != OFF },
+            preferences.getInt(REMIND_HEART, OFF).takeIf { it != OFF },
+        )
+        set(value) = preferences.edit {
+            putBoolean(REMIND_STAND, value.stand).putInt(REMIND_BREATHE, value.breatheAt ?: OFF).putInt(REMIND_HEART, value.heartRateAbove ?: OFF)
+        }
+
     var goals: Goals
         get() = Goals().let { Goals(preferences.getInt(GOAL_STEPS, it.steps), preferences.getInt(GOAL_ACTIVE, it.activeMinutes), preferences.getInt(GOAL_HOURS, it.hours)) }
         set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours) }
@@ -100,6 +120,7 @@ class Storage(context: Context) : Vault {
         agenda = Agenda()
         favourites = emptyList()
         healthSummary = null
+        quickReplies = emptyList()
         trustedPeer = null
         phoneAddress = null
         settings = NotificationSettings()
@@ -161,6 +182,11 @@ class Storage(context: Context) : Vault {
         const val HEALTH_SUMMARY = "healthSummary"
         const val FAVOURITES = "favourites"
         const val SEPARATION = "separation"
+        const val QUICK_REPLIES = "quickReplies"
+        const val REMIND_STAND = "remindStand"
+        const val REMIND_BREATHE = "remindBreathe"
+        const val REMIND_HEART = "remindHeart"
+        const val OFF = -1
         const val GOAL_STEPS = "goalSteps"
         const val GOAL_ACTIVE = "goalActive"
         const val GOAL_HOURS = "goalHours"

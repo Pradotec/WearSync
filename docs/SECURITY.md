@@ -40,6 +40,8 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Contacts and recent calls | never read by the iPhone app | read from iOS for a reply or when their screen opens, kept in memory for five minutes at most |
 | Favourite numbers | none | chosen by the user, encrypted, erased with "Forget iPhone" |
 | Apple Health summary | read only if the user turns it on, not stored | the last one, encrypted, erased when turned off or with "Forget iPhone" |
+| Camera | small pictures for the watch while its camera screen is open, never stored; photos go to the library, which WearSync can add to but not read | the last small picture, in memory, while the screen is open |
+| Short answers | in the app's preferences | encrypted, erased with "Forget iPhone" |
 | Calendar and reminders | read if turned on, never written except to complete a reminder | next 7 days, encrypted by an Android Keystore key, erased when turned off |
 | Location | only as the route of a workout, in Apple Health | only during an outdoor workout, then as health data |
 | Health | Apple Health; reads the weight, and the day for the summary below | encrypted queue, deleted once saved, 30 days at most |

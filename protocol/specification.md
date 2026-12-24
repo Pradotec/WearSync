@@ -88,6 +88,7 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0041 | FIND_STOP | both | |
 | 0x0050 | NOTIFICATION_SETTINGS | to watch | flags u8 (1 enabled, 2 hide content, 4 dismiss on iPhone), vibration u8, count u16, blocked bundle identifiers |
 | 0x0051 | NOTIFICATION_APPS | to iPhone | count u16, then identifier string, name string |
+| 0x0052 | QUICK_REPLIES | to watch | count u16, then strings: the user's short answers, or none to use the watch's own |
 | 0x0060 | LINK_STATUS | to iPhone | notifications u8 (0 unknown, 1 active, 2 unavailable, 3 not allowed on watch), received u32, MTU u16 |
 | 0x0070 | HEALTH_REQUEST | to watch | mask u32 of the kinds the iPhone can save |
 | 0x0071 | HEALTH_BATCH | to iPhone | batch id u64, batch |
@@ -97,9 +98,17 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0075 | HEALTH_SUMMARY_REQUEST | to iPhone | empty |
 | 0x0080 | AGENDA | to watch | count u16, then flags u8 (1 all day, 2 reminder), start u64, end u64, id string, title string, location string |
 | 0x0081 | REMINDER_DONE | to iPhone | id string |
+| 0x0090 | CAMERA_STATUS | to watch | state u8 (0 unavailable, 1 open, 2 busy), flags u8 (1 front camera), last photo u8 (0 none, 1 saved, 2 failed) |
+| 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
+| 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |
+| 0x0093 | CAMERA_COMMAND | to iPhone | command u8 (1 open, 2 take photo, 3 switch camera, 4 close), delay in seconds u8, for photos |
 
 An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
 have an id.
+
+The iPhone sends one CAMERA_FRAME for each request, and none otherwise: the watch asks for the next one when the last has
+arrived, so pictures never pile up on a slow link. It opens the camera only while its app is on screen, as iOS requires.
+Photos themselves are never sent.
 
 ## Health summary
 

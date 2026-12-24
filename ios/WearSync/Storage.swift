@@ -52,6 +52,12 @@ final class Storage {
         set { encode(newValue, "notificationSettings") }
     }
 
+    /// Offered on the watch instead of its own short answers, unless empty.
+    var quickReplies: [String] {
+        get { decode("quickReplies") ?? [] }
+        set { encode(newValue, "quickReplies") }
+    }
+
     var knownApps: [KnownApp] {
         get { decode("knownApps") ?? [] }
         set { encode(newValue, "knownApps") }

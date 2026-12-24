@@ -11,6 +11,7 @@ final class AppModel {
     let health: HealthModel
     let agenda: AgendaModel
     let summary: SummaryModel
+    let camera: CameraModel
 
     private(set) var battery: BatteryStatus?
     private(set) var linkStatus: LinkStatus?
@@ -27,6 +28,14 @@ final class AppModel {
         }
     }
 
+    var quickReplies: [String] {
+        didSet {
+            guard quickReplies != oldValue else { return }
+            storage.quickReplies = quickReplies
+            link.send(.quickReplies, QuickReplies.encode(quickReplies))
+        }
+    }
+
     @ObservationIgnored private let storage: Storage
     @ObservationIgnored private var pingStarted: ContinuousClock.Instant?
 
@@ -34,11 +43,13 @@ final class AppModel {
         self.storage = storage
         settings = storage.notificationSettings
         knownApps = storage.knownApps
+        quickReplies = storage.quickReplies
         let link = WatchLink(storage: storage, log: log)
         self.link = link
         health = HealthModel(log: log) { [weak link] in link?.send($0, $1) }
         agenda = AgendaModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         summary = SummaryModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
+        camera = CameraModel(log: log) { [weak link] in link?.send($0, $1) }
         link.onEstablished = { [weak self] in self?.sendEverything() }
         link.onMessage = { [weak self] in self?.receive($0) }
         ringer.onSilenced = { [weak self] in self?.link.send(.findStop) }
@@ -77,6 +88,7 @@ final class AppModel {
         let info = DeviceInfo(model: device.model, osVersion: "\(device.systemName) \(device.systemVersion)", appVersion: Self.version)
         link.send(.deviceInfo, info.encoded())
         link.send(.notificationSettings, settings.encoded())
+        link.send(.quickReplies, QuickReplies.encode(quickReplies))
         sendBattery()
         health.resume()
         agenda.sync()
@@ -106,6 +118,8 @@ final class AppModel {
                 summary.syncIfStale()
             case .reminderDone: agenda.complete(try Agenda.completedReminder(message.payload))
             case .healthSummaryRequest: summary.sync()
+            case .cameraCommand: if let command = try CameraCommand(decoding: message.payload) { camera.handle(command) }
+            case .cameraFrameRequest: camera.requestFrame()
             case .linkStatus: linkStatus = try LinkStatus(decoding: message.payload)
             case .notificationApps: merge(try KnownApp.decodeAll(message.payload))
             case .healthStatus: health.update(try HealthStatus(decoding: message.payload))

@@ -1,10 +1,14 @@
 package com.pradotec.wearsync
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
@@ -25,6 +29,7 @@ import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.DayActivity
 import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.HealthSync
+import com.pradotec.wearsync.health.ReminderSettings
 import com.pradotec.wearsync.media.AmsClient
 import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.media.RemoteCommand
@@ -37,6 +42,8 @@ import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.BatteryStatus
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ByteWriter
+import com.pradotec.wearsync.protocol.CameraAction
+import com.pradotec.wearsync.protocol.CameraStatus
 import com.pradotec.wearsync.protocol.ChannelEvent
 import com.pradotec.wearsync.protocol.DeviceInfo
 import com.pradotec.wearsync.protocol.Fragmenter
@@ -48,6 +55,7 @@ import com.pradotec.wearsync.protocol.LinkStatus
 import com.pradotec.wearsync.protocol.Message
 import com.pradotec.wearsync.protocol.MessageType
 import com.pradotec.wearsync.protocol.NotificationSettings
+import com.pradotec.wearsync.protocol.QuickReplies
 import com.pradotec.wearsync.protocol.Reassembler
 import com.pradotec.wearsync.protocol.SecureChannel
 import com.pradotec.wearsync.protocol.WireException
@@ -96,6 +104,11 @@ data class WatchState(
     val separationAlert: Boolean = false,
     val day: DayActivity = DayActivity(LocalDate.now()),
     val goals: Goals = Goals(),
+    val reminders: ReminderSettings = ReminderSettings(),
+    /** Offered when answering a message. */
+    val quickReplies: List<String> = emptyList(),
+    /** Null until the iPhone app says something about its camera. */
+    val camera: CameraStatus? = null,
 )
 
 /** Something read from the iPhone on demand. */
@@ -116,7 +129,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val thread = HandlerThread("wearsync").apply { start() }
     private val handler = Handler(thread.looper)
     private val storage = Storage(context)
-    private val notifier = Notifier(context)
+    private val notifier = Notifier(context, ::quickReplies)
     private val ringer = CallRinger(context, handler) { id ->
         update { it.copy(ringingCall = id) }
         if (id == null) notifier.restore(inbox::find, storage.settings)
@@ -153,6 +166,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             }
         },
         onDay = { day -> handler.post { update { it.copy(day = day) } } },
+        onReminder = { reminder ->
+            LinkLog.add("reminder: ${reminder.javaClass.simpleName}")
+            handler.post { notifier.remind(reminder) }
+        },
+        onNextReminder = ::scheduleReminders,
         send = { batch -> handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_BATCH, batch)) } },
         log = LinkLog::add,
     )
@@ -179,8 +197,13 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val mutable = MutableStateFlow(WatchState())
     val state: StateFlow<WatchState> = mutable
 
+    private val mutableFrame = MutableStateFlow<Bitmap?>(null)
+
+    /** What the iPhone's camera sees, only while the camera screen asks for it. */
+    val cameraFrame: StateFlow<Bitmap?> = mutableFrame
+
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, reminders = storage.reminders, quickReplies = quickReplies()) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -195,6 +218,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         }
         link.start()
         health.start()
+        health.setReminders(storage.reminders)
     }
 
     fun stop() = handler.post {
@@ -259,6 +283,31 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         update { it.copy(separationAlert = enabled) }
         if (!enabled) separation.cancel()
     }
+
+    fun setReminders(reminders: ReminderSettings) = handler.post {
+        storage.reminders = reminders
+        update { it.copy(reminders = reminders) }
+        health.setReminders(reminders)
+    }
+
+    /** Inexact, which needs no permission and lets the watch group its work. */
+    private fun scheduleReminders(atMs: Long?) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val intent = Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.CHECK_REMINDERS)
+        val pending = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (atMs == null) alarms.cancel(pending) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pending)
+    }
+
+    private fun quickReplies() = storage.quickReplies.ifEmpty { context.resources.getStringArray(R.array.quick_replies).toList() }
+
+    fun camera(action: CameraAction, delaySeconds: Int = 0) = handler.post {
+        if (action == CameraAction.CLOSE) mutableFrame.value = null
+        if (action == CameraAction.OPEN) update { it.copy(camera = null) }
+        if (channel.isEstablished) perform(channel.send(MessageType.CAMERA_COMMAND, action.encode(delaySeconds)))
+    }
+
+    /** Each picture is asked for, so that the link never fills up with old ones. */
+    fun requestCameraFrame() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.CAMERA_FRAME_REQUEST)) }
 
     fun media(command: RemoteCommand) {
         handler.post { link.sendMediaCommand(command) }
@@ -442,7 +491,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         reassembler.reset()
         health.onDisconnected()
         handler.removeCallbacks(ringTimer)
-        update { it.copy(appConnected = false, pairingCode = null, ringingPhone = false) }
+        update { it.copy(appConnected = false, pairingCode = null, ringingPhone = false, camera = null) }
+        mutableFrame.value = null
     }
 
     override fun onFragment(fragment: ByteArray) {
@@ -538,6 +588,16 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.QUICK_REPLIES -> {
+                storage.quickReplies = QuickReplies.decode(message.payload)
+                update { it.copy(quickReplies = quickReplies()) }
+            }
+            MessageType.CAMERA_STATUS -> CameraStatus.decode(message.payload).let { status ->
+                if (status.state == CameraStatus.State.UNAVAILABLE) mutableFrame.value = null
+                update { it.copy(camera = status) }
+            }
+            MessageType.CAMERA_FRAME ->
+                mutableFrame.value = BitmapFactory.decodeByteArray(message.payload, 0, message.payload.size) ?: throw WireException("not a picture")
             MessageType.UNPAIR -> erasePhone()
             else -> Unit // from a newer version
         }
@@ -572,6 +632,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
                 favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null,
+                quickReplies = quickReplies(), camera = null,
             )
         }
         link.restart()

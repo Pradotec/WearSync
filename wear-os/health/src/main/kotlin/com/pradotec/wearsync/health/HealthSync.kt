@@ -2,7 +2,10 @@ package com.pradotec.wearsync.health
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.concurrent.futures.await
@@ -51,6 +54,9 @@ class HealthSync(
     private val listener: PassiveListenerServiceClass,
     private val onStatus: (HealthStatus) -> Unit,
     private val onDay: (DayActivity) -> Unit,
+    private val onReminder: (HealthReminder) -> Unit,
+    /** When to call [checkReminders], or null for never. */
+    private val onNextReminder: (Long?) -> Unit,
     private val send: (ByteArray) -> Unit,
     private val log: (String) -> Unit,
 ) {
@@ -83,6 +89,7 @@ class HealthSync(
 
     private val heartRate = SampleThinner()
     private val sums = SUMMED.keys.associateWith { IncrementSummer() }
+    private val reminders = Reminders(System.currentTimeMillis())
     private val sleep = SleepTracker(
         load = { SleepTracker.State(queue.state(ASLEEP_SINCE), queue.state(LAST_SEEN) ?: 0) },
         save = {
@@ -146,6 +153,27 @@ class HealthSync(
         outstanding = null
     }
 
+    fun setReminders(settings: ReminderSettings) = run("reminders") {
+        reminders.settings = settings
+        scheduleReminders()
+    }
+
+    /** [done] is called in any case. */
+    fun checkReminders(done: () -> Unit) {
+        scope.launch {
+            guarded("reminders") {
+                val plugged = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+                val exercising = queue.windows().any { it.endMs == Long.MAX_VALUE }
+                val idle = plugged != 0 || exercising || queue.state(ASLEEP_SINCE) != null
+                reminders.due(System.currentTimeMillis(), ZoneId.systemDefault(), idle).forEach(onReminder)
+                scheduleReminders()
+            }
+            done()
+        }
+    }
+
+    private fun scheduleReminders() = onNextReminder(reminders.nextMs(System.currentTimeMillis(), ZoneId.systemDefault()))
+
     fun clear() = run("erasure") {
         queue.clear()
         setDay(DayActivity(LocalDate.now()))
@@ -167,8 +195,11 @@ class HealthSync(
             }
             val kept = if (kind == HealthKind.DISTANCE) points.filter { point -> windows.none { it.distance && point in it } } else points
             store(kind, sums.getValue(kind).add(kept))
+            if (kind == HealthKind.STEPS) reminders.onSteps(points)
             if (kind == HealthKind.STEPS) setDay(today().withSteps(points, ZoneId.systemDefault(), windows.map { it.startMs..it.endMs }))
         }
+        windows.forEach { reminders.onMoved(minOf(it.endMs, System.currentTimeMillis())) }
+        reminders.onHeartBeats(beats, System.currentTimeMillis())?.let(onReminder)
         data.getData(DataType.STEPS_DAILY).lastOrNull()?.let {
             val total = Quantity(it.getStartInstant(boot).toEpochMilli(), it.getEndInstant(boot).toEpochMilli(), it.value.toDouble())
             setDay(today().withTotal(total, ZoneId.systemDefault()))

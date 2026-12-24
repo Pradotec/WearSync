@@ -205,6 +205,38 @@
     <string name="sleep_stages">Deep %1$s, REM %2$s</string>
     <string name="kilocalories" translatable="false">%1$s kcal</string>
     <string name="hours_minutes" translatable="false">%1$d h %2$02d</string>
+    <string name="reminders">Health reminders</string>
+    <string name="stand_title">Time to move</string>
+    <string name="stand_text">You have been sitting for an hour. A few steps are enough.</string>
+    <string name="breathe">Breathe</string>
+    <string name="breathe_title">A minute to breathe</string>
+    <string name="breathe_text">Tap to start a short breathing session.</string>
+    <string name="high_heart_title">Heart rate: %1$d BPM</string>
+    <string name="high_heart_text">It has been high for ten minutes, without steps. This is not a medical measurement. If you feel unwell, ask for help.</string>
+    <string name="remind_stand">Stand up</string>
+    <string name="remind_stand_detail">After an hour without walking, from 9 am to 9 pm</string>
+    <string name="remind_breathe">Breathe</string>
+    <string name="remind_breathe_detail">Once a day</string>
+    <string name="remind_hour">At %1$d:00</string>
+    <string name="remind_heart">High heart rate</string>
+    <string name="remind_heart_detail">Ten minutes at rest</string>
+    <string name="remind_from">From %1$d BPM</string>
+    <string name="reminders_note">Only indications, without medical value. The watch does not detect heart problems and calls no one.</string>
+    <string name="inhale">Breathe in</string>
+    <string name="exhale">Breathe out</string>
+    <string name="breathe_minutes" translatable="false">%1$d min</string>
+    <string name="breathe_done">Well done</string>
+    <string name="camera">Camera</string>
+    <string name="camera_waiting">Opening the camera on the iPhone…</string>
+    <string name="camera_unavailable">Open WearSync on the iPhone, unlocked, and allow the camera.</string>
+    <string name="camera_needs_app">Connect the WearSync app on the iPhone first.</string>
+    <string name="take_photo">Take photo</string>
+    <string name="take_photo_later">In 3 seconds</string>
+    <string name="switch_camera">Switch camera</string>
+    <string name="photo_saved">Photo saved on the iPhone</string>
+    <string name="photo_failed">The photo was not saved. Check on the iPhone that WearSync may add photos.</string>
+    <string name="camera_preview">What the iPhone camera sees</string>
+    <string name="try_again">Try again</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

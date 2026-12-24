@@ -55,6 +55,7 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let findStop = Self(rawValue: 0x0041)
     public static let notificationSettings = Self(rawValue: 0x0050)
     public static let notificationApps = Self(rawValue: 0x0051)
+    public static let quickReplies = Self(rawValue: 0x0052)
     public static let linkStatus = Self(rawValue: 0x0060)
     public static let healthRequest = Self(rawValue: 0x0070)
     public static let healthBatch = Self(rawValue: 0x0071)
@@ -64,6 +65,10 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let healthSummaryRequest = Self(rawValue: 0x0075)
     public static let agenda = Self(rawValue: 0x0080)
     public static let reminderDone = Self(rawValue: 0x0081)
+    public static let cameraStatus = Self(rawValue: 0x0090)
+    public static let cameraFrame = Self(rawValue: 0x0091)
+    public static let cameraFrameRequest = Self(rawValue: 0x0092)
+    public static let cameraCommand = Self(rawValue: 0x0093)
 }
 
 public struct DeviceInfo: Equatable, Sendable, Codable {
