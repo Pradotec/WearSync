@@ -42,6 +42,9 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     /** When each notification other than a call vibrated last. */
     private val alertedAtMs = mutableMapOf<Int, Long>()
 
+    /** Whether the group has its summary. */
+    private var summarized = false
+
     /** Taken away while a call rings. */
     private val withdrawn = mutableSetOf<Int>()
 
@@ -79,6 +82,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             is InboxChange.Cancel -> {
                 shown.remove(change.id)
                 manager.cancel(change.id)
+                summarize()
             }
             // A disconnected item keeps its notification as it is: only its actions stop working.
             is InboxChange.Post -> if (change.item.live) post(change.item, change.alert, settings)
@@ -88,6 +92,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     fun clear() {
         shown.keys.forEach(manager::cancel)
         shown.clear()
+        summarize()
     }
 
     @SuppressLint("MissingPermission") // `allowed` checks it.
@@ -100,6 +105,31 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         shown[item.id] = content
         if (alert && notification.isCall) clearScreen() else if (alert) alertedAtMs[item.id] = SystemClock.elapsedRealtime()
         manager.notify(item.id, build(item, alert, settings, sent = null))
+        summarize()
+    }
+
+    /**
+     * Android 16 makes a summary itself, three seconds later, for notifications that have none.
+     * Wear OS then vibrates a second time.
+     */
+    @SuppressLint("MissingPermission")
+    private fun summarize() {
+        if (shown.isEmpty() != summarized) return
+        summarized = shown.isNotEmpty()
+        if (!summarized) return manager.cancel(SUMMARY_ID)
+        manager.notify(
+            SUMMARY_ID,
+            NotificationCompat.Builder(context, NORMAL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.notifications))
+                .setGroup(GROUP)
+                .setGroupSummary(true)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                .setSilent(true)
+                .setLocalOnly(true)
+                .setContentIntent(open(null))
+                .build(),
+        )
     }
 
     /** Ends the "sending" state Android shows, and says what became of the answer. */
@@ -171,14 +201,12 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setWhen(item.receivedAtMs)
-            // A group of its own, or Android 16 bundles it with others, which silences it as well.
-            .setGroup(if (call) "call-${item.id}" else notification.appId)
+            // A call has a group of its own, or Android 16 bundles it with others, which silences it as well.
+            .setGroup(if (call) "call-${item.id}" else GROUP)
             .setCategory(if (call) NotificationCompat.CATEGORY_CALL else category(notification.category))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSilent(!alert || (settings.vibration == Vibration.OFF && !call))
-            // Wear OS vibrates again for a silent update of a notification that alerted, unless told this.
-            .setOnlyAlertOnce(!alert)
             .setOngoing(notification.category == Category.INCOMING_CALL)
             .setFullScreenIntent(if (call && alert) callScreen() else null, true)
             .setLocalOnly(true)
@@ -391,6 +419,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val BREATHE_ID = 1_000_000_009
         private const val HEART_ID = 1_000_000_010
         private const val BATTERY_ID = 1_000_000_011
+        private const val SUMMARY_ID = 1_000_000_012
+        private const val GROUP = "notifications"
 
         @StringRes
         fun describe(result: ReplyResult): Int = when (result) {
