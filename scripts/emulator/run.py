@@ -186,6 +186,10 @@ async def answers(phone, app):
     message = await phone.post(Notification("com.apple.MobileSMS", "Hugo Petit", "Tu rentres quand ?"))
     await until("the question is posted", lambda: is_posted("Hugo Petit"))
     await until("it vibrates", lambda: vibrations() - before, 10)
+    # The app's name replaces its identifier three seconds later.
+    await asyncio.sleep(5)
+    assert len(made := await aside(vibrations) - before) == 1, f"one message vibrates {len(made)} times"
+    log("ok: only once")
     await open_home()
     await tap("Notifications")
     await tap("Hugo Petit")

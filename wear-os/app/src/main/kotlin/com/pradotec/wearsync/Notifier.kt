@@ -177,6 +177,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSilent(!alert || (settings.vibration == Vibration.OFF && !call))
+            // Wear OS vibrates again for a silent update of a notification that alerted, unless told this.
+            .setOnlyAlertOnce(!alert)
             .setOngoing(notification.category == Category.INCOMING_CALL)
             .setFullScreenIntent(if (call && alert) callScreen() else null, true)
             .setLocalOnly(true)

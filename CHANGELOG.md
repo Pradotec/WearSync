@@ -16,6 +16,7 @@
   the watch: steps and active minutes of the last seven days, and the last workouts.
 - Siri et l'app Raccourcis, sur l'iPhone : faire sonner la montre, connaître sa batterie / Siri and Shortcuts on the
   iPhone: ring the watch, get its battery level.
+- Le premier message d'une app ne vibre plus deux fois / The first message of an app no longer vibrates twice.
 
 ## Nouveau dans la 0.9.0 / New in 0.9.0
 
