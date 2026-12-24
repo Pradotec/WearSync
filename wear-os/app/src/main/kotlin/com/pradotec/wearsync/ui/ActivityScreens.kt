@@ -113,7 +113,7 @@ internal fun HistoryScreen(state: WatchState) {
     ListScreen(R.string.my_week) {
         items((0L until History.DAYS).map(today::minusDays)) { date ->
             val day = days[date]
-            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) {}) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(date.format(formatter), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(day?.let { stringResource(R.string.day_figures, it.steps, it.activeMinutes) } ?: stringResource(R.string.not_measured))
                 if (day != null) {
@@ -130,7 +130,7 @@ internal fun HistoryScreen(state: WatchState) {
                 if (workout.metres > 0) stringResource(R.string.kilometres, workout.metres / 1_000.0) else null,
                 if (workout.heartRate > 0) stringResource(R.string.current_heart_rate, workout.heartRate) else null,
             )
-            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) {}) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(title(workout.activity)), style = MaterialTheme.typography.titleSmall)
                 Text(
                     DateUtils.formatDateTime(context, workout.startMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL),
