@@ -214,7 +214,7 @@
     <string name="high_heart_title">Heart rate: %1$d BPM</string>
     <string name="high_heart_text">It has been high for ten minutes, without steps. This is not a medical measurement. If you feel unwell, ask for help.</string>
     <string name="remind_stand">Stand up</string>
-    <string name="remind_stand_detail">After an hour without walking, from 9 am to 9 pm</string>
+    <string name="remind_stand_detail">After 1 h sitting, 9 am to 9 pm</string>
     <string name="remind_breathe">Breathe</string>
     <string name="remind_breathe_detail">Once a day</string>
     <string name="remind_hour">At %1$d:00</string>

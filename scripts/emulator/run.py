@@ -222,7 +222,6 @@ async def breathing():
 
 async def sitting():
     """The clock jumps to the next day at 11:00, long after the last steps."""
-    await aside(shell, "dumpsys battery unplug")
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HEALTH")
     await tap("Rappels de santé")
     await tap("Se lever")
@@ -239,7 +238,6 @@ async def sitting():
     await until("the watch's clock jumped", lambda: abs(watch_time() - target) < 120, 10)
     await until("the watch reminds to stand up", lambda: is_posted("moment de bouger"), 90)
     await aside(screenshot, "22-stand")
-    await aside(shell, "dumpsys battery reset")
 
 
 async def everyday(phone):

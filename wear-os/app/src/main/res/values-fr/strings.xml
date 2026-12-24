@@ -204,7 +204,7 @@
     <string name="high_heart_title">Cœur : %1$d BPM</string>
     <string name="high_heart_text">Il est élevé depuis dix minutes, sans que vous marchiez. Ce n’est pas une mesure médicale. Si vous vous sentez mal, demandez de l’aide.</string>
     <string name="remind_stand">Se lever</string>
-    <string name="remind_stand_detail">Après une heure sans marcher, de 9 h à 21 h</string>
+    <string name="remind_stand_detail">Après 1 h assis, de 9 h à 21 h</string>
     <string name="remind_breathe">Respirer</string>
     <string name="remind_breathe_detail">Une fois par jour</string>
     <string name="remind_hour">À %1$d h</string>
