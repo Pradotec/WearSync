@@ -22,10 +22,12 @@ real Apple Health. Only the plan below does.
 `.github/workflows/emulator.yml` runs the release APK in the Wear OS 6 emulator (API 36), against a fake iPhone written
 from Apple's ANCS and AMS documentation (`scripts/emulator/`). It pairs without the iPhone app, then checks messages,
 long texts, clearing, calls (watch at rest, and WearSync open), declining, music, reconnection and restart after a crash.
-It passed on 2026-12-23.
+It also covers the agenda, the tile, a workout, the rings, the health summary and the left-behind alert. Calls placed
+from the watch run apart, four times: contacts, a favourite, calling back, hanging up and refusing 112. Wear OS often
+needs restarts there before it offers the iPhone as a line (see `BLUETOOTH.md`). Everything passed on 2026-12-24.
 
 It proves nothing about a real iPhone, the OnePlus Watch 4 or its battery management. It does not cover replies, call
-sound, health, or the iPhone app.
+sound, Apple Health itself, or the iPhone app: a script stands in for them.
 
 Known limit there: with the watch in use on its face, a call that closely follows a message vibrated and showed its
 icon, but its screen had not opened after two seconds. Check it in T-10.
