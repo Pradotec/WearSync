@@ -91,12 +91,6 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         }
     }
 
-    /** For a call that Wear OS did not show. */
-    fun announceAgain(item: InboxItem, settings: NotificationSettings) {
-        manager.cancel(item.id)
-        post(item, alert = true, settings)
-    }
-
     fun clear() {
         shown.keys.forEach(manager::cancel)
         shown.clear()

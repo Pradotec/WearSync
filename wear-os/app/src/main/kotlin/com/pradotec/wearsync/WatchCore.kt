@@ -160,9 +160,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private var dreaming = false
     private var dreamingSinceMs = 0L
     private var held: List<InboxChange>? = null
-    private var calledAsleep: Int? = null
-    private val release = Runnable { releaseHeld() }
-    private val awake = Runnable { onAwake() }
+    private val release = Runnable { releaseUnlessDreaming() }
+    private val giveUp = Runnable { releaseHeld() }
+    private val awake = Runnable { releaseHeld() }
     private val dreamReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             dreaming = intent.action == Intent.ACTION_DREAMING_STARTED
@@ -807,25 +807,22 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         }
         if (!asleep) return notifier.apply(changes, storage.settings)
         releaseHeld()
-        calledAsleep = call.item.id
         held = changes
         handler.postDelayed(release, wakeIn + WAKE_UP_MS)
     }
 
     /**
-     * Wear OS loses a call shown before it has left its ambient mode, which may take from a tenth of a second to
-     * several. So the call is held back until then, or shown again if that took longer than [WAKE_UP_MS].
+     * Wear OS loses a call shown before it has left its ambient mode, which may take several seconds. So the call is
+     * held back until then. Showing it early and again afterwards does not work: that takes the first one away.
      */
-    private fun onAwake() {
-        if (held != null) return releaseHeld()
-        val id = calledAsleep?.takeIf { it == ringer.ringing } ?: return
-        calledAsleep = null
-        inbox.find(id)?.let { notifier.announceAgain(it, storage.settings) }
+    private fun releaseUnlessDreaming() {
+        if (dreaming) handler.postDelayed(giveUp, STILL_DREAMING_MS) else releaseHeld()
     }
 
     /** Shows what is still true of the changes held back. */
     private fun releaseHeld() {
         handler.removeCallbacks(release)
+        handler.removeCallbacks(giveUp)
         val changes = held ?: return
         held = null
         notifier.apply(
@@ -851,6 +848,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val MEDIA_REGISTRATION_MS = 4_000L
         const val RENAME_MS = 3_000L
         const val WAKE_UP_MS = 1_000L
+        const val STILL_DREAMING_MS = 5_000L
 
         /** Woken while it goes to its ambient mode, Wear OS stays stuck for five seconds and loses the call. */
         const val FALL_ASLEEP_MS = 2_000L
