@@ -141,8 +141,8 @@ def is_posted(text):
 
 
 def vibrations():
-    """Those the app's notifications made, as Android remembers them."""
-    return {line.strip() for line in shell("dumpsys vibrator_manager", False).splitlines() if PACKAGE in line and "NOTIFICATION" in line.upper()}
+    """Those for the app's notifications. On Wear OS the system's interface makes them, and logs each one."""
+    return {line for line in shell("logcat -d -s SysUI:I", False).splitlines() if "HapticEventLogger" in line and f"sp={PACKAGE}," in line}
 
 
 def has_line():
