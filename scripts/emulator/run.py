@@ -312,6 +312,26 @@ async def sitting():
     await aside(screenshot, "22-stand")
 
 
+async def watch_face():
+    """The home button opens the list of apps when the watch face is already there."""
+    for _ in range(4):
+        if any(text.startswith("Watch face") for text, *_ in await aside(screen)):
+            return
+        await aside(shell, "input keyevent KEYCODE_HOME")
+        await asyncio.sleep(2)
+    raise AssertionError(f"no watch face: {await aside(screen)}")
+
+
+async def sleeping_call(phone, caller, rest):
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await until("the screen is off", lambda: "mWakefulness=Awake" not in shell("dumpsys power"), 10)
+    await asyncio.sleep(rest)
+    call = await phone.post(Notification("com.apple.mobilephone", caller, "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+    await see(caller, 15)
+    await phone.remove(call)
+    await until("the call is gone", lambda: not is_posted(caller), 10)
+
+
 async def everyday(phone):
     opened = time.monotonic()
     # A message arrives, with several packets of text, and leaves.
@@ -358,16 +378,26 @@ async def everyday(phone):
 
     # Wear OS may lose a call that arrives as its ambient mode starts or ends, so at several moments.
     for number, rest in enumerate((0, 0.2, 0.5, 1, 4)):
-        await aside(shell, "input keyevent KEYCODE_HOME")
-        await asyncio.sleep(1)
-        await aside(shell, "input keyevent KEYCODE_SLEEP")
-        await until("the screen is off", lambda: "mWakefulness=Awake" not in shell("dumpsys power"), 10)
-        await asyncio.sleep(rest)
-        caller = f"Appelant {number}"
-        call = await phone.post(Notification("com.apple.mobilephone", caller, "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
-        await see(caller, 15)
+        await watch_face()
+        await sleeping_call(phone, f"Appelant {number}", rest)
+
+    # What the system does over its own list of apps is measured, not required.
+    await watch_face()
+    await aside(shell, "input keyevent KEYCODE_HOME")
+    await asyncio.sleep(1)
+    log(f"open: {[text for text, *_ in await aside(screen)][:3]}")
+    for name, asleep in (("awake", False), ("asleep", True)):
+        if asleep:
+            await aside(shell, "input keyevent KEYCODE_SLEEP")
+            await asyncio.sleep(4)
+        call = await phone.post(Notification("com.apple.mobilephone", "Liste", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+        for step in range(5):
+            await asyncio.sleep(0.7)
+            await aside(screenshot, f"3-call-list-{name}-{step}")
+        log(f"over the list of apps, {name}: {[text for text, *_ in await aside(screen)][:4]}")
         await phone.remove(call)
-        await until("the call is gone", lambda: not is_posted(caller), 10)
+        await until("the call is gone", lambda: not is_posted("Liste"), 10)
+        await asyncio.sleep(2)
 
     # The same while the app is open, for an app that only sends a notification. The caller hangs up.
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
