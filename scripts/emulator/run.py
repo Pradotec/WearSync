@@ -209,7 +209,8 @@ async def reminder(app):
     await aside(shell, "input text Pain")
     await asyncio.sleep(1)
     await aside(screenshot, "24-keyboard")
-    await aside(shell, "input keyevent KEYCODE_ENTER")
+    # The arrow that sends, which the screen reader of this script does not see.
+    await aside(shell, "input tap 377 132")
     await tap("Demain à 9 h")
     title = b"\0\4Pain"
     sent = await until("the iPhone is asked to add the reminder", lambda: next((p for t, p in app.received if t == iphone_app.REMINDER_ADD), None), 10)
