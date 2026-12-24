@@ -804,7 +804,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         }
         if (!asleep) return notifier.apply(changes, storage.settings)
         releaseHeld()
-        calledAsleep = call?.item?.id
+        calledAsleep = call.item.id
         held = changes
         handler.postDelayed(release, WAKE_UP_MS)
     }
