@@ -140,6 +140,11 @@ def is_posted(text):
     return any(text in part for part in posted())
 
 
+def vibrations():
+    """Those the app's notifications made, as Android remembers them."""
+    return {line.strip() for line in shell("dumpsys vibrator_manager", False).splitlines() if PACKAGE in line and "NOTIFICATION" in line.upper()}
+
+
 def has_line():
     """Whether Android's phone system can call through the iPhone."""
     return "HfpClientConnectionService" in shell("dumpsys telecom", False)
@@ -177,8 +182,10 @@ def watch_time():
 async def answers(phone, app):
     """The user's own short answers, set on the iPhone."""
     await app.send(iphone_app.QUICK_REPLIES, iphone_app.strings(["Je pars du bureau", "Bisous"]))
+    before = await aside(vibrations)
     message = await phone.post(Notification("com.apple.MobileSMS", "Hugo Petit", "Tu rentres quand ?"))
     await until("the question is posted", lambda: is_posted("Hugo Petit"))
+    await until("it vibrates", lambda: vibrations() - before, 10)
     await open_home()
     await tap("Notifications")
     await tap("Hugo Petit")
@@ -190,6 +197,13 @@ async def answers(phone, app):
     await tap("Hugo Petit")
     await tap("Muet 1 h")
     await see("ne vibre pas jusqu", 10)
+    before = await aside(vibrations)
+    muted = await phone.post(Notification("com.apple.MobileSMS", "Lina Morel", "Et moi ?"))
+    await until("a message of the muted app is posted", lambda: is_posted("Lina Morel"))
+    await asyncio.sleep(3)
+    assert not (extra := await aside(vibrations) - before), f"a muted app vibrates: {extra}"
+    log("ok: it does not vibrate")
+    await phone.remove(muted)
     await phone.remove(message)
 
 
@@ -435,6 +449,11 @@ async def everyday(phone):
     # The emulator's wearer walks briskly all the time: the run must not count on top of its own steps.
     active, connected = int(re.search(r"(\d+) min actives", rings).group(1)), (time.monotonic() - opened) / 60
     assert 1 <= active <= connected, f"{active} active minutes in {connected:.1f}"
+    await tap("Ma semaine")
+    await see("min actives", 10)
+    await aside(screenshot, "27-week")
+    await scroll_to("Course", 12)
+    await aside(screenshot, "28-workouts")
 
     # The day in Apple Health, asked for when the screen opens.
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HEALTH")

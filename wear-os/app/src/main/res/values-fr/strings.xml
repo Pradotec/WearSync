@@ -252,6 +252,10 @@
     <string name="heart_failed">Cette montre ne permet pas aux apps de mesurer le cœur.</string>
     <string name="heart_note">Une indication, sans valeur médicale.</string>
     <string name="heart_needs_access">Autorisez l’accès à la fréquence cardiaque.</string>
+    <string name="my_week">Ma semaine</string>
+    <string name="day_figures">%1$d pas, %2$d min actives</string>
+    <string name="not_measured">Pas de mesure</string>
+    <string name="last_workouts">Derniers entraînements</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

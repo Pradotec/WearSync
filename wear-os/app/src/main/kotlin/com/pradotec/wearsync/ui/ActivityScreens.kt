@@ -3,19 +3,26 @@ package com.pradotec.wearsync.ui
 import android.os.SystemClock
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,6 +30,7 @@ import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Slider
@@ -32,12 +40,14 @@ import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.health.DayActivity
 import com.pradotec.wearsync.health.Goals
+import com.pradotec.wearsync.health.History
 import com.pradotec.wearsync.health.WorkoutChoice
 import com.pradotec.wearsync.health.WorkoutState
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.WorkoutActivity
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val Orange = Color(0xFFFF9F43)
@@ -67,6 +77,7 @@ internal fun ActivityScreen(state: WatchState, open: (String) -> Unit) = ListScr
         )
     }
     action(R.string.workout) { open(Route.WORKOUT) }
+    action(R.string.my_week) { open(Route.HISTORY) }
     action(R.string.goals) { open(Route.GOALS) }
     note(R.string.rings_meaning)
 }
@@ -92,6 +103,44 @@ private fun Ring(progress: Float, color: Color, size: Int) = CircularProgressInd
     colors = ProgressIndicatorDefaults.colors(indicatorColor = color, trackColor = color.copy(alpha = 0.2f)),
     strokeWidth = 11.dp,
 )
+
+@Composable
+internal fun HistoryScreen(state: WatchState) {
+    val today = LocalDate.now()
+    // The day under way, or the last one when nothing was measured since, is not in the history yet.
+    val days = state.activityHistory.with(state.day).days.associateBy { it.date }
+    val formatter = remember { DateTimeFormatter.ofPattern("EEE d") }
+    ListScreen(R.string.my_week) {
+        items((0L until History.DAYS).map(today::minusDays)) { date ->
+            val day = days[date]
+            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) {}) {
+                Text(date.format(formatter), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(day?.let { stringResource(R.string.day_figures, it.steps, it.activeMinutes) } ?: stringResource(R.string.not_measured))
+                if (day != null) {
+                    val part = (day.steps.toFloat() / state.goals.steps).coerceIn(0.01f, 1f)
+                    Box(Modifier.fillMaxWidth(part).height(4.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                }
+            }
+        }
+        if (state.activityHistory.workouts.isNotEmpty()) item { ListHeader { Text(stringResource(R.string.last_workouts)) } }
+        items(state.activityHistory.workouts) { workout ->
+            val context = LocalContext.current
+            val figures = listOfNotNull(
+                DateUtils.formatElapsedTime(workout.activeMs / 1_000),
+                if (workout.metres > 0) stringResource(R.string.kilometres, workout.metres / 1_000.0) else null,
+                if (workout.heartRate > 0) stringResource(R.string.current_heart_rate, workout.heartRate) else null,
+            )
+            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics(mergeDescendants = true) {}) {
+                Text(stringResource(title(workout.activity)), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    DateUtils.formatDateTime(context, workout.startMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(figures.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
 
 @Composable
 internal fun GoalsScreen(goals: Goals, core: WatchCore) = ListScreen(R.string.goals) {

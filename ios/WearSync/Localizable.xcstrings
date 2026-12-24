@@ -540,6 +540,17 @@
         }
       }
     },
+    "Gives the battery level of the watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donne le niveau de batterie de la montre."
+          }
+        }
+      }
+    },
     "Health": {
       "extractionState": "manual",
       "localizations": {
@@ -679,6 +690,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "MTU"
+          }
+        }
+      }
+    },
+    "Makes the watch ring until you stop it on the watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fait sonner la montre jusqu’à ce que vous l’arrêtiez sur la montre."
           }
         }
       }
@@ -980,6 +1002,17 @@
         }
       }
     },
+    "Pair your watch in WearSync first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Associez d’abord votre montre dans WearSync."
+          }
+        }
+      }
+    },
     "Pairing was declined.": {
       "extractionState": "manual",
       "localizations": {
@@ -1053,6 +1086,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fréquence cardiaque au repos"
+          }
+        }
+      }
+    },
+    "Ring my watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire sonner ma montre"
           }
         }
       }
@@ -1717,6 +1761,28 @@
         }
       }
     },
+    "Your watch does not answer. It may be out of reach.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre montre ne répond pas. Elle est peut-être hors de portée."
+          }
+        }
+      }
+    },
+    "Your watch is at %lld percent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre montre est à %lld pour cent."
+          }
+        }
+      }
+    },
     "Your watch is linked and encrypted.": {
       "extractionState": "manual",
       "localizations": {
@@ -1735,6 +1801,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre montre cherche cet iPhone"
+          }
+        }
+      }
+    },
+    "Your watch is ringing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre montre sonne."
           }
         }
       }

@@ -3,7 +3,7 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.9.0 passes its automated tests but **has not yet run on a real watch or iPhone**. See the
+> Version 0.10.0 passes its automated tests but **has not yet run on a real watch or iPhone**. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
 No account, no server, no analytics. The watch app has no Internet permission.
@@ -24,6 +24,8 @@ No account, no server, no analytics. The watch app has no Internet permission.
 | New messages from the watch | written | to one contact, through Messages; the iPhone sends them |
 | Adding reminders from the watch | written | with the calendar turned on in the iPhone app |
 | Low battery warnings, both ways | written | on the iPhone, only if turned on |
+| The week and the last workouts on the watch | written | from its own measurements, encrypted on the watch |
+| Siri and Shortcuts on the iPhone | written | ring the watch, get its battery level |
 | Muting an app from the watch | written | an hour or the day; calls still ring |
 | Heart rate on demand | written | without medical value |
 | Your own short answers | written | set in the iPhone app |

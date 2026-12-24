@@ -81,5 +81,7 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-40 Low battery | Let the iPhone, then the watch, go below 20%, then charge | One warning on the other device, gone once charging |
 | T-41 Muting | Mute an app for an hour and for the day; receive a message and a call | The message arrives without vibrating, the call rings |
 | T-42 Heart rate on demand | Worn, loose, and off the wrist; compare with the watch's own app | Close values, or a clear message; the sensor off after leaving |
+| T-43 My week | Wear the watch for several days, across midnight and a restart; leave it off for a day | Each day as the rings showed it; "Not measured" for the day off |
+| T-44 Siri and Shortcuts | "Ring my watch with WearSync", with the app open, closed, and the watch away | The watch rings, or a clear message; the battery level is right |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

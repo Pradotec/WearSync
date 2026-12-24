@@ -54,6 +54,7 @@ class HealthSync(
     private val listener: PassiveListenerServiceClass,
     private val onStatus: (HealthStatus) -> Unit,
     private val onDay: (DayActivity) -> Unit,
+    private val onHistory: (History) -> Unit,
     private val onReminder: (HealthReminder) -> Unit,
     /** When to call [checkReminders], or null for never. */
     private val onNextReminder: (Long?) -> Unit,
@@ -66,6 +67,8 @@ class HealthSync(
     private val importer = HealthConnectImporter(context, queue)
     private val dayFile = File(context.noBackupFilesDir, "day")
     private var day = readDay()
+    private val historyFile = File(context.noBackupFilesDir, "history")
+    private var history = read(historyFile, History::decode) ?: History()
 
     val workouts = WorkoutRecorder(
         context, vault,
@@ -78,6 +81,7 @@ class HealthSync(
                 queue.windows().firstOrNull { it.startMs == workout.startMs }?.let { queue.setWindow(it.copy(endMs = workout.endMs)) }
                 queue.add(HealthBatch.Recorded(workout))
                 setDay(today().withWorkout(workout.activeMs))
+                setHistory(history.with(workout))
                 report()
                 sendNext()
             }
@@ -108,7 +112,10 @@ class HealthSync(
         if (job != null) return
         job = scope.launch {
             guarded("sleep recovery") { if (rebooted()) sleep.onInterrupted()?.let(::storeSleep) }
-            guarded("activity") { onDay(today()) }
+            guarded("activity") {
+                onDay(day)
+                onHistory(history)
+            }
             workouts.recover()
             guarded("registration") { register() }
             while (isActive) {
@@ -177,6 +184,7 @@ class HealthSync(
     fun clear() = run("erasure") {
         queue.clear()
         setDay(DayActivity(LocalDate.now()))
+        setHistory(History())
         report()
     }
 
@@ -278,16 +286,26 @@ class HealthSync(
 
     private fun setDay(value: DayActivity) {
         if (value == day) return
+        if (value.date != day.date) setHistory(history.with(day))
         day = value
         dayFile.writeBytes(vault.seal(value.encode()))
         onDay(value)
     }
 
-    private fun readDay(): DayActivity = try {
-        dayFile.takeIf { it.exists() }?.readBytes()?.let(vault::open)?.let(DayActivity::decode)
+    private fun setHistory(value: History) {
+        if (value == history) return
+        history = value
+        historyFile.writeBytes(vault.seal(value.encode()))
+        onHistory(value)
+    }
+
+    private fun readDay(): DayActivity = read(dayFile, DayActivity::decode) ?: DayActivity(LocalDate.now())
+
+    private fun <T> read(file: File, decode: (ByteArray) -> T): T? = try {
+        file.takeIf { it.exists() }?.readBytes()?.let(vault::open)?.let(decode)
     } catch (_: WireException) {
         null
-    } ?: DayActivity(LocalDate.now())
+    }
 
     private fun store(kind: HealthKind, items: List<Quantity>) =
         items.chunked(MAX_BATCH).forEach { queue.add(HealthBatch.Quantities(kind, it)) }

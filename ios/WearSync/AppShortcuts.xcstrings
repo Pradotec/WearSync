@@ -1,0 +1,28 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Ring my watch with ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fais sonner ma montre avec ${applicationName}"
+          }
+        }
+      }
+    },
+    "Watch battery with ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie de la montre avec ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

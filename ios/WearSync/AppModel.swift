@@ -6,6 +6,9 @@ import WearSyncCore
 /// What the screens show and do, above the Bluetooth link.
 @MainActor @Observable
 final class AppModel {
+    /// The one the app runs with. Shortcuts have no other way to it.
+    static weak var running: AppModel?
+
     let link: WatchLink
     let ringer = Ringer()
     let log = DiagnosticsLog()

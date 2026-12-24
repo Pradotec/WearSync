@@ -263,6 +263,10 @@
     <string name="heart_failed">This watch does not let apps measure the heart.</string>
     <string name="heart_note">An indication, without medical value.</string>
     <string name="heart_needs_access">Allow access to the heart rate.</string>
+    <string name="my_week">My week</string>
+    <string name="day_figures">%1$d steps, %2$d active min</string>
+    <string name="not_measured">Not measured</string>
+    <string name="last_workouts">Last workouts</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

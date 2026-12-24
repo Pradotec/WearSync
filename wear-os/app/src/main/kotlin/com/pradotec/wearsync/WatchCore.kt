@@ -29,6 +29,7 @@ import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.DayActivity
 import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.HealthSync
+import com.pradotec.wearsync.health.History
 import com.pradotec.wearsync.health.ReminderSettings
 import com.pradotec.wearsync.media.AmsClient
 import com.pradotec.wearsync.media.NowPlaying
@@ -106,6 +107,7 @@ data class WatchState(
     val agenda: Agenda = Agenda(),
     val separationAlert: Boolean = false,
     val day: DayActivity = DayActivity(LocalDate.now()),
+    val activityHistory: History = History(),
     val goals: Goals = Goals(),
     val reminders: ReminderSettings = ReminderSettings(),
     /** Offered when answering a message. */
@@ -176,6 +178,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             }
         },
         onDay = { day -> handler.post { update { it.copy(day = day) } } },
+        onHistory = { history -> handler.post { update { it.copy(activityHistory = history) } } },
         onReminder = { reminder ->
             LinkLog.add("reminder: ${reminder.javaClass.simpleName}")
             handler.post { notifier.remind(reminder) }
