@@ -158,6 +158,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** The ambient mode of Wear OS is a "dream" for Android. */
     private var dreaming = false
+    private var dreamingSinceMs = 0L
     private var held: List<InboxChange>? = null
     private var calledAsleep: Int? = null
     private val release = Runnable { releaseHeld() }
@@ -165,6 +166,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val dreamReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             dreaming = intent.action == Intent.ACTION_DREAMING_STARTED
+            dreamingSinceMs = SystemClock.elapsedRealtime()
             handler.removeCallbacks(awake)
             if (!dreaming) handler.postDelayed(awake, AWAKE_MS)
             if (ringer.ringing != null) LinkLog.add("ambient mode: $dreaming, during a call")
@@ -793,12 +795,13 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         update { it.copy(notifications = inbox.active, history = inbox.history) }
         val call = changes.firstOrNull { it is InboxChange.Post && it.alert && it.item.notification.isCall } as InboxChange.Post?
         val asleep = call != null && notifier.allowed && (dreaming || !ringer.isScreenOn)
+        val wakeIn = if (asleep) (FALL_ASLEEP_MS - if (dreaming) SystemClock.elapsedRealtime() - dreamingSinceMs else 0).coerceAtLeast(0) else 0
         changes.forEach { change ->
             when (change) {
                 is InboxChange.Cancel -> ringer.stop(change.id)
                 is InboxChange.Post -> when {
                     !change.item.live || !change.item.notification.isCall -> ringer.stop(change.item.id)
-                    change.alert && notifier.allowed -> ringer.start(change.item.id)
+                    change.alert && notifier.allowed -> ringer.start(change.item.id, wakeIn)
                 }
             }
         }
@@ -806,7 +809,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         releaseHeld()
         calledAsleep = call.item.id
         held = changes
-        handler.postDelayed(release, WAKE_UP_MS)
+        handler.postDelayed(release, wakeIn + WAKE_UP_MS)
     }
 
     /**
@@ -848,6 +851,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val MEDIA_REGISTRATION_MS = 4_000L
         const val RENAME_MS = 3_000L
         const val WAKE_UP_MS = 1_000L
+
+        /** Woken while it goes to its ambient mode, Wear OS stays stuck for five seconds and loses the call. */
+        const val FALL_ASLEEP_MS = 2_000L
         const val AWAKE_MS = 200L
         const val TRACK_REFRESH_MS = 700L
         const val MAX_KNOWN_APPS = 300

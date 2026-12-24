@@ -15,6 +15,7 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
     private val timeout = Runnable { stop() }
+    private val wake = Runnable { wakeScreen() }
 
     val isScreenOn: Boolean get() = power.isInteractive
 
@@ -22,7 +23,8 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
     var ringing: Int? = null
         private set
 
-    fun start(id: Int) {
+    /** Vibrates at once, and turns the screen on after [wakeInMs]. */
+    fun start(id: Int, wakeInMs: Long) {
         ringing = id
         handler.removeCallbacks(timeout)
         handler.postDelayed(timeout, MAX_RING_MS)
@@ -35,7 +37,13 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         } else {
             LinkLog.add("call not vibrating: Do Not Disturb")
         }
-        wakeScreen()
+        handler.removeCallbacks(wake)
+        if (wakeInMs == 0L) {
+            wakeScreen()
+        } else {
+            power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:call-soon").acquire(wakeInMs + 1_000)
+            handler.postDelayed(wake, wakeInMs)
+        }
         onChange(id)
     }
 
@@ -44,6 +52,7 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         if (ringing == null || (id != null && id != ringing)) return
         ringing = null
         handler.removeCallbacks(timeout)
+        handler.removeCallbacks(wake)
         vibrator.cancel()
         onChange(null)
     }
