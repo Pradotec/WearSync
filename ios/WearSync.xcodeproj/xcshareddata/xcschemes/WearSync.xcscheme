@@ -12,6 +12,9 @@
          <TestableReference skipped="NO">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="575300000000000000000044" BuildableName="WearSyncTests.xctest" BlueprintName="WearSyncTests" ReferencedContainer="container:WearSync.xcodeproj"/>
          </TestableReference>
+         <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="575300000000000000000083" BuildableName="WearSyncUITests.xctest" BlueprintName="WearSyncUITests" ReferencedContainer="container:WearSync.xcodeproj"/>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction buildConfiguration="Debug" launchStyle="0" useCustomWorkingDirectory="NO" allowLocationSimulation="YES">

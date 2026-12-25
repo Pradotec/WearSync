@@ -39,7 +39,15 @@ jobs:
           set -o pipefail
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
           xcodebuild test $PROJECT -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
-            MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/test.log" | grep -E 'error:|warning:|✔|✘|TEST|Executed' || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
+            MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/test.log" | grep -E 'error:|warning:|✔|✘|TEST|Test Case|Executed' || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
+      - name: Pictures of the screens
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/tests.xcresult" --output-path "$RUNNER_TEMP/screens" || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ios-screens
+          path: ${{ runner.temp }}/screens
       - uses: actions/upload-artifact@v6
         if: failure()
         with:

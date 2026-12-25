@@ -15,16 +15,26 @@
 			remoteGlobalIDString = 575300000000000000000040;
 			remoteInfo = WearSync;
 		};
+		575300000000000000000080 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 575300000000000000000050 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 575300000000000000000040;
+			remoteInfo = WearSync;
+		};
+		575300000000000000000081 /* WearSyncUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WearSyncUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		575300000000000000000011 /* WearSync.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WearSync.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		575300000000000000000012 /* WearSyncTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WearSyncTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		575300000000000000000013 /* WearSync-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "WearSync-Info.plist"; path = "Config/WearSync-Info.plist"; sourceTree = "<group>"; };
 		575300000000000000000020 /* WearSync */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WearSync; sourceTree = "<group>"; };
 		575300000000000000000021 /* WearSyncTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WearSyncTests; sourceTree = "<group>"; };
+		575300000000000000000082 /* WearSyncUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WearSyncUITests; sourceTree = "<group>"; };
 		575300000000000000000030 = {
 			isa = PBXGroup;
 			children = (
 				575300000000000000000020 /* WearSync */,
 				575300000000000000000021 /* WearSyncTests */,
+				575300000000000000000082 /* WearSyncUITests */,
 				575300000000000000000013 /* WearSync-Info.plist */,
 				575300000000000000000031 /* Products */,
 			);
@@ -35,6 +45,7 @@
 			children = (
 				575300000000000000000011 /* WearSync.app */,
 				575300000000000000000012 /* WearSyncTests.xctest */,
+				575300000000000000000081 /* WearSyncUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -86,6 +97,53 @@
 			productReference = 575300000000000000000012 /* WearSyncTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		575300000000000000000083 /* WearSyncUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 575300000000000000000090;
+			buildPhases = (
+				575300000000000000000084,
+				575300000000000000000085,
+				575300000000000000000086,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				575300000000000000000087 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				575300000000000000000082 /* WearSyncUITests */,
+			);
+			name = WearSyncUITests;
+			productName = WearSyncUITests;
+			productReference = 575300000000000000000081 /* WearSyncUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		575300000000000000000087 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 575300000000000000000040 /* WearSync */;
+			targetProxy = 575300000000000000000080 /* PBXContainerItemProxy */;
+		};
+		575300000000000000000084 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000085 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575300000000000000000086 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		575300000000000000000048 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 575300000000000000000040 /* WearSync */;
@@ -99,6 +157,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					575300000000000000000044 = {
+						TestTargetID = 575300000000000000000040;
+					};
+					575300000000000000000083 = {
 						TestTargetID = 575300000000000000000040;
 					};
 				};
@@ -123,6 +184,7 @@
 			targets = (
 				575300000000000000000040 /* WearSync */,
 				575300000000000000000044 /* WearSyncTests */,
+				575300000000000000000083 /* WearSyncUITests */,
 			);
 		};
 		575300000000000000000041 = {
@@ -280,6 +342,43 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WearSync.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WearSync";
 			};
 			name = Release;
+		};
+		575300000000000000000088 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pradotec.wearsync.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = WearSync;
+			};
+			name = Debug;
+		};
+		575300000000000000000089 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pradotec.wearsync.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = WearSync;
+			};
+			name = Release;
+		};
+		575300000000000000000090 /* WearSyncUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				575300000000000000000088 /* Debug */,
+				575300000000000000000089 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 		575300000000000000000071 /* Project */ = {
 			isa = XCConfigurationList;
