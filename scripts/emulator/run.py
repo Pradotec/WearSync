@@ -312,6 +312,12 @@ async def sitting():
     await aside(screenshot, "22-stand")
 
 
+def own_vibrations():
+    """What became of the vibrations that the app makes itself, oldest first."""
+    lines = (line for line in shell("dumpsys vibrator_manager", False).splitlines() if PACKAGE in line and "usage:" in line)
+    return [f"{fields[1].strip()}: {fields[2].strip()}, {re.search(r'usage: *([A-Z_]+)', line)[1]}" for line in lines if len(fields := line.split("|")) > 3]
+
+
 async def watch_face():
     """The home button opens the list of apps when the watch face is already there."""
     for _ in range(4):
@@ -330,6 +336,9 @@ async def sleeping_call(phone, caller, rest):
     await see(caller, 15)
     await phone.remove(call)
     await until("the call is gone", lambda: not is_posted(caller), 10)
+    own = await aside(own_vibrations)
+    log(f"vibration of the call: {own[-1:]}")
+    assert own and "RINGTONE" in own[-1] and "ignored" not in own[-1], "the call did not vibrate"
 
 
 async def announced_calls(phone):
@@ -400,17 +409,25 @@ async def long_workout(phone):
     await asyncio.sleep(10)
     await aside(screenshot, "31-running")
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")
+    before = await aside(vibrations)
     # As on a wrist: the screen off for most of it.
     await aside(shell, "input keyevent KEYCODE_SLEEP")
     await until("the first kilometre", lambda: "workout: split 1" in shell("logcat -d -s WearSync:I"), 600)
-    log(await aside(shell, "dumpsys vibrator_manager | grep -F com.pradotec.wearsync | tail -3", False))
-    await asyncio.sleep(2)
+    await until("it is announced", lambda: is_posted("Km 1"), 10)
+    await until("it vibrates", lambda: vibrations() - before, 10)
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await see("Km 1", 20)
     await aside(screenshot, "32-split")
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")
-    await tap("Pause")
+    for _ in range(4):  # the figures above the button move it
+        await tap("Pause")
+        await asyncio.sleep(3)
+        if not any(text == "Pause" for text, *_ in await aside(screen)):
+            break
     await tap("Terminer")
+    await asyncio.sleep(3)
+    await aside(screenshot, "33-zones")
+    log(f"the end: {[text for text, *_ in await aside(screen)]}")
     await scroll_to("Km 1", 12)
     await aside(screenshot, "33-summary")
     log(f"the end: {[text for text, *_ in await aside(screen)]}")

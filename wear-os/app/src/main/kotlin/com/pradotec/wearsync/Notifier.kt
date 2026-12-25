@@ -438,6 +438,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val HEART_ID = 1_000_000_010
         private const val BATTERY_ID = 1_000_000_011
         private const val SUMMARY_ID = 1_000_000_012
+        const val SPLIT_ID = 1_000_000_013
         private const val GROUP = "notifications"
 
         @StringRes
@@ -458,7 +459,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val CALLS = "calls"
         const val LINK = "link"
         private const val FIND = "find"
-        private const val HEALTH = "health"
+        const val HEALTH = "health"
 
         /** An old reminder to stand up helps nobody. */
         private const val REMINDER_MS = 30 * 60_000L

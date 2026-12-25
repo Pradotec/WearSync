@@ -1,6 +1,7 @@
 package com.pradotec.wearsync
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -9,13 +10,13 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.VibratorManager
+import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import com.pradotec.wearsync.bluetooth.LinkLog
+import com.pradotec.wearsync.health.Split
 import com.pradotec.wearsync.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,9 +44,9 @@ class WorkoutService : Service() {
             var splits = 0
             core.health.workouts.state.collect {
                 if (it?.running == true) wasRunning = true
-                val reached = it?.splits.orEmpty().size
-                if (reached > splits) vibrate()
-                splits = reached
+                val reached = it?.splits.orEmpty()
+                if (reached.size > splits) announce(reached.last())
+                splits = reached.size
                 if (wasRunning && it?.running != true) stopSelf()
             }
         }
@@ -62,9 +63,21 @@ class WorkoutService : Service() {
         super.onDestroy()
     }
 
-    private fun vibrate() = getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(
-        VibrationEffect.createWaveform(longArrayOf(0, 250, 150, 250), -1),
-        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION),
+    /** As a notification, because Wear OS mutes such vibrations when apps make them directly. */
+    @SuppressLint("MissingPermission") // Without the permission, Android drops it.
+    private fun announce(split: Split) = NotificationManagerCompat.from(this).notify(
+        Notifier.SPLIT_ID,
+        NotificationCompat.Builder(this, Notifier.HEALTH)
+            .setSmallIcon(R.drawable.ic_workout)
+            .setContentTitle(getString(R.string.split, split.number * split.metres / 1_000, DateUtils.formatElapsedTime(split.activeMs / 1_000)))
+            .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup("split")
+            .setTimeoutAfter(SPLIT_SHOWN_MS)
+            .setAutoCancel(true)
+            .setLocalOnly(true)
+            .setContentIntent(open())
+            .build(),
     )
 
     private fun notification() = NotificationCompat.Builder(this, Notifier.LINK)
@@ -89,6 +102,8 @@ class WorkoutService : Service() {
     )
 
     companion object {
+        private const val SPLIT_SHOWN_MS = 15_000L
+
         fun start(context: Context) {
             // Without it, Android would stop the app for starting such a service.
             if (context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) return
