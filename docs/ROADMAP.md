@@ -25,6 +25,7 @@ The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this or
 | Sound of WhatsApp, Snapchat and other Internet calls on the watch | iOS does not leave them on a hands-free device | Answer or decline when iOS offers it; the sound stays on the iPhone |
 | Replies in WhatsApp, Snapchat and other apps, or in groups | iOS lets an accessory send only through Messages, to one address | Accessory Notifications, or the iPhone |
 | Pressing keys during a call, for voice menus | Android reserves it for the watch's own phone app | that app's call screen, if the watch shows it, or the iPhone |
+| Showing a call over another app of the watch, without ADB | Wear OS shows calls over the watch face only, and has no page for the permission that would allow it | one ADB command, see [INSTALLATION.md](INSTALLATION.md) |
 | Emergency calls from WearSync | Android reserves them for the system | the iPhone, or the watch's own phone app |
 | Siri, unlocking the iPhone or a Mac, Apple Pay | reserved for the Apple Watch | the watch's own assistant and wallet, if they work without Android |
 | Message history, groups and photos | iOS gives an accessory no access | the text of notifications |

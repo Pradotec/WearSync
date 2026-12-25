@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.10.0.apk
+   adb install -r WearSync-WearOS-0.11.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -136,6 +136,25 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 3. The Calls screen then offers recent calls, contacts, a keypad and your favourites. For contacts and recent calls, turn
    on "Sync Contacts" for the watch in the iPhone's Bluetooth settings, if it is listed.
 4. Whether iOS uses a OnePlus Watch 4 for calls is unknown until someone tries.
+
+## Optional: calls over other apps on the watch
+
+Wear OS shows a call over the watch face only. While another app is open, the watch vibrates and shows a small icon.
+Android has a permission that lets WearSync open its call screen anyway, "display over other apps", but Wear OS offers no
+page to turn it on. As the owner of the watch you can give it with ADB, or in the terminal of ADB Client on the iPhone:
+
+```bash
+adb shell appops set com.pradotec.wearsync SYSTEM_ALERT_WINDOW allow
+```
+
+To take it back:
+
+```bash
+adb shell appops set com.pradotec.wearsync SYSTEM_ALERT_WINDOW default
+```
+
+WearSync uses it only for its call screen. Uninstalling the app removes it. It works on the emulated watch; OnePlus may
+have changed this.
 
 ## To reply to messages from the watch
 

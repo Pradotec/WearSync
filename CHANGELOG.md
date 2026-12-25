@@ -1,4 +1,4 @@
-# WearSync 0.10.0
+# WearSync 0.11.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -10,6 +10,14 @@
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
 
+## Nouveau dans la 0.11.0 / New in 0.11.0
+
+- Écran d'appel refait pour les montres rondes : « Refuser » et « Accepter » côte à côte / Call screen redone for round
+  watches: decline and accept side by side.
+- En option, avec une commande ADB : l'appel s'affiche aussi par-dessus les autres apps. Voir l'installation / Optional,
+  with one ADB command: calls also show over other apps. See the installation page.
+- L'app iPhone n'a pas changé / The iPhone app has not changed.
+
 ## Nouveau dans la 0.10.0 / New in 0.10.0
 
 - « Ma semaine » sur la montre : pas et minutes actives des sept derniers jours, et derniers entraînements / "My week" on
@@ -19,8 +27,8 @@
 - Le premier message d'une app ne vibre plus deux fois / The first message of an app no longer vibrates twice.
 - Un appel reçu écran éteint s'affiche une fois la montre réveillée ; elle vibre aussitôt / A call received with the
   screen off is shown once the watch is awake; it vibrates at once.
-- Limite connue : si la liste des apps de la montre est ouverte, un appel vibre mais ne s'affiche pas (vu sur la montre
-  virtuelle) / Known limit: over the watch's list of apps, a call vibrates but is not shown (seen on the emulated watch).
+- Limite connue : quand une autre app est ouverte sur la montre, un appel vibre mais ne s'affiche pas (vu sur la montre
+  virtuelle) / Known limit: over another app, a call vibrates but is not shown (seen on the emulated watch).
 
 ## Nouveau dans la 0.9.0 / New in 0.9.0
 

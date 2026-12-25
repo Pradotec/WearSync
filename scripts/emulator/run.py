@@ -363,6 +363,16 @@ async def announced_calls(phone):
                     await aside(screenshot, f"3-over-{name.replace(', ', '-').replace(' ', '-')}-early")
                     log(f"over {name}: {[text for text, *_ in await aside(screen)][:4]}")
                 await aside(screenshot, f"3-over-{name.replace(', ', '-').replace(' ', '-')}")
+                if not allowed and not asleep:
+                    # The only trace Wear OS shows is the icon of the app at the bottom, for some seconds.
+                    await phone.remove(call)
+                    await until("the call is gone", lambda: not is_posted("Dessus"), 10)
+                    call = await phone.post(Notification("com.apple.mobilephone", "Dessus", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+                    await asyncio.sleep(2)
+                    await aside(shell, "input tap 227 405")
+                    await asyncio.sleep(3)
+                    log(f"after a tap on the icon over {name}: {[text for text, *_ in await aside(screen)][:6]}")
+                    await aside(screenshot, f"3-over-{place}-icon")
                 if allowed and asleep:
                     await tap("Refuser")
                     await until("the iPhone got the refusal", lambda: (call, False) in phone.actions, 10)
@@ -415,7 +425,7 @@ async def everyday(phone):
     await see("Maman", 20)
     await aside(screenshot, "3-call")
     log(f"the call: {await aside(screen)}")
-    await tap("Decline")
+    await tap("Refuser")
     await until("the iPhone got the refusal", lambda: (call, False) in phone.actions, 10)
     await until("the call screen closed", lambda: not any("Maman" in text for text, *_ in screen()), 10)
     await until("the message that gave way is back", lambda: is_posted("Élodie Martin"), 10)

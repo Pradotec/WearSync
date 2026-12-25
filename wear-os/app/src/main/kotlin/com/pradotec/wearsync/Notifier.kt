@@ -20,7 +20,6 @@ import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import androidx.core.graphics.createBitmap
 import com.pradotec.wearsync.ancs.Category
@@ -233,15 +232,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             .apply {
                 sent?.let { setRemoteInputHistory(arrayOf(it)) }
                 if (Messaging.canReply(notification.appId, notification.title, notification.subtitle)) addAction(replyAction(item))
-                val positive = broadcast(ActionReceiver.POSITIVE, item.id)
-                val negative = broadcast(ActionReceiver.NEGATIVE, item.id)
-                if (call && alert && notification.positiveLabel != null && notification.negativeLabel != null) {
-                    // Android refuses this style without the full screen intent, which only an alert has.
-                    setStyle(NotificationCompat.CallStyle.forIncomingCall(Person.Builder().setName(title).setImportant(true).build(), negative, positive))
-                } else {
-                    notification.positiveLabel?.let { addAction(0, it, positive) }
-                    notification.negativeLabel?.let { addAction(0, it, negative) }
-                }
+                notification.positiveLabel?.let { addAction(0, it, broadcast(ActionReceiver.POSITIVE, item.id)) }
+                notification.negativeLabel?.let { addAction(0, it, broadcast(ActionReceiver.NEGATIVE, item.id)) }
             }
             .build()
     }

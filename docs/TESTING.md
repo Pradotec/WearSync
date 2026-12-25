@@ -83,6 +83,7 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-42 Heart rate on demand | Worn, loose, and off the wrist; compare with the watch's own app | Close values, or a clear message; the sensor off after leaving |
 | T-43 My week | Wear the watch for several days, across midnight and a restart; leave it off for a day | Each day as the rings showed it; "Not measured" for the day off |
 | T-44 Siri and Shortcuts | "Ring my watch with WearSync", with the app open, closed, and the watch away | The watch rings, or a clear message; the battery level is right |
-| T-45 Calls at rest | Call at once, then 1, 5 and 60 seconds after the screen goes off; also with the list of apps open | Vibrates at once, then shows the caller; time how long. Over the list of apps, the emulated watch vibrates but shows nothing |
+| T-45 Calls at rest | Call at once, then 1, 5 and 60 seconds after the screen goes off | Vibrates at once, then shows the caller; time how long |
+| T-46 Calls over other apps | Call with the list of apps, then another app open; before and after the ADB command of the installation page | Before: vibrates, and an icon at the bottom (all the emulated watch shows). After: the call screen, with both buttons working |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.
