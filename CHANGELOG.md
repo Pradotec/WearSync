@@ -1,4 +1,4 @@
-# WearSync 0.12.0
+# WearSync 0.13.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,12 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.13.0 / New in 0.13.0
+
+- « Ma semaine » : touchez un entraînement pour revoir ses kilomètres et ses zones cardiaques / "My week": tap a workout
+  to see its kilometres and heart zones again.
+- L'app iPhone n'a pas changé / The iPhone app has not changed.
 
 ## Nouveau dans la 0.12.0 / New in 0.12.0
 
