@@ -77,11 +77,11 @@ class HealthSync(
                 queue.setWindow(HealthQueue.Window(startMs, Long.MAX_VALUE, heartRate, distance))
             }
             override fun onDiscarded(startMs: Long) = run("workout") { queue.removeWindow(startMs) }
-            override fun onFinished(workout: RecordedWorkout) = run("workout") {
+            override fun onFinished(workout: RecordedWorkout, splits: List<Split>, zoneMs: List<Long>) = run("workout") {
                 queue.windows().firstOrNull { it.startMs == workout.startMs }?.let { queue.setWindow(it.copy(endMs = workout.endMs)) }
                 queue.add(HealthBatch.Recorded(workout))
                 setDay(today().withWorkout(workout.activeMs))
-                setHistory(history.with(workout))
+                setHistory(history.with(workout, splits, zoneMs))
                 report()
                 sendNext()
             }

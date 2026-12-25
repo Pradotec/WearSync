@@ -438,6 +438,18 @@ async def long_workout(phone):
     await scroll_to("Km 1", 12)
     await aside(screenshot, "33-summary")
     log(f"the end: {[text for text, *_ in await aside(screen)]}")
+    await tap("Terminé")
+    # It is still there afterwards, and when the app starts again.
+    await aside(shell, f"am force-stop {PACKAGE}")
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.ACTIVITY")
+    await tap("Ma semaine")
+    await scroll_to("Course", 12)
+    await tap("Course")
+    await see("en moyenne", 10)
+    await aside(screenshot, "34-past-workout")
+    await scroll_to("Zone 2", 8)
+    await scroll_to("Km 1", 8)
+    await aside(screenshot, "35-past-details")
 
 
 async def everyday(phone):

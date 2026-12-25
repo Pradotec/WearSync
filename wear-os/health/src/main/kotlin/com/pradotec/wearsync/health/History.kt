@@ -17,6 +17,9 @@ data class WorkoutSummary(
     val metres: Long,
     val kilocalories: Int,
     val heartRate: Int,
+    val splits: List<Split> = emptyList(),
+    /** See [WorkoutState.zoneMs]. */
+    val zoneMs: List<Long> = emptyList(),
 )
 
 /** The last days and workouts, most recent first. */
@@ -28,10 +31,11 @@ data class History(val days: List<DaySummary> = emptyList(), val workouts: List<
         return copy(days = (days.filter { it.date != day.date } + summary).sortedByDescending { it.date }.take(DAYS))
     }
 
-    fun with(workout: RecordedWorkout): History {
+    fun with(workout: RecordedWorkout, splits: List<Split> = emptyList(), zoneMs: List<Long> = emptyList()): History {
         val summary = WorkoutSummary(
             workout.startMs, workout.activity, workout.activeMs, workout.distance.sumOf { it.value }.toLong(),
             workout.energy.sumOf { it.value }.toInt(), if (workout.heartRate.isEmpty()) 0 else workout.heartRate.map { it.value }.average().toInt(),
+            splits.take(SPLITS), zoneMs,
         )
         return copy(workouts = (workouts.filter { it.startMs != workout.startMs } + summary).sortedByDescending { it.startMs }.take(WORKOUTS))
     }
@@ -41,19 +45,27 @@ data class History(val days: List<DaySummary> = emptyList(), val workouts: List<
         days.forEach { u32(it.date.toEpochDay()).u32(it.steps).u16(it.activeMinutes).u8(it.hours) }
         u8(workouts.size)
         workouts.forEach { u64(it.startMs).u8(it.activity.ordinal).u64(it.activeMs).u32(it.metres).u32(it.kilocalories.toLong()).u16(it.heartRate) }
+        // Since 0.13.
+        workouts.forEach { workout ->
+            u8(workout.splits.size)
+            workout.splits.forEach { u16(it.number).u16(it.metres).u32(it.activeMs) }
+            u8(workout.zoneMs.size)
+            workout.zoneMs.forEach { u32(it) }
+        }
     }.toByteArray()
 
     companion object {
         const val DAYS = 7
         private const val WORKOUTS = 20
+        private const val SPLITS = 200
 
-        fun decode(bytes: ByteArray) = ByteReader(bytes).run {
-            History(
-                List(u8()) { DaySummary(LocalDate.ofEpochDay(u32()), u32(), u16(), u8()) },
-                List(u8()) {
-                    WorkoutSummary(u64(), u8().let { WorkoutActivity.entries.getOrElse(it) { WorkoutActivity.OTHER } }, u64(), u32(), u32().toInt(), u16())
-                },
-            )
+        fun decode(bytes: ByteArray): History = ByteReader(bytes).run {
+            val days = List(u8()) { DaySummary(LocalDate.ofEpochDay(u32()), u32(), u16(), u8()) }
+            val workouts = List(u8()) {
+                WorkoutSummary(u64(), u8().let { WorkoutActivity.entries.getOrElse(it) { WorkoutActivity.OTHER } }, u64(), u32(), u32().toInt(), u16())
+            }
+            if (remaining == 0) return History(days, workouts)
+            History(days, workouts.map { workout -> workout.copy(splits = List(u8()) { Split(u16(), u16(), u32()) }, zoneMs = List(u8()) { u32() }) })
         }
     }
 }

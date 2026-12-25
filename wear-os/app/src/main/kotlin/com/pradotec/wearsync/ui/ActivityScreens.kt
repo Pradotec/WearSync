@@ -1,5 +1,6 @@
 package com.pradotec.wearsync.ui
 
+import android.content.Context
 import android.os.SystemClock
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
@@ -45,6 +46,7 @@ import com.pradotec.wearsync.health.HeartZones
 import com.pradotec.wearsync.health.Split
 import com.pradotec.wearsync.health.WorkoutChoice
 import com.pradotec.wearsync.health.WorkoutState
+import com.pradotec.wearsync.health.WorkoutSummary
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.WorkoutActivity
 import kotlinx.coroutines.delay
@@ -107,7 +109,7 @@ private fun Ring(progress: Float, color: Color, size: Int) = CircularProgressInd
 )
 
 @Composable
-internal fun HistoryScreen(state: WatchState) {
+internal fun HistoryScreen(state: WatchState, open: (Long) -> Unit) {
     val today = LocalDate.now()
     // The day under way, or the last one when nothing was measured since, is not in the history yet.
     val days = state.activityHistory.with(state.day).days.associateBy { it.date }
@@ -127,20 +129,28 @@ internal fun HistoryScreen(state: WatchState) {
         if (state.activityHistory.workouts.isNotEmpty()) item { ListHeader { Text(stringResource(R.string.last_workouts)) } }
         items(state.activityHistory.workouts) { workout ->
             val context = LocalContext.current
-            val figures = listOfNotNull(
-                DateUtils.formatElapsedTime(workout.activeMs / 1_000),
-                if (workout.metres > 0) stringResource(R.string.kilometres, workout.metres / 1_000.0) else null,
-                if (workout.heartRate > 0) stringResource(R.string.current_heart_rate, workout.heartRate) else null,
-            )
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(title(workout.activity)), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    DateUtils.formatDateTime(context, workout.startMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(figures.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            FilledTonalButton({ open(workout.startMs) }, Modifier.fillMaxWidth(), secondaryLabel = { Text(whenStarted(context, workout.startMs)) }) {
+                Text(stringResource(title(workout.activity)))
             }
         }
+    }
+}
+
+private fun whenStarted(context: Context, atMs: Long): String =
+    DateUtils.formatDateTime(context, atMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
+
+@Composable
+internal fun PastWorkoutScreen(workout: WorkoutSummary?) {
+    if (workout == null) return ListScreen(R.string.workout) { note(R.string.not_measured) } // pushed out by newer ones
+    val context = LocalContext.current
+    val figures = WorkoutState(
+        workout.activity, indoor = false, WorkoutState.Phase.SAVED, distanceMetres = workout.metres.toDouble(),
+        kilocalories = workout.kilocalories.toDouble(), heartRate = workout.heartRate.takeIf { it > 0 },
+    )
+    ListScreen(title(workout.activity)) {
+        note { whenStarted(context, workout.startMs) }
+        figures(figures, workout.activeMs, R.string.average_heart_rate)
+        details(workout.splits, workout.zoneMs)
     }
 }
 
@@ -179,17 +189,7 @@ internal fun WorkoutScreen(goals: Goals, core: WatchCore, start: (WorkoutChoice)
             when (workout.phase) {
                 WorkoutState.Phase.SAVED -> {
                     figures(workout, workout.activeMs, R.string.average_heart_rate)
-                    if (workout.zoneMs.any { it > 0 }) {
-                        item { ListHeader { Text(stringResource(R.string.heart_zones)) } }
-                        items(workout.zoneMs.withIndex().toList()) { (index, ms) ->
-                            Text(
-                                stringResource(R.string.zone_time, index + 1, DateUtils.formatElapsedTime(ms / 1_000)), Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center, color = zoneColor(index + 1),
-                            )
-                        }
-                    }
-                    if (workout.splits.isNotEmpty()) item { ListHeader { Text(stringResource(R.string.splits)) } }
-                    workout.splits.forEach { split(it) }
+                    details(workout.splits, workout.zoneMs)
                     note(R.string.workout_saved)
                 }
                 WorkoutState.Phase.TOO_SHORT -> note(R.string.workout_too_short)
@@ -252,6 +252,20 @@ private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs:
 
 private fun TransformingLazyColumnScope.figure(color: Color = Color.Unspecified, text: @Composable () -> String) = item {
     Text(text(), Modifier.fillMaxWidth().padding(vertical = 2.dp), color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+}
+
+private fun TransformingLazyColumnScope.details(splits: List<Split>, zoneMs: List<Long>) {
+    if (zoneMs.any { it > 0 }) {
+        item { ListHeader { Text(stringResource(R.string.heart_zones)) } }
+        items(zoneMs.withIndex().toList()) { (index, ms) ->
+            Text(
+                stringResource(R.string.zone_time, index + 1, DateUtils.formatElapsedTime(ms / 1_000)), Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center, color = zoneColor(index + 1),
+            )
+        }
+    }
+    if (splits.isNotEmpty()) item { ListHeader { Text(stringResource(R.string.splits)) } }
+    splits.forEach { split(it) }
 }
 
 private fun TransformingLazyColumnScope.split(split: Split) =

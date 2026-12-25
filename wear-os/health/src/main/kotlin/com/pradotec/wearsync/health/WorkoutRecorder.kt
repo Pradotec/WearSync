@@ -95,7 +95,7 @@ class WorkoutRecorder internal constructor(
     internal interface Listener {
         /** From now on, passive measurements of these [kinds] would count twice. */
         fun onStarted(startMs: Long, heartRate: Boolean, distance: Boolean)
-        fun onFinished(workout: RecordedWorkout)
+        fun onFinished(workout: RecordedWorkout, splits: List<Split>, zoneMs: List<Long>)
         fun onDiscarded(startMs: Long)
     }
 
@@ -298,7 +298,8 @@ class WorkoutRecorder internal constructor(
         val done = workout?.build(endMs) ?: return
         workout = null
         val long = done.activeMs >= MIN_MS
-        if (long) listener.onFinished(done) else listener.onDiscarded(done.startMs)
+        val zoneMs = HeartZones.times(done.heartRate, done.endMs, maxHeartRate)
+        if (long) listener.onFinished(done, mutable.value?.splits.orEmpty(), zoneMs) else listener.onDiscarded(done.startMs)
         checkpoint.delete()
         log("workout: ended, ${if (long) "kept" else "too short"}")
         update {
@@ -306,7 +307,7 @@ class WorkoutRecorder internal constructor(
                 phase = if (long) WorkoutState.Phase.SAVED else WorkoutState.Phase.TOO_SHORT, activeMs = done.activeMs,
                 distanceMetres = done.distance.sumOf { part -> part.value }, kilocalories = done.energy.sumOf { part -> part.value },
                 heartRate = done.heartRate.takeIf { beats -> beats.isNotEmpty() }?.map { beat -> beat.value }?.average()?.toInt(),
-                zoneMs = HeartZones.times(done.heartRate, done.endMs, maxHeartRate),
+                zoneMs = zoneMs,
             )
         }
     }

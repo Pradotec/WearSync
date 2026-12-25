@@ -32,6 +32,10 @@ class HistoryTest {
             history.workouts,
         )
         assertEquals(history, History.decode(history.encode()))
+        val detailed = History().with(workout(5), listOf(Split(1, 1_000, 300_000), Split(3, 1_000, 290_000)), listOf(0, 9_000, 0, 0, 1_000))
+        assertEquals(detailed, History.decode(detailed.encode()))
+        // As version 0.12 wrote it, without the details.
+        assertEquals(history, History.decode(history.encode().dropLast(2 * history.workouts.size).toByteArray()))
         assertEquals(20, (1L..30).fold(History()) { all, i -> all.with(workout(i)) }.workouts.size)
     }
 }

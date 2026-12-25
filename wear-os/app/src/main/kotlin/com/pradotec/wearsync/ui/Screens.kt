@@ -128,6 +128,7 @@ internal object Route {
     const val CAMERA = "camera"
     const val HEART = "heart"
     const val HISTORY = "history"
+    const val PAST_WORKOUT = "pastWorkout"
     const val NEW_REMINDER = "newReminder"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
@@ -194,7 +195,10 @@ fun WatchApp(
             composable(Route.MUSIC) { MusicScreen(state, core) }
             composable(Route.AGENDA) { AgendaScreen(state, core) { navigation.navigate(Route.NEW_REMINDER) } }
             composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
-            composable(Route.HISTORY) { HistoryScreen(state) }
+            composable(Route.HISTORY) { HistoryScreen(state) { navigation.navigate("${Route.PAST_WORKOUT}/$it") } }
+            composable("${Route.PAST_WORKOUT}/{start}") { entry ->
+                PastWorkoutScreen(state.activityHistory.workouts.firstOrNull { it.startMs == entry.arguments?.getString("start")?.toLongOrNull() })
+            }
             composable(Route.GOALS) { GoalsScreen(state.goals, core) }
             composable(Route.WORKOUT) { WorkoutScreen(state.goals, core, onStartWorkout) { navigation.popBackStack() } }
             composable(Route.CALLS) { CallsScreen(state, callsAllowed, core, onRequestCalls, navigation::navigate, openCallee) }
