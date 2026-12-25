@@ -41,7 +41,7 @@ final class WearSyncUITests: XCTestCase {
         picture("06-diagnostics")
         open("Notifications", in: app)
         app.swipeDown()
-        app.buttons["Réponses courtes"].tap()
+        app.buttons["Réponses rapides"].tap()
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
