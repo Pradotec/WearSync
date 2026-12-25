@@ -10,14 +10,21 @@ echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force
 # The emulator reads this key when it starts, so it must exist before.
 mkdir -p ~/.android && { [ -f ~/.android/adbkey ] || adb keygen ~/.android/adbkey; }
 adb start-server
-nohup "$ANDROID_HOME/emulator/emulator" -avd watch -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none \
-  -gpu swiftshader_indirect -memory 3072 > "$1/emulator.txt" 2>&1 &
-# The connection drops while Android starts: ask until it has answered several times in a row.
 ready=0
-for _ in $(seq 300); do
-  if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; then ready=$((ready + 1)); else ready=0; fi
-  [ "$ready" -lt 10 ] || break
-  sleep 1
+# It sometimes hangs while it starts, so a second attempt.
+for attempt in 1 2; do
+  nohup "$ANDROID_HOME/emulator/emulator" -avd watch -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none \
+    -gpu swiftshader_indirect -memory 3072 > "$1/emulator-$attempt.txt" 2>&1 &
+  emulator=$!
+  # The connection drops while Android starts: ask until it has answered several times in a row.
+  for _ in $(seq 180); do
+    if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; then ready=$((ready + 1)); else ready=0; fi
+    [ "$ready" -lt 10 ] || break 2
+    sleep 1
+  done
+  echo "Attempt $attempt did not start."
+  kill "$emulator" || true
+  sleep 10
 done
 [ "$ready" -ge 10 ] || { echo 'The emulator did not start.'; exit 1; }
 # A watch on its charger covers apps with its own screen, and a watch at rest covers them with the time.
