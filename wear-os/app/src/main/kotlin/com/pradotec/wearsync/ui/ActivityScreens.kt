@@ -41,6 +41,8 @@ import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.health.DayActivity
 import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.History
+import com.pradotec.wearsync.health.HeartZones
+import com.pradotec.wearsync.health.Split
 import com.pradotec.wearsync.health.WorkoutChoice
 import com.pradotec.wearsync.health.WorkoutState
 import com.pradotec.wearsync.protocol.HealthKind
@@ -147,6 +149,14 @@ internal fun GoalsScreen(goals: Goals, core: WatchCore) = ListScreen(R.string.go
     goal(R.string.goal_steps, goals.steps, 2_000..20_000 step 1_000) { core.setGoals(goals.copy(steps = it)) }
     goal(R.string.goal_active, goals.activeMinutes, 10..120 step 5) { core.setGoals(goals.copy(activeMinutes = it)) }
     goal(R.string.goal_hours, goals.hours, 4..16 step 1) { core.setGoals(goals.copy(hours = it)) }
+    item { ListHeader { Text(stringResource(R.string.heart_zones)) } }
+    if (goals.maxHeartRate == 0) {
+        action(R.string.set_max_heart_rate) { core.setGoals(goals.copy(maxHeartRate = 185)) }
+    } else {
+        goal(R.string.max_heart_rate, goals.maxHeartRate, HeartZones.MAXIMUM step 5) { core.setGoals(goals.copy(maxHeartRate = it)) }
+        action(R.string.no_zones) { core.setGoals(goals.copy(maxHeartRate = 0)) }
+    }
+    note(R.string.zones_meaning)
 }
 
 private fun TransformingLazyColumnScope.goal(@StringRes label: Int, value: Int, range: IntProgression, change: (Int) -> Unit) {
@@ -157,18 +167,29 @@ private fun TransformingLazyColumnScope.goal(@StringRes label: Int, value: Int, 
 // Workouts
 
 @Composable
-internal fun WorkoutScreen(core: WatchCore, start: (WorkoutChoice) -> Unit, close: () -> Unit) {
+internal fun WorkoutScreen(goals: Goals, core: WatchCore, start: (WorkoutChoice) -> Unit, close: () -> Unit) {
     val state by core.health.workouts.state.collectAsStateWithLifecycle()
     val workout = state
     when {
         workout == null -> ListScreen(R.string.workout) {
             items(WorkoutChoice.entries) { FilledTonalButton({ start(it) }, Modifier.fillMaxWidth()) { Text(stringResource(label(it))) } }
         }
-        workout.running -> LiveWorkout(workout, core)
+        workout.running -> LiveWorkout(workout, goals.maxHeartRate, core)
         else -> ListScreen(title(workout.activity)) {
             when (workout.phase) {
                 WorkoutState.Phase.SAVED -> {
                     figures(workout, workout.activeMs, R.string.average_heart_rate)
+                    if (workout.zoneMs.any { it > 0 }) {
+                        item { ListHeader { Text(stringResource(R.string.heart_zones)) } }
+                        items(workout.zoneMs.withIndex().toList()) { (index, ms) ->
+                            Text(
+                                stringResource(R.string.zone_time, index + 1, DateUtils.formatElapsedTime(ms / 1_000)), Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center, color = zoneColor(index + 1),
+                            )
+                        }
+                    }
+                    if (workout.splits.isNotEmpty()) item { ListHeader { Text(stringResource(R.string.splits)) } }
+                    workout.splits.forEach { split(it) }
                     note(R.string.workout_saved)
                 }
                 WorkoutState.Phase.TOO_SHORT -> note(R.string.workout_too_short)
@@ -183,7 +204,7 @@ internal fun WorkoutScreen(core: WatchCore, start: (WorkoutChoice) -> Unit, clos
 }
 
 @Composable
-private fun LiveWorkout(workout: WorkoutState, core: WatchCore) {
+private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, core: WatchCore) {
     val now by produceState(SystemClock.elapsedRealtime(), workout) {
         while (true) {
             value = SystemClock.elapsedRealtime()
@@ -196,7 +217,8 @@ private fun LiveWorkout(workout: WorkoutState, core: WatchCore) {
             WorkoutState.Phase.PAUSED -> note(R.string.workout_paused)
             else -> if (workout.gps == WorkoutState.Gps.SEARCHING) note(R.string.gps_searching)
         }
-        figures(workout, workout.activeMsAt(now), R.string.current_heart_rate)
+        figures(workout, workout.activeMsAt(now), R.string.current_heart_rate, maxHeartRate)
+        workout.splits.lastOrNull()?.let { split(it) }
         // Ending takes two steps: a sleeve must not do it.
         when (workout.phase) {
             WorkoutState.Phase.ACTIVE -> action(R.string.pause, primary = true) { core.health.workouts.pause() }
@@ -209,7 +231,7 @@ private fun LiveWorkout(workout: WorkoutState, core: WatchCore) {
     }
 }
 
-private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs: Long, @StringRes heartRate: Int) {
+private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs: Long, @StringRes heartRate: Int, maxHeartRate: Int = 0) {
     item {
         Text(
             DateUtils.formatElapsedTime(activeMs / 1_000), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
@@ -217,16 +239,30 @@ private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs:
         )
     }
     // Nothing is shown for what this watch does not measure.
-    workout.heartRate?.let { figure { stringResource(heartRate, it) } }
+    workout.heartRate?.let { beats ->
+        figure { stringResource(heartRate, beats) }
+        HeartZones.of(beats, maxHeartRate)?.takeIf { it > 0 }?.let { zone -> figure(zoneColor(zone)) { stringResource(R.string.zone, zone) } }
+    }
     if (workout.distanceMetres > 0) {
         figure { stringResource(R.string.kilometres, workout.distanceMetres / 1_000) }
-        speed(workout, activeMs)?.let { figure(it) }
+        speed(workout, activeMs)?.let { figure(text = it) }
     }
     if (workout.kilocalories >= 1) figure { stringResource(R.string.total_kilocalories, workout.kilocalories.toInt()) }
 }
 
-private fun TransformingLazyColumnScope.figure(text: @Composable () -> String) = item {
-    Text(text(), Modifier.fillMaxWidth().padding(vertical = 2.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+private fun TransformingLazyColumnScope.figure(color: Color = Color.Unspecified, text: @Composable () -> String) = item {
+    Text(text(), Modifier.fillMaxWidth().padding(vertical = 2.dp), color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+}
+
+private fun TransformingLazyColumnScope.split(split: Split) =
+    figure { stringResource(R.string.split, split.number * split.metres / 1_000, DateUtils.formatElapsedTime(split.activeMs / 1_000)) }
+
+private fun zoneColor(zone: Int) = when (zone) {
+    1 -> Color(0xFF8AB4F8)
+    2 -> Green
+    3 -> Color(0xFFFFD54F)
+    4 -> Orange
+    else -> Color(0xFFFF6B6B)
 }
 
 /** The average, as speed when cycling and as pace otherwise. Null until it means something. */

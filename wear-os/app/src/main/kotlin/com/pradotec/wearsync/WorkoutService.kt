@@ -9,6 +9,9 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
@@ -37,8 +40,12 @@ class WorkoutService : Service() {
         core.health.workouts.recover()
         scope.launch {
             var wasRunning = false
+            var splits = 0
             core.health.workouts.state.collect {
                 if (it?.running == true) wasRunning = true
+                val reached = it?.splits.orEmpty().size
+                if (reached > splits) vibrate()
+                splits = reached
                 if (wasRunning && it?.running != true) stopSelf()
             }
         }
@@ -54,6 +61,11 @@ class WorkoutService : Service() {
         scope.cancel()
         super.onDestroy()
     }
+
+    private fun vibrate() = getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(
+        VibrationEffect.createWaveform(longArrayOf(0, 250, 150, 250), -1),
+        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_NOTIFICATION),
+    )
 
     private fun notification() = NotificationCompat.Builder(this, Notifier.LINK)
         .setSmallIcon(R.drawable.ic_workout)

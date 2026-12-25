@@ -117,8 +117,13 @@ class Storage(context: Context) : Vault {
         set(value) = preferences.edit { putBoolean(BATTERY_ALERT, value) }
 
     var goals: Goals
-        get() = Goals().let { Goals(preferences.getInt(GOAL_STEPS, it.steps), preferences.getInt(GOAL_ACTIVE, it.activeMinutes), preferences.getInt(GOAL_HOURS, it.hours)) }
-        set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours) }
+        get() = Goals().let {
+            Goals(
+                preferences.getInt(GOAL_STEPS, it.steps), preferences.getInt(GOAL_ACTIVE, it.activeMinutes),
+                preferences.getInt(GOAL_HOURS, it.hours), preferences.getInt(MAX_HEART_RATE, it.maxHeartRate),
+            )
+        }
+        set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours).putInt(MAX_HEART_RATE, value.maxHeartRate) }
 
     fun forgetPhone() {
         agenda = Agenda()
@@ -195,5 +200,6 @@ class Storage(context: Context) : Vault {
         const val GOAL_STEPS = "goalSteps"
         const val GOAL_ACTIVE = "goalActive"
         const val GOAL_HOURS = "goalHours"
+        const val MAX_HEART_RATE = "maxHeartRate"
     }
 }

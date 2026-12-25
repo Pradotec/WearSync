@@ -8,10 +8,13 @@ import androidx.concurrent.futures.await
 import androidx.health.services.client.ExerciseUpdateCallback
 import androidx.health.services.client.HealthServices
 import androidx.health.services.client.data.Availability
+import androidx.health.services.client.data.ComparisonType
 import androidx.health.services.client.data.DataType
+import androidx.health.services.client.data.DataTypeCondition
 import androidx.health.services.client.data.DeltaDataType
 import androidx.health.services.client.data.ExerciseConfig
 import androidx.health.services.client.data.ExerciseEndReason
+import androidx.health.services.client.data.ExerciseGoal
 import androidx.health.services.client.data.ExerciseLapSummary
 import androidx.health.services.client.data.ExerciseState
 import androidx.health.services.client.data.ExerciseTrackedStatus
@@ -68,6 +71,10 @@ data class WorkoutState(
     val kilocalories: Double = 0.0,
     val gps: Gps = Gps.OFF,
     val problem: Problem? = null,
+    /** Every kilometre, or every five by bike. */
+    val splits: List<Split> = emptyList(),
+    /** Once it ended: the time in each of the [HeartZones], or nothing when the wearer set no maximum. */
+    val zoneMs: List<Long> = emptyList(),
 ) {
     enum class Phase { STARTING, ACTIVE, PAUSED, SAVED, TOO_SHORT, FAILED }
     enum class Gps { OFF, SEARCHING, FOUND }
@@ -104,6 +111,10 @@ class WorkoutRecorder internal constructor(
     private var workout: WorkoutLog? = null
     private var lastSaveMs = 0L
     private var registered = false
+    private var splits: Splits? = null
+
+    /** 0 when the wearer did not set it. */
+    @Volatile var maxHeartRate = 0
 
     /** A workout was under way when the app stopped. */
     val hasUnfinished: Boolean get() = checkpoint.exists()
@@ -130,10 +141,19 @@ class WorkoutRecorder internal constructor(
             if (choice.activity in WITH_DISTANCE) add(DataType.DISTANCE)
             if (gps) add(DataType.LOCATION)
         }
-        val types = wanted intersect capabilities.getExerciseTypeCapabilities(choice.type).supportedDataTypes
+        val able = capabilities.getExerciseTypeCapabilities(choice.type)
+        val types = wanted intersect able.supportedDataTypes
+        // Wakes the app at each boundary: with the screen off, measurements may otherwise wait for minutes.
+        val milestones = if (DataType.DISTANCE in types && able.supportedMilestones[DataType.DISTANCE_TOTAL]?.contains(ComparisonType.GREATER_THAN_OR_EQUAL) == true) {
+            val metres = splitMetres(choice.activity).toDouble()
+            listOf(ExerciseGoal.createMilestone(DataTypeCondition(DataType.DISTANCE_TOTAL, metres, ComparisonType.GREATER_THAN_OR_EQUAL), metres))
+        } else {
+            emptyList()
+        }
         val now = System.currentTimeMillis()
         val log = WorkoutLog(RecordedWorkout("watch-$now", choice.activity, choice.indoor, now, now))
         workout = log
+        splits = Splits(splitMetres(choice.activity), fromStart = true)
         register()
         try {
             client.startExerciseAsync(
@@ -141,13 +161,14 @@ class WorkoutRecorder internal constructor(
                     .setDataTypes(types)
                     .setIsAutoPauseAndResumeEnabled(false)
                     .setIsGpsEnabled(DataType.LOCATION in types)
+                    .setExerciseGoals(milestones)
                     .build(),
             ).await()
         } catch (e: Exception) {
             workout = null
             throw e
         }
-        this.log("workout: started with ${types.joinToString { it.name }}")
+        this.log("workout: started with ${types.joinToString { it.name }}, ${milestones.size} milestones")
         listener.onStarted(now, DataType.HEART_RATE_BPM in types, DataType.DISTANCE in types && choice.activity != WorkoutActivity.CYCLING)
         update { it.copy(gps = if (DataType.LOCATION in types) WorkoutState.Gps.SEARCHING else WorkoutState.Gps.OFF) }
         save()
@@ -182,6 +203,7 @@ class WorkoutRecorder internal constructor(
             return@run
         }
         workout = WorkoutLog(saved)
+        splits = Splits(splitMetres(saved.activity), fromStart = false)
         if (client.getCurrentExerciseInfoAsync().await().exerciseTrackedStatus == ExerciseTrackedStatus.OWNED_EXERCISE_IN_PROGRESS) {
             log("workout: resumed after a restart")
             show(WorkoutState(saved.activity, saved.indoor, WorkoutState.Phase.STARTING))
@@ -256,6 +278,11 @@ class WorkoutRecorder internal constructor(
                 kilocalories = log.kilocalories,
             )
         }
+        update { state ->
+            val crossed = splits?.onProgress(state.activeMsAt(update.getUpdateDurationFromBoot().toMillis()), log.distanceMetres).orEmpty()
+            crossed.forEach { this.log("workout: split ${it.number}") }
+            if (crossed.isEmpty()) state else state.copy(splits = state.splits + crossed)
+        }
         if (SystemClock.elapsedRealtime() - lastSaveMs > SAVE_MS) save()
     }
 
@@ -279,6 +306,7 @@ class WorkoutRecorder internal constructor(
                 phase = if (long) WorkoutState.Phase.SAVED else WorkoutState.Phase.TOO_SHORT, activeMs = done.activeMs,
                 distanceMetres = done.distance.sumOf { part -> part.value }, kilocalories = done.energy.sumOf { part -> part.value },
                 heartRate = done.heartRate.takeIf { beats -> beats.isNotEmpty() }?.map { beat -> beat.value }?.average()?.toInt(),
+                zoneMs = HeartZones.times(done.heartRate, done.endMs, maxHeartRate),
             )
         }
     }
@@ -306,6 +334,7 @@ class WorkoutRecorder internal constructor(
     companion object {
         /** Activities whose distance has a place in Apple Health. */
         private val WITH_DISTANCE = setOf(WorkoutActivity.RUNNING, WorkoutActivity.WALKING, WorkoutActivity.HIKING, WorkoutActivity.CYCLING)
+        private fun splitMetres(activity: WorkoutActivity) = if (activity == WorkoutActivity.CYCLING) 5_000 else 1_000
         private const val SAVE_MS = 60_000L
         private const val MIN_MS = 60_000L
         private const val STALE_MS = 15_000L

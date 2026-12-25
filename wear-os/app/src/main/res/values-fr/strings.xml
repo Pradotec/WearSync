@@ -133,6 +133,15 @@
     <string name="ring_active">%1$d min actives sur %2$d</string>
     <string name="ring_hours">%1$d h avec mouvement sur %2$d</string>
     <string name="rings_meaning">Active : marche rapide ou entraînement. Heure avec mouvement : au moins 250 pas. Ce ne sont pas les anneaux d’Apple.</string>
+    <string name="heart_zones">Zones cardiaques</string>
+    <string name="zone">Zone %1$d</string>
+    <string name="zone_time">Zone %1$d : %2$s</string>
+    <string name="splits">Temps par étape</string>
+    <string name="split">Km %1$d : %2$s</string>
+    <string name="set_max_heart_rate">Régler mon maximum</string>
+    <string name="max_heart_rate">Maximum : %1$d BPM</string>
+    <string name="no_zones">Sans zones</string>
+    <string name="zones_meaning">Cinq zones au-dessus de la moitié de votre fréquence maximale. 220 moins votre âge est une estimation courante, sans valeur médicale.</string>
     <string name="goals">Objectifs</string>
     <string name="goal_steps">Pas : %1$d</string>
     <string name="goal_active">Minutes actives : %1$d</string>

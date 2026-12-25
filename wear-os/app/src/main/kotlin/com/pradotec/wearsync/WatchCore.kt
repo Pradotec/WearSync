@@ -249,6 +249,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             context.registerReceiver(dreamReceiver, dreams, null, handler)
         }
         link.start()
+        health.workouts.maxHeartRate = storage.goals.maxHeartRate
         health.start()
         health.setReminders(storage.reminders)
     }
@@ -310,6 +311,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     fun setGoals(goals: Goals) = handler.post {
         storage.goals = goals
+        health.workouts.maxHeartRate = goals.maxHeartRate
         update { it.copy(goals = goals) }
     }
 

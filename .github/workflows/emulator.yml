@@ -21,6 +21,7 @@ jobs:
         # Wear OS does not always accept the hands-free link, so the calls run several times.
         include:
           - { part: everyday, attempt: 1 }
+          - { part: workout, attempt: 1 }
           - { part: announced, attempt: 1 }
           - { part: announced, attempt: 2 }
           - { part: calls, attempt: 1 }

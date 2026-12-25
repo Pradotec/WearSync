@@ -196,7 +196,7 @@ fun WatchApp(
             composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
             composable(Route.HISTORY) { HistoryScreen(state) }
             composable(Route.GOALS) { GoalsScreen(state.goals, core) }
-            composable(Route.WORKOUT) { WorkoutScreen(core, onStartWorkout) { navigation.popBackStack() } }
+            composable(Route.WORKOUT) { WorkoutScreen(state.goals, core, onStartWorkout) { navigation.popBackStack() } }
             composable(Route.CALLS) { CallsScreen(state, callsAllowed, core, onRequestCalls, navigation::navigate, openCallee) }
             composable(Route.CONTACTS) { ContactsScreen(state.contacts, core, openCallee) }
             composable(Route.RECENTS) { RecentsScreen(state.recents, core, openCallee) }

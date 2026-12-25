@@ -385,6 +385,37 @@ async def announced_calls(phone):
     await aside(shell, f"appops set {PACKAGE} SYSTEM_ALERT_WINDOW default")
 
 
+async def long_workout(phone):
+    """A run of more than a kilometre, with the heart zones."""
+    for action in ("USE_SYNTHETIC_PROVIDERS", "synthetic.user.START_RUNNING"):
+        await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False)
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.ACTIVITY")
+    await tap("Objectifs")
+    await tap("Régler mon maximum")
+    await see("Maximum : 185", 10)
+    await aside(screenshot, "30-zones")
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
+    await tap("Course")
+    await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
+    await asyncio.sleep(10)
+    await aside(screenshot, "31-running")
+    log(f"on screen: {[text for text, *_ in await aside(screen)]}")
+    # As on a wrist: the screen off for most of it.
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await until("the first kilometre", lambda: "workout: split 1" in shell("logcat -d -s WearSync:I"), 600)
+    log(await aside(shell, "dumpsys vibrator_manager | grep -F com.pradotec.wearsync | tail -3", False))
+    await asyncio.sleep(2)
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await see("Km 1", 20)
+    await aside(screenshot, "32-split")
+    log(f"on screen: {[text for text, *_ in await aside(screen)]}")
+    await tap("Pause")
+    await tap("Terminer")
+    await scroll_to("Km 1", 12)
+    await aside(screenshot, "33-summary")
+    log(f"the end: {[text for text, *_ in await aside(screen)]}")
+
+
 async def everyday(phone):
     opened = time.monotonic()
     # A message arrives, with several packets of text, and leaves.
@@ -675,7 +706,7 @@ async def written_messages(phone):
     await aside(screenshot, "26-written")
 
 
-PARTS = {"everyday": everyday, "announced": announced_calls, "calls": placed_calls}
+PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "calls": placed_calls}
 
 
 async def main():
