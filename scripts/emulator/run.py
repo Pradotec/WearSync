@@ -318,6 +318,12 @@ def own_vibrations():
     return [f"{fields[1].strip()}: {fields[2].strip()}, {re.search(r'usage: *([A-Z_]+)', line)[1]}" for line in lines if len(fields := line.split("|")) > 3]
 
 
+def system_vibrations():
+    """Those that Wear OS made for notifications, whoever posted them, from the vibrator's own records."""
+    lines = shell("dumpsys vibrator_manager", False).splitlines()
+    return {line.strip() for line in lines if "wearable.sysui" in line and "usage:" in line and "ignored" not in line}
+
+
 async def watch_face():
     """The home button opens the list of apps when the watch face is already there."""
     for _ in range(4):
@@ -409,12 +415,13 @@ async def long_workout(phone):
     await asyncio.sleep(10)
     await aside(screenshot, "31-running")
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")
-    before = await aside(vibrations)
+    before = await aside(system_vibrations)
     # As on a wrist: the screen off for most of it.
     await aside(shell, "input keyevent KEYCODE_SLEEP")
     await until("the first kilometre", lambda: "workout: split 1" in shell("logcat -d -s WearSync:I"), 600)
     await until("it is announced", lambda: is_posted("Km 1"), 10)
-    await until("it vibrates", lambda: vibrations() - before, 10)
+    felt = await until("it vibrates", lambda: system_vibrations() - before, 10)
+    log(f"vibration of the kilometre: {[line[:200] for line in felt]}")
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await see("Km 1", 20)
     await aside(screenshot, "32-split")
