@@ -1,9 +1,11 @@
 package com.pradotec.wearsync.ui
 
-import android.bluetooth.BluetoothManager
 import android.app.RemoteInput
+import android.bluetooth.BluetoothManager
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -78,11 +82,11 @@ import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.protocol.AgendaItem
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
+import kotlinx.coroutines.delay
 
 private val ElectricBlue = Color(0xFF1E90FF)
 
@@ -641,8 +645,25 @@ private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) ->
             Text(stringResource(R.string.battery_alert))
         }
     }
+    item { CallsOverApps() }
     action(R.string.diagnostics) { open(Route.DIAGNOSTICS) }
     note { "WearSync ${BuildConfig.VERSION_NAME}" }
+}
+
+/** Opens the system's own page: only the user can allow this. Nothing where the watch has no such page. */
+@Composable
+private fun CallsOverApps() {
+    val context = LocalContext.current
+    val page = remember { Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()) }
+    if (remember { page.resolveActivity(context.packageManager) } == null) return
+    var allowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    LifecycleResumeEffect(Unit) {
+        allowed = Settings.canDrawOverlays(context)
+        onPauseOrDispose { }
+    }
+    SwitchButton(allowed, { context.startActivity(page) }, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.calls_over_apps_detail)) }) {
+        Text(stringResource(R.string.calls_over_apps))
+    }
 }
 
 @Composable

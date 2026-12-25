@@ -126,6 +126,8 @@
     <string name="sample_event">Meeting</string>
     <string name="separation_alert">iPhone left behind</string>
     <string name="separation_detail">Vibrates when it is out of reach</string>
+    <string name="calls_over_apps">Calls over other apps</string>
+    <string name="calls_over_apps_detail">Opens the call screen while another app is in use</string>
     <string name="left_behind">Do you have your iPhone?</string>
     <string name="left_behind_detail">It has been out of reach for almost a minute.</string>
     <string name="activity">Activity</string>

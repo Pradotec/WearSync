@@ -332,6 +332,44 @@ async def sleeping_call(phone, caller, rest):
     await until("the call is gone", lambda: not is_posted(caller), 10)
 
 
+async def announced_calls(phone):
+    """Received calls, at rest and over other apps."""
+    await asyncio.sleep(5)
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    # Wear OS may lose a call that arrives as its ambient mode starts or ends, so at several moments.
+    for number, rest in enumerate((0, 0.2, 0.5, 1, 4)):
+        await watch_face()
+        await sleeping_call(phone, f"Appelant {number}", rest)
+
+    # Over another app, Wear OS shows no call by itself. With the permission to cover other apps, WearSync does.
+    log(await aside(shell, f"cmd package resolve-activity --brief -a android.settings.action.MANAGE_OVERLAY_PERMISSION -d package:{PACKAGE}"))
+    for allowed in (False, True):
+        await aside(shell, f"appops set {PACKAGE} SYSTEM_ALERT_WINDOW {'allow' if allowed else 'default'}")
+        for place in ("list", "settings"):
+            for asleep in (False, True):
+                await aside(shell, "input keyevent KEYCODE_WAKEUP")
+                await watch_face()
+                await aside(shell, "input keyevent KEYCODE_HOME" if place == "list" else "am start -W -a android.settings.SETTINGS")
+                await asyncio.sleep(1)
+                if asleep:
+                    await aside(shell, "input keyevent KEYCODE_SLEEP")
+                    await asyncio.sleep(4)
+                call = await phone.post(Notification("com.apple.mobilephone", "Dessus", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+                name = f"{place}{', at rest' if asleep else ''}{', allowed' if allowed else ''}"
+                if allowed:
+                    await see("Dessus", 15)
+                else:
+                    await asyncio.sleep(4)
+                    log(f"over {name}: {[text for text, *_ in await aside(screen)][:4]}")
+                await aside(screenshot, f"3-over-{name.replace(', ', '-').replace(' ', '-')}")
+                await phone.remove(call)
+                await until("the call is gone", lambda: not any("Dessus" in text for text, *_ in screen()), 10)
+    await watch_face()
+    await sleeping_call(phone, "Permis", 0.2)
+    await sleeping_call(phone, "Permis", 4)
+    await aside(shell, f"appops set {PACKAGE} SYSTEM_ALERT_WINDOW default")
+
+
 async def everyday(phone):
     opened = time.monotonic()
     # A message arrives, with several packets of text, and leaves.
@@ -375,29 +413,6 @@ async def everyday(phone):
     await until("the iPhone got the refusal", lambda: (call, False) in phone.actions, 10)
     await until("the call screen closed", lambda: not any("Maman" in text for text, *_ in screen()), 10)
     await until("the message that gave way is back", lambda: is_posted("Élodie Martin"), 10)
-
-    # Wear OS may lose a call that arrives as its ambient mode starts or ends, so at several moments.
-    for number, rest in enumerate((0, 0.2, 0.5, 1, 4)):
-        await watch_face()
-        await sleeping_call(phone, f"Appelant {number}", rest)
-
-    # What the system does over its own list of apps is measured, not required.
-    await watch_face()
-    await aside(shell, "input keyevent KEYCODE_HOME")
-    await asyncio.sleep(1)
-    log(f"open: {[text for text, *_ in await aside(screen)][:3]}")
-    for name, asleep in (("awake", False), ("asleep", True)):
-        if asleep:
-            await aside(shell, "input keyevent KEYCODE_SLEEP")
-            await asyncio.sleep(4)
-        call = await phone.post(Notification("com.apple.mobilephone", "Liste", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
-        for step in range(5):
-            await asyncio.sleep(0.7)
-            await aside(screenshot, f"3-call-list-{name}-{step}")
-        log(f"over the list of apps, {name}: {[text for text, *_ in await aside(screen)][:4]}")
-        await phone.remove(call)
-        await until("the call is gone", lambda: not is_posted("Liste"), 10)
-        await asyncio.sleep(2)
 
     # The same while the app is open, for an app that only sends a notification. The caller hangs up.
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
@@ -644,7 +659,7 @@ async def written_messages(phone):
     await aside(screenshot, "26-written")
 
 
-PARTS = {"everyday": everyday, "calls": placed_calls}
+PARTS = {"everyday": everyday, "announced": announced_calls, "calls": placed_calls}
 
 
 async def main():

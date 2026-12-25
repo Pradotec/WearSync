@@ -16,6 +16,7 @@ import android.graphics.Paint
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -24,6 +25,7 @@ import androidx.core.graphics.createBitmap
 import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
+import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.HealthReminder
 import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.messages.ReplyResult
@@ -108,8 +110,18 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         shown[item.id] = content
         if (alert && notification.isCall) clearScreen() else if (alert) alertedAtMs[item.id] = SystemClock.elapsedRealtime()
         manager.notify(item.id, build(item, alert, settings, sent = null))
+        if (alert && notification.isCall && Settings.canDrawOverlays(context)) openCallScreen()
         if (notification.isCall) grouped.remove(item.id) else grouped.add(item.id)
         summarize()
+    }
+
+    /** Wear OS shows a call over the watch face only. Android lets an app that may cover others open its own screen. */
+    private fun openCallScreen() {
+        try {
+            context.startActivity(callIntent())
+        } catch (e: RuntimeException) {
+            LinkLog.add("the call screen did not open: ${e.javaClass.simpleName}")
+        }
     }
 
     /**
@@ -380,8 +392,10 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     }
 
     private fun callScreen(): PendingIntent = PendingIntent.getActivity(
-        context, 0, Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+        context, 0, callIntent(), PendingIntent.FLAG_IMMUTABLE,
     )
+
+    private fun callIntent() = Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun broadcast(action: String, id: Int): PendingIntent {
         val intent = Intent(context, ActionReceiver::class.java).setAction(action).putExtra(ActionReceiver.EXTRA_ID, id)

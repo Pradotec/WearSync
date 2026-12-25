@@ -124,6 +124,8 @@
     <string name="sample_event">Réunion</string>
     <string name="separation_alert">iPhone oublié</string>
     <string name="separation_detail">Vibre quand il est hors de portée</string>
+    <string name="calls_over_apps">Appels par-dessus les apps</string>
+    <string name="calls_over_apps_detail">Affiche l\'appel quand une autre app est ouverte</string>
     <string name="left_behind">Avez-vous votre iPhone ?</string>
     <string name="left_behind_detail">Il est hors de portée depuis presque une minute.</string>
     <string name="activity">Activité</string>
