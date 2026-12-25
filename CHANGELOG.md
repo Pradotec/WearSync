@@ -1,4 +1,4 @@
-# WearSync 0.13.0
+# WearSync 0.14.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,12 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.14.0 / New in 0.14.0
+
+- iPhone : l'accueil propose les premières étapes, dont celles possibles sans la montre / iPhone: the home screen lists
+  the first steps, including those possible without the watch.
+- L'app de la montre n'a pas changé / The watch app has not changed.
 
 ## Nouveau dans la 0.13.0 / New in 0.13.0
 

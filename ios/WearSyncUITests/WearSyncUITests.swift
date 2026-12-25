@@ -29,6 +29,8 @@ final class WearSyncUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Accueil"].waitForExistence(timeout: 30))
         picture("01-home")
+        app.buttons["Connecter l’app Santé"].tap()
+        XCTAssertTrue(app.navigationBars["Santé"].waitForExistence(timeout: 5))
         for (number, tab) in ["Appareils", "Notifications", "Santé", "Réglages"].enumerated() {
             open(tab, in: app)
             picture("0\(number + 2)-\(tab)")
@@ -48,6 +50,8 @@ final class WearSyncUITests: XCTestCase {
         field.typeText("J'arrive\n")
         XCTAssertTrue(app.staticTexts["J'arrive"].waitForExistence(timeout: 5))
         picture("07-answers")
+        open("Accueil", in: app)
+        picture("08-home-answers-done")
     }
 
     func testHealthAsksForAccess() {

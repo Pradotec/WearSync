@@ -10,7 +10,8 @@ cd wear-os && ./gradlew test :app:lintDebug
 swift test --package-path ios/WearSyncCore
 ```
 
-The iOS app tests run in the simulator, from Xcode or CI. They cover protocol, fragments, encryption, pairing,
+The iOS app tests run in the simulator, from Xcode or CI. The UI tests open every screen there, in French, and the
+`ios-screens` artifact of the *iOS* run keeps the pictures. The simulator has no Bluetooth. They cover protocol, fragments, encryption, pairing,
 rotation, replay, ANCS parsing and retries, inbox, state machines, health reduction, sleep and conversions.
 The Kotlin and Swift protocols must produce identical bytes.
 

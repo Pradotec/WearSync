@@ -3,6 +3,7 @@ import WearSyncCore
 
 struct DashboardView: View {
     @Environment(AppModel.self) private var model
+    let open: (AppTab) -> Void
 
     var body: some View {
         let link = model.link
@@ -31,6 +32,7 @@ struct DashboardView: View {
                     if let error = link.lastError { ErrorBanner(message: error) }
                 }
 
+                if link.watch == nil { GettingStartedCard(open: open) }
                 if link.watch != nil {
                     NotificationStatusCard()
                     BatteryTile(title: "Watch battery", symbol: "applewatch", status: link.state == .ready ? model.battery : nil)
@@ -55,6 +57,42 @@ struct DashboardView: View {
             .animation(.snappy, value: link.state)
         }
         .navigationTitle("WearSync")
+    }
+}
+
+/// The first steps. Most of them do not need the watch.
+private struct GettingStartedCard: View {
+    @Environment(AppModel.self) private var model
+    let open: (AppTab) -> Void
+
+    var body: some View {
+        Card {
+            Text("Get started").font(.headline)
+            step("Pair your watch", symbol: "applewatch", done: false, tab: .devices)
+            if model.health.isAvailable {
+                step("Connect Apple Health", symbol: "heart.fill", done: !model.health.needsRequest, tab: .health)
+            }
+            step("Show your calendar on the watch", symbol: "calendar", done: model.agenda.isEnabled, tab: .settings)
+            step("Write your short answers", symbol: "text.bubble.fill", done: !model.quickReplies.isEmpty, tab: .notifications)
+            Text("Everything but the pairing can be done before you have the watch.").font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func step(_ title: LocalizedStringKey, symbol: String, done: Bool, tab: AppTab) -> some View {
+        Button { open(tab) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
+                Text(title).multilineTextAlignment(.leading).foregroundStyle(Color.primary)
+                Spacer()
+                Image(systemName: done ? "checkmark.circle.fill" : "chevron.right")
+                    .foregroundStyle(done ? Color.green : .secondary)
+                    .accessibilityLabel("Finished")
+                    .accessibilityHidden(!done)
+            }
+            .padding(.vertical, 6)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 

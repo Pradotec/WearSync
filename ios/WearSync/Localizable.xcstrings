@@ -320,6 +320,16 @@
         }
       }
     },
+    "Connect Apple Health": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter l’app Santé"
+          }
+        }
+      }
+    },
     "Connect to Apple Health": {
       "extractionState": "manual",
       "localizations": {
@@ -474,6 +484,16 @@
         }
       }
     },
+    "Everything but the pairing can be done before you have the watch.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout peut se faire avant d’avoir la montre, sauf l’association."
+          }
+        }
+      }
+    },
     "Find My Phone": {
       "extractionState": "manual",
       "localizations": {
@@ -492,6 +512,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trouver ma montre"
+          }
+        }
+      }
+    },
+    "Finished": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
           }
         }
       }
@@ -536,6 +566,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trouvé"
+          }
+        }
+      }
+    },
+    "Get started": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour commencer"
           }
         }
       }
@@ -1002,6 +1042,16 @@
         }
       }
     },
+    "Pair your watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Associer votre montre"
+          }
+        }
+      }
+    },
     "Pair your watch in WearSync first.": {
       "extractionState": "manual",
       "localizations": {
@@ -1207,6 +1257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher sur la montre"
+          }
+        }
+      }
+    },
+    "Show your calendar on the watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher votre agenda sur la montre"
           }
         }
       }
@@ -1757,6 +1817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entraînements"
+          }
+        }
+      }
+    },
+    "Write your short answers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrire vos réponses rapides"
           }
         }
       }

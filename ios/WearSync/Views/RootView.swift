@@ -1,15 +1,18 @@
 import SwiftUI
 
+enum AppTab { case home, devices, notifications, health, settings }
+
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var tab = AppTab.home
 
     var body: some View {
-        TabView {
-            Tab("Dashboard", systemImage: "square.grid.2x2.fill") { NavigationStack { DashboardView() } }
-            Tab("Devices", systemImage: "applewatch") { NavigationStack { DevicesView() } }
-            Tab("Notifications", systemImage: "bell.badge.fill") { NavigationStack { NotificationsView() } }
-            Tab("Health", systemImage: "heart.fill") { NavigationStack { HealthView() } }
-            Tab("Settings", systemImage: "gearshape.fill") { NavigationStack { SettingsView() } }
+        TabView(selection: $tab) {
+            Tab("Dashboard", systemImage: "square.grid.2x2.fill", value: AppTab.home) { NavigationStack { DashboardView { tab = $0 } } }
+            Tab("Devices", systemImage: "applewatch", value: AppTab.devices) { NavigationStack { DevicesView() } }
+            Tab("Notifications", systemImage: "bell.badge.fill", value: AppTab.notifications) { NavigationStack { NotificationsView() } }
+            Tab("Health", systemImage: "heart.fill", value: AppTab.health) { NavigationStack { HealthView() } }
+            Tab("Settings", systemImage: "gearshape.fill", value: AppTab.settings) { NavigationStack { SettingsView() } }
         }
         .sheet(isPresented: .constant(model.link.pairingCode != nil)) {
             PairingCodeView(code: model.link.pairingCode ?? "")
