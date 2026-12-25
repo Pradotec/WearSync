@@ -27,8 +27,9 @@
 - Le premier message d'une app ne vibre plus deux fois / The first message of an app no longer vibrates twice.
 - Un appel reçu écran éteint s'affiche une fois la montre réveillée ; elle vibre aussitôt / A call received with the
   screen off is shown once the watch is awake; it vibrates at once.
-- Limite connue : quand une autre app est ouverte sur la montre, un appel vibre mais ne s'affiche pas (vu sur la montre
-  virtuelle) / Known limit: over another app, a call vibrates but is not shown (seen on the emulated watch).
+- Limite connue : quand une autre app est ouverte sur la montre, un appel vibre et montre seulement une icône en bas ;
+  la toucher ouvre l'appel (vu sur la montre virtuelle) / Known limit: over another app, a call vibrates and only shows
+  an icon at the bottom; tapping it opens the call (seen on the emulated watch).
 
 ## Nouveau dans la 0.9.0 / New in 0.9.0
 

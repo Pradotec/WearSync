@@ -139,7 +139,8 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 
 ## Optional: calls over other apps on the watch
 
-Wear OS shows a call over the watch face only. While another app is open, the watch vibrates and shows a small icon.
+Wear OS shows a call over the watch face only. While another app is open, the watch vibrates and shows a small
+WearSync icon at the bottom for a few seconds: tap it to see the call.
 Android has a permission that lets WearSync open its call screen anyway, "display over other apps", but Wear OS offers no
 page to turn it on. As the owner of the watch you can give it with ADB, or in the terminal of ADB Client on the iPhone:
 
