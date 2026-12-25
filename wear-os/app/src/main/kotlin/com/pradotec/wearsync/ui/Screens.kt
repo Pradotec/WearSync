@@ -14,9 +14,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +30,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +50,7 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonColors
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.ColorScheme
@@ -514,22 +521,44 @@ private fun label(kind: HealthKind): Int = when (kind) {
 }
 
 @Composable
-fun CallScreen(item: InboxItem, core: WatchCore) = ListScreen(item.appName) {
+fun CallScreen(item: InboxItem, core: WatchCore) {
     val call = item.notification
-    item {
-        Text(
-            call.title.ifBlank { stringResource(R.string.incoming_call) },
-            Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleLarge,
-        )
+    ScreenScaffold {
+        // Everything fits without scrolling, away from the round edge, unless the text is very large.
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 26.dp),
+            Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            Alignment.CenterHorizontally,
+        ) {
+            Text(item.appName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+            Text(
+                call.title.ifBlank { stringResource(R.string.incoming_call) },
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (call.message.isNotBlank()) {
+                Text(call.message, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            }
+            // iOS names the actions it offers, which some apps do not have.
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(6.dp)) {
+                call.negativeLabel?.let {
+                    val colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+                    CallButton(it, colors) { core.act(item.id, positive = false) }
+                }
+                call.positiveLabel?.let { CallButton(it, ButtonDefaults.buttonColors()) { core.act(item.id, positive = true) } }
+            }
+            CompactButton({ core.silenceCall() }, colors = ButtonDefaults.filledTonalButtonColors()) { Text(stringResource(R.string.silence)) }
+        }
     }
-    if (call.message.isNotBlank()) note { call.message }
-    // iOS names the actions it offers, which some apps do not have.
-    call.positiveLabel?.let { action({ it }, primary = true) { core.act(item.id, positive = true) } }
-    call.negativeLabel?.let { action({ it }) { core.act(item.id, positive = false) } }
-    action(R.string.silence) { core.silenceCall() }
 }
+
+@Composable
+private fun RowScope.CallButton(label: String, colors: ButtonColors, onClick: () -> Unit) =
+    Button(onClick, Modifier.weight(1f), colors = colors, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
+        Text(label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+    }
 
 @Composable
 fun OngoingCallScreen(caller: String, core: WatchCore) = ListScreen(R.string.call) {

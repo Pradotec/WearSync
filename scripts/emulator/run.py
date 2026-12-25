@@ -342,7 +342,10 @@ async def announced_calls(phone):
         await sleeping_call(phone, f"Appelant {number}", rest)
 
     # Over another app, Wear OS shows no call by itself. With the permission to cover other apps, WearSync does.
-    log(await aside(shell, f"cmd package resolve-activity --brief -a android.settings.action.MANAGE_OVERLAY_PERMISSION -d package:{PACKAGE}"))
+    await aside(shell, f"am start -W -a android.settings.action.MANAGE_OVERLAY_PERMISSION -d package:{PACKAGE}")
+    await asyncio.sleep(3)
+    log(f"the page for the permission: {[text for text, *_ in await aside(screen)]}")
+    await aside(screenshot, "3-over-permission")
     for allowed in (False, True):
         await aside(shell, f"appops set {PACKAGE} SYSTEM_ALERT_WINDOW {'allow' if allowed else 'default'}")
         for place in ("list", "settings"):
@@ -362,6 +365,9 @@ async def announced_calls(phone):
                     await asyncio.sleep(4)
                     log(f"over {name}: {[text for text, *_ in await aside(screen)][:4]}")
                 await aside(screenshot, f"3-over-{name.replace(', ', '-').replace(' ', '-')}")
+                if allowed and asleep:
+                    await tap("Refuser")
+                    await until("the iPhone got the refusal", lambda: (call, False) in phone.actions, 10)
                 await phone.remove(call)
                 await until("the call is gone", lambda: not any("Dessus" in text for text, *_ in screen()), 10)
     await watch_face()
