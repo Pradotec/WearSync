@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.11.0.apk
+   adb install -r WearSync-WearOS-0.12.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -172,6 +172,9 @@ This works for Messages only, with one person at a time, who must be in the cont
 - iPhone: allow everything WearSync asks for in Apple Health, weight included, and enter your weight there: without it,
   workouts have no calories, since the watch only gives a total that includes the body at rest.
 - Watch: WearSync > Activity shows the rings, and Goals changes them.
+
+For heart zones during workouts, open *Activity > Goals* on the watch and set your maximum heart rate. 220 minus your age
+is a common estimate, not a medical value.
 
 ## Calendar, watch face and left-behind alert
 
