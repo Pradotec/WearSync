@@ -39,7 +39,10 @@ import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.AgendaItem
+import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.ui.MainActivity
+import com.pradotec.wearsync.ui.degrees
+import com.pradotec.wearsync.ui.sky
 import java.time.Instant
 import java.time.LocalDate
 
@@ -48,14 +51,14 @@ import java.time.LocalDate
 
 object Surfaces {
     /** The parts of the state that these show. */
-    data class Content(val battery: Int?, val charging: Boolean, val agenda: Agenda, val steps: Long, val goal: Int)
+    data class Content(val battery: Int?, val charging: Boolean, val agenda: Agenda, val steps: Long, val goal: Int, val weather: Weather?)
 
     /** Steps by the hundred: each refresh costs energy. */
-    fun content(state: WatchState) = Content(state.phoneBattery, state.phoneCharging, state.agenda, state.day.steps / 100, state.goals.steps)
+    fun content(state: WatchState) = Content(state.phoneBattery, state.phoneCharging, state.agenda, state.day.steps / 100, state.goals.steps, state.weather)
 
     fun refresh(context: Context) {
         TileService.getUpdater(context).requestUpdate(PhoneTile::class.java)
-        for (source in listOf(PhoneBatteryComplication::class.java, NextEventComplication::class.java, StepsComplication::class.java)) {
+        for (source in listOf(PhoneBatteryComplication::class.java, NextEventComplication::class.java, StepsComplication::class.java, WeatherComplication::class.java)) {
             ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, source)).requestUpdateAll()
         }
     }
@@ -137,6 +140,26 @@ class StepsComplication : ComplicationDataSourceService() {
                 .build()
             else -> null
         }
+    }
+}
+
+/** The temperature outside, if the user turned the weather on. */
+class WeatherComplication : ComplicationDataSourceService() {
+    override fun onComplicationRequest(request: ComplicationRequest, listener: ComplicationRequestListener) {
+        val weather = core.state.value.weather?.takeIf { it.isFresh(System.currentTimeMillis()) }
+        listener.onComplicationData(data(request.complicationType, weather?.temperature, weather?.code))
+    }
+
+    override fun getPreviewData(type: ComplicationType) = data(type, 185, 2)
+
+    private fun data(type: ComplicationType, temperature: Int?, code: Int?): ComplicationData? {
+        if (type != ComplicationType.SHORT_TEXT) return null
+        val text = temperature?.let(::degrees) ?: "–"
+        val description = getString(R.string.weather) + " " + text + (code?.let { ", " + getString(sky(it)) } ?: "")
+        return ShortTextComplicationData.Builder(plain(text), plain(description))
+            .setMonochromaticImage(complicationImage(R.drawable.ic_weather))
+            .setTapAction(open(MainActivity.ACTION_WEATHER))
+            .build()
     }
 }
 

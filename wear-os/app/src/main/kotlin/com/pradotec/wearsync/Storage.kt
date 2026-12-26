@@ -15,6 +15,7 @@ import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ByteWriter
 import com.pradotec.wearsync.protocol.HealthSummary
+import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
 import com.pradotec.wearsync.protocol.QuickReplies
@@ -77,6 +78,14 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(HEALTH_SUMMARY, value?.encode())
 
+    var weather: Weather?
+        get() = try {
+            read(WEATHER)?.let(Weather::decode)
+        } catch (_: WireException) {
+            null
+        }
+        set(value) = write(WEATHER, value?.encode())
+
     /** The numbers the user chose to keep on the watch. */
     var favourites: List<Favourite>
         get() = try {
@@ -129,6 +138,7 @@ class Storage(context: Context) : Vault {
         agenda = Agenda()
         favourites = emptyList()
         healthSummary = null
+        weather = null
         quickReplies = emptyList()
         trustedPeer = null
         phoneAddress = null
@@ -189,6 +199,7 @@ class Storage(context: Context) : Vault {
         const val SETTINGS = "settings"
         const val AGENDA = "agenda"
         const val HEALTH_SUMMARY = "healthSummary"
+        const val WEATHER = "weather"
         const val FAVOURITES = "favourites"
         const val SEPARATION = "separation"
         const val QUICK_REPLIES = "quickReplies"

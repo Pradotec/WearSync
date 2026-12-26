@@ -39,6 +39,8 @@ jobs:
           set -o pipefail
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
           echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" && xcrun simctl location "$device" set 48.8566,2.3522
           xcodebuild test $PROJECT -destination "id=$device" -skip-testing:WearSyncUITests/WearSyncUITests/testThenHealthAsksToRead -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
             MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/test.log" | grep -E 'error:|warning:|✔|✘|TEST|Test Case|Executed|^WearSync:' || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
       # Reading is allowed after the first pass only: asking for it must not take the permission to write back.

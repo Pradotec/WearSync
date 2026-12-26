@@ -16,6 +16,7 @@ final class AppModel {
     let agenda: AgendaModel
     let summary: SummaryModel
     let camera: CameraModel
+    let weather: WeatherModel
 
     private(set) var battery: BatteryStatus?
     private(set) var linkStatus: LinkStatus?
@@ -57,6 +58,7 @@ final class AppModel {
         health = HealthModel(log: log) { [weak link] in link?.send($0, $1) }
         agenda = AgendaModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         summary = SummaryModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
+        weather = WeatherModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         camera = CameraModel(log: log) { [weak link] in link?.send($0, $1) }
         link.onEstablished = { [weak self] in self?.sendEverything() }
         link.onMessage = { [weak self] in self?.receive($0) }
@@ -133,6 +135,7 @@ final class AppModel {
         health.resume()
         agenda.sync()
         summary.sync()
+        weather.sync()
     }
 
     @objc private func sendBattery() {
@@ -160,6 +163,7 @@ final class AppModel {
             case .reminderDone: agenda.complete(try Agenda.completedReminder(message.payload))
             case .reminderAdd: agenda.add(try NewReminder(decoding: message.payload))
             case .healthSummaryRequest: summary.sync()
+            case .weatherRequest: weather.sync()
             case .cameraCommand: if let command = try CameraCommand(decoding: message.payload) { camera.handle(command) }
             case .cameraFrameRequest: camera.requestFrame()
             case .linkStatus: linkStatus = try LinkStatus(decoding: message.payload)

@@ -1,4 +1,4 @@
-# WearSync 0.17.0
+# WearSync 0.18.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,14 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.18.0 / New in 0.18.0
+
+Les deux apps sont nécessaires / Needs both apps:
+
+- Météo sur la montre et sur son cadran, si vous l'activez dans les réglages de l'app iPhone. Votre position, arrondie à
+  environ 10 km, va alors à Open-Meteo / Weather on the watch and its face, if you turn it on in the iPhone app's settings.
+  Your position, rounded to about 10 km, then goes to Open-Meteo.
 
 ## Nouveau dans la 0.17.0 / New in 0.17.0
 

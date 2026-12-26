@@ -100,6 +100,8 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0081 | REMINDER_DONE | to iPhone | id string |
 | 0x0082 | REMINDER_ADD | to iPhone | due u64, 0 for no date, title string |
 | 0x0083 | REMINDER_ADDED | to watch | success u8, for the last REMINDER_ADD |
+| 0x0084 | WEATHER | to watch | see below |
+| 0x0085 | WEATHER_REQUEST | to iPhone | empty |
 | 0x0090 | CAMERA_STATUS | to watch | state u8 (0 unavailable, 1 open, 2 busy), flags u8 (1 front camera), last photo u8 (0 none, 1 saved, 2 failed) |
 | 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
 | 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |
@@ -120,6 +122,15 @@ What Apple Health knows of the user's day, from every source, if the user shares
 The other flags announce values, in this order: 2 steps u32, 4 distance on foot in metres u32, 8 active kilocalories
 u32, 16 heart rate u16 and its time u64, 32 resting heart rate u16, 64 last night: start u64, end u64, then minutes
 asleep u16, deep u16 and REM u16. A value that iOS does not give is left out, never sent as zero.
+
+## Weather
+
+`flags u8 | time u64 | temperature i16 | feels like i16 | code u8 | day u8 | hours | days`. Flag 1 means shared: without
+it nothing follows, and the watch erases what it had. Temperatures are in tenths of a degree Celsius, codes are those of
+the WMO (table 4677), chances of rain in percent, 0xFF when unknown.
+
+Hours: count u8, then start u64, temperature i16, code u8, rain u8. Days: count u8, then noon u64, code u8, lowest i16,
+highest i16, rain u8.
 
 ## Health batches
 

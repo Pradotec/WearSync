@@ -21,6 +21,25 @@ struct SettingsView: View {
                 Text("The next seven days go to your watch, nowhere else. You can add and complete reminders there.")
             }
             Section {
+                Toggle("Weather on the watch", isOn: Binding { model.weather.isEnabled } set: { model.weather.setEnabled($0) })
+                if model.weather.isEnabled {
+                    if model.weather.isDenied {
+                        Button("Allow the location in Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                    } else if model.weather.hasFailed {
+                        Text("The weather service did not answer. WearSync will try again.").foregroundStyle(.secondary)
+                    } else if let date = model.weather.lastFetch {
+                        LabeledContent("Last update") { Text(date, format: .relative(presentation: .named)) }
+                    }
+                    Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
+                }
+            } header: {
+                Text("Weather")
+            } footer: {
+                Text("Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. It is the only thing WearSync sends on the Internet, and only when this is on.")
+            }
+            Section {
                 switch permission {
                 case .notDetermined:
                     Button("Allow the watch to ring this iPhone") {
@@ -51,7 +70,7 @@ struct SettingsView: View {
             Section("Privacy and security") {
                 Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")
                 Label("Health data goes between the watch and Apple Health, nowhere else.", systemImage: "heart.text.square")
-                Label("Nothing is sent to a server: no account, no analytics.", systemImage: "network.slash")
+                Label("No account, no analytics. Only the weather, if you turn it on, uses the Internet.", systemImage: "network.slash")
                 Label("Messages between the apps are encrypted end to end, with new keys for every connection.", systemImage: "lock.fill")
             }
             Section {

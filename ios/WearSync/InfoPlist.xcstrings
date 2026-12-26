@@ -119,6 +119,23 @@
           }
         }
       }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync affiche la météo de votre région sur votre montre, si vous l’activez. Seule une position arrondie est envoyée."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync shows the weather of your area on your watch, if you turn it on. Only a rounded position is sent."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

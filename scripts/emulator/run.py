@@ -643,6 +643,23 @@ async def everyday(phone):
     await app.send(iphone_app.HEALTH_SUMMARY, b"\0")
     await until("the watch erased it", lambda: not any("7 h 12" in text for text, *_ in screen()), 10)
 
+    # The weather, asked for when its screen opens, kept, then erased.
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WEATHER")
+    await see("Météo sur la montre")
+    await until("the watch asked for the weather", lambda: any(type == iphone_app.WEATHER_REQUEST for type, _ in app.received), 10)
+    await app.send(iphone_app.WEATHER, iphone_app.weather(await aside(watch_time)))
+    await see("Ressenti 4°", 15)
+    await aside(screenshot, "41-weather")
+    log(f"weather: {[text for text, *_ in await aside(screen)]}")
+    await scroll_to("Prochains jours", 12)
+    await aside(screenshot, "42-days")
+    log(f"weather: {[text for text, *_ in await aside(screen)]}")
+    await open_home()
+    await scroll_to("8° · Pluie", 8)
+    await aside(screenshot, "43-home")
+    await app.send(iphone_app.WEATHER, b"\0")
+    await until("the watch erased the weather", lambda: not any("Pluie" in text for text, *_ in screen()), 10)
+
     # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
     await aside(shell, "dumpsys battery unplug")
     await open_home()

@@ -96,6 +96,24 @@ final class WearSyncUITests: XCTestCase {
         picture("15-agenda-allowed")
     }
 
+    /// The service may refuse GitHub's machines: either answer must be shown.
+    func testWeather() {
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
+        open("Réglages", in: app)
+        app.swipeUp(velocity: .slow)
+        app.switches["Météo sur la montre"].switches.firstMatch.tap()
+        let alert = springboard.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 30), "iOS did not ask for the location")
+        picture("16-location")
+        alert.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'While Using'")).firstMatch.tap()
+        let updated = app.staticTexts["Dernière mise à jour"].waitForExistence(timeout: 40)
+        let failed = app.staticTexts["Le service météo n’a pas répondu. WearSync réessaiera."].exists
+        print("WearSync: weather updated \(updated), service silent \(failed)")
+        picture("17-weather")
+        XCTAssertTrue(updated || failed)
+    }
+
     private func allowEverything(in app: XCUIApplication, picture name: String, ask: () -> Void) {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"]
         // A tap may be lost while the simulator is still busy.

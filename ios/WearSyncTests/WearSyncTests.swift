@@ -110,5 +110,7 @@ import WearSyncCore
         // Asking for access without these makes iOS close the app.
         #expect((info["NSCalendarsFullAccessUsageDescription"] as? String)?.isEmpty == false)
         #expect((info["NSRemindersFullAccessUsageDescription"] as? String)?.isEmpty == false)
+        #expect((info["NSLocationWhenInUseUsageDescription"] as? String)?.isEmpty == false)
+        #expect(info["NSLocationDefaultAccuracyReduced"] as? Bool == true)
     }
 }

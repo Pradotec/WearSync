@@ -78,6 +78,17 @@ final class Storage {
         set { defaults.set(newValue, forKey: "sharesAgenda") }
     }
 
+    var sharesWeather: Bool {
+        get { defaults.bool(forKey: "sharesWeather") }
+        set { defaults.set(newValue, forKey: "sharesWeather") }
+    }
+
+    /// Rounded latitude and longitude, never the exact ones.
+    var weatherPlace: [Double]? {
+        get { decode("weatherPlace") }
+        set { encode(newValue, "weatherPlace") }
+    }
+
     func forgetWatch() {
         trustedPeer = nil
         watch = nil

@@ -67,6 +67,8 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let reminderDone = Self(rawValue: 0x0081)
     public static let reminderAdd = Self(rawValue: 0x0082)
     public static let reminderAdded = Self(rawValue: 0x0083)
+    public static let weather = Self(rawValue: 0x0084)
+    public static let weatherRequest = Self(rawValue: 0x0085)
     public static let cameraStatus = Self(rawValue: 0x0090)
     public static let cameraFrame = Self(rawValue: 0x0091)
     public static let cameraFrameRequest = Self(rawValue: 0x0092)

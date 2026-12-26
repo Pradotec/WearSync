@@ -111,6 +111,16 @@
         }
       }
     },
+    "Allow the location in Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser la position dans Réglages"
+          }
+        }
+      }
+    },
     "Allow the watch to ring this iPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -722,6 +732,16 @@
         }
       }
     },
+    "Last update": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière mise à jour"
+          }
+        }
+      }
+    },
     "Looking for watches in pairing mode.": {
       "extractionState": "manual",
       "localizations": {
@@ -799,6 +819,16 @@
         }
       }
     },
+    "No account, no analytics. Only the weather, if you turn it on, uses the Internet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de compte, pas de statistiques. Seule la météo, si vous l’activez, utilise Internet."
+          }
+        }
+      }
+    },
     "No app has notified your watch yet.": {
       "extractionState": "manual",
       "localizations": {
@@ -872,17 +902,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non fourni par cette montre"
-          }
-        }
-      }
-    },
-    "Nothing is sent to a server: no account, no analytics.": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rien n’est envoyé à un serveur : pas de compte, pas de statistiques."
           }
         }
       }
@@ -1545,6 +1564,16 @@
         }
       }
     },
+    "The weather service did not answer. WearSync will try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service météo n’a pas répondu. WearSync réessaiera."
+          }
+        }
+      }
+    },
     "They are different": {
       "extractionState": "manual",
       "localizations": {
@@ -1809,6 +1838,36 @@
         }
       }
     },
+    "Weather": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Météo"
+          }
+        }
+      }
+    },
+    "Weather data by Open-Meteo.com": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données météo : Open-Meteo.com"
+          }
+        }
+      }
+    },
+    "Weather on the watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Météo sur la montre"
+          }
+        }
+      }
+    },
     "With WearSync open, the sound ignores the silent switch. In the background it respects the silent switch and Focus. It cannot ring after you force-quit the app.": {
       "extractionState": "manual",
       "localizations": {
@@ -1837,6 +1896,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Écrire vos réponses rapides"
+          }
+        }
+      }
+    },
+    "Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. It is the only thing WearSync sends on the Internet, and only when this is on.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre position, arrondie à environ 10 kilomètres, va à Open-Meteo, un service météo. C’est la seule chose que WearSync envoie sur Internet, et seulement si ce réglage est activé."
           }
         }
       }

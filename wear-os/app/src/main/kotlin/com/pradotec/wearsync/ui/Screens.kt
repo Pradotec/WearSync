@@ -128,6 +128,7 @@ internal object Route {
     const val CAMERA = "camera"
     const val HEART = "heart"
     const val HISTORY = "history"
+    const val WEATHER = "weather"
     const val PAST_WORKOUT = "pastWorkout"
     const val NEW_REMINDER = "newReminder"
     const val SETTINGS = "settings"
@@ -194,6 +195,7 @@ fun WatchApp(
             composable(Route.HEALTH_SYNC) { HealthSyncScreen(state, missingHealth, onRequestHealth) }
             composable(Route.MUSIC) { MusicScreen(state, core) }
             composable(Route.AGENDA) { AgendaScreen(state, core) { navigation.navigate(Route.NEW_REMINDER) } }
+            composable(Route.WEATHER) { WeatherScreen(state, core) }
             composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
             composable(Route.HISTORY) { HistoryScreen(state) { navigation.navigate("${Route.PAST_WORKOUT}/$it") } }
             composable("${Route.PAST_WORKOUT}/{start}") { entry ->
@@ -291,6 +293,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
         if (state.paired) {
             action(R.string.notifications, detail = { stringResource(R.string.on_iphone, state.notifications.size) }) { open(Route.NOTIFICATIONS) }
             action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }) { open(Route.AGENDA) }
+            action(R.string.weather, detail = state.weather?.takeIf { it.isFresh(System.currentTimeMillis()) }?.let { { "${degrees(it.temperature)} · ${stringResource(sky(it.code))}" } }) { open(Route.WEATHER) }
             action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }
             action(R.string.calls) { open(Route.CALLS) }
             action(R.string.new_message) { open(Route.CONTACTS) }

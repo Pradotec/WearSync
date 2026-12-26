@@ -43,11 +43,14 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Camera | small pictures for the watch while its camera screen is open, never stored; photos go to the library, which WearSync can add to but not read | the last small picture, in memory, while the screen is open |
 | Short answers | in the app's preferences | encrypted, erased with "Forget iPhone" |
 | Calendar and reminders | read if turned on, only written to complete or add a reminder from the watch | next 7 days, encrypted by an Android Keystore key, erased when turned off |
-| Location | only as the route of a workout, in Apple Health | only during an outdoor workout, then as health data |
+| Weather | if turned on: the rounded position and nothing finer, in the app's preferences, erased when turned off | the last forecast, encrypted, erased when turned off or with "Forget iPhone" |
+| Location | the route of a workout, in Apple Health; a rounded position for the weather | only during an outdoor workout, then as health data |
 | Health | Apple Health; reads the weight, and the day for the summary below | encrypted queue, deleted once saved, 30 days at most; an encrypted summary of 7 days and 20 workouts to show them, erased with the queue |
 | Backups | Keychain items excluded | disabled |
 
-The watch app has no Internet permission. Neither app contacts a server. Diagnostic logs hold states and
+The watch app has no Internet permission. The iPhone app contacts one server, and only if the user turns the weather on:
+Open-Meteo receives a position rounded to one decimal of a degree, about ten kilometres, without account, cookie or
+identifier. Like any server it sees the IP address. Diagnostic logs hold states and
 error codes, never content, names, addresses or keys.
 
 "Forget" on either device deletes keys, settings and queued data there and tells the other. It does not remove

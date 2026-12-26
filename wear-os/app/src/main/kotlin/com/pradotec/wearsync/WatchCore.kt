@@ -51,6 +51,7 @@ import com.pradotec.wearsync.protocol.Fragmenter
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.HealthStatus
 import com.pradotec.wearsync.protocol.HealthSummary
+import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.KnownApp
 import com.pradotec.wearsync.protocol.LinkStatus
 import com.pradotec.wearsync.protocol.Message
@@ -102,6 +103,7 @@ data class WatchState(
     val settings: NotificationSettings = NotificationSettings(),
     val health: HealthStatus? = null,
     val healthSummary: HealthSummary? = null,
+    val weather: Weather? = null,
     val mtu: Int = 0,
     val lastPacketAtMs: Long? = null,
     val agenda: Agenda = Agenda(),
@@ -233,7 +235,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val cameraFrame: StateFlow<Bitmap?> = mutableFrame
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -301,6 +303,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** An iPhone app that does not share it, or a locked iPhone, does not answer. */
     fun requestHealthSummary() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_SUMMARY_REQUEST)) }
+
+    /** Only an iPhone app whose user turned the weather on answers. */
+    fun requestWeather() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.WEATHER_REQUEST)) }
 
     /** The iPhone completes it when it is reachable; the next agenda it sends tells whether it could. */
     fun completeReminder(id: String) = handler.post {
@@ -676,6 +681,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.WEATHER -> {
+                val weather = Weather.decode(message.payload)
+                storage.weather = weather
+                update { it.copy(weather = weather) }
+            }
             MessageType.QUICK_REPLIES -> {
                 storage.quickReplies = QuickReplies.decode(message.payload)
                 update { it.copy(quickReplies = quickReplies()) }
@@ -720,7 +730,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
-                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null,
+                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null,
                 quickReplies = quickReplies(), camera = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }

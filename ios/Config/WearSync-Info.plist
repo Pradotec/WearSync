@@ -16,6 +16,10 @@
 	<string>WearSync shows what the camera sees on your watch, so that you can take photos from a distance.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>WearSync saves the photos taken from your watch to your library.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>WearSync shows the weather of your area on your watch, if you turn it on. Only a rounded position is sent.</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
