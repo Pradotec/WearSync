@@ -129,7 +129,7 @@ asleep u16, deep u16 and REM u16. A value that iOS does not give is left out, ne
 it nothing follows, and the watch erases what it had. Temperatures are in tenths of a degree Celsius, codes are those of
 the WMO (table 4677), chances of rain in percent, 0xFF when unknown.
 
-Hours: count u8, then start u64, temperature i16, code u8, rain u8. Days: count u8, then noon u64, code u8, lowest i16,
+Hours: count u8, then start u64, temperature i16, code u8 with 0x80 added at night, rain u8. Days: count u8, then noon u64, code u8, lowest i16,
 highest i16, rain u8.
 
 ## Health batches

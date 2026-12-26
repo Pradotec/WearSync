@@ -8,6 +8,7 @@ public struct Weather: Equatable, Sendable {
         public var code: Int
         /// Probability in percent.
         public var rain: Int?
+        public var isDay = true
     }
 
     public struct Day: Equatable, Sendable {
@@ -43,7 +44,7 @@ public struct Weather: Equatable, Sendable {
             URLQueryItem(name: "latitude", value: "\(rounded(latitude))"),
             URLQueryItem(name: "longitude", value: "\(rounded(longitude))"),
             URLQueryItem(name: "current", value: "temperature_2m,apparent_temperature,weather_code,is_day"),
-            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,precipitation_probability"),
+            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,precipitation_probability,is_day"),
             URLQueryItem(name: "daily", value: "weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max"),
             URLQueryItem(name: "forecast_days", value: "\(maxDays)"),
             URLQueryItem(name: "timeformat", value: "unixtime"),
@@ -63,7 +64,8 @@ public struct Weather: Equatable, Sendable {
         let hourly = answer.hourly
         hours = Array(hourly.time.indices.compactMap { index -> Hour? in
             guard let temperature = hourly.temperature_2m[safe: index] ?? nil, let code = hourly.weather_code[safe: index] ?? nil else { return nil }
-            return Hour(start: Date(timeIntervalSince1970: hourly.time[index]), temperature: temperature, code: code, rain: hourly.precipitation_probability?[safe: index] ?? nil)
+            let isDay = (hourly.is_day?[safe: index] ?? nil) != 0
+            return Hour(start: Date(timeIntervalSince1970: hourly.time[index]), temperature: temperature, code: code, rain: hourly.precipitation_probability?[safe: index] ?? nil, isDay: isDay)
         }.filter { $0.start > now.addingTimeInterval(-3600) }.prefix(Self.maxHours))
         let daily = answer.daily
         days = Array(daily.time.indices.compactMap { index -> Day? in
@@ -92,7 +94,7 @@ public struct Weather: Equatable, Sendable {
         for hour in hours {
             writer.u64(time(hour.start))
             writer.u16(tenths(hour.temperature))
-            writer.u8(hour.code)
+            writer.u8(hour.isDay ? hour.code : hour.code | 0x80) // codes stop at 99
             writer.u8(percent(hour.rain))
         }
         writer.u8(days.count)
@@ -120,6 +122,7 @@ public struct Weather: Equatable, Sendable {
             var temperature_2m: [Double?]
             var weather_code: [Int?]
             var precipitation_probability: [Int?]?
+            var is_day: [Int?]?
         }
 
         struct Daily: Decodable {

@@ -47,7 +47,7 @@ def weather(at):
     """Rain now, then clear and freezing: a sample with negative temperatures and an unknown chance of rain."""
     ms = lambda seconds: int(seconds * 1000)
     hour = at - at % 3600
-    hours = [(ms(hour + 3600 * i), 80 - 20 * i, 61 if i < 3 else 0, 70 if i < 3 else 0xFF) for i in range(12)]
+    hours = [(ms(hour + 3600 * i), 80 - 20 * i, 61 if i < 3 else 0x80, 70 if i < 3 else 0xFF) for i in range(12)]
     days = [(ms(at + 86400 * i), 71 if i else 61, -30 - i, 85 - i, 90) for i in range(7)]
     return (struct.pack(">BQhhBB", 1, ms(at), 78, 41, 61, 1) + bytes([len(hours)]) + b"".join(struct.pack(">QhBB", *h) for h in hours)
             + bytes([len(days)]) + b"".join(struct.pack(">QBhhB", *d) for d in days))
