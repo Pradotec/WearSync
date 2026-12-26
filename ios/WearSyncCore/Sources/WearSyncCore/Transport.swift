@@ -62,11 +62,15 @@ public struct Fragmenter {
     /// ATT_MTU 23 minus the 3-byte ATT header.
     public static let minFragment = 20
 
+    /// The longest attribute value Bluetooth allows. The MTU may leave room for more, which iOS would refuse to write.
+    static let longestFragment = 512
+
     private var sequence = 0
 
     public init() {}
 
-    public mutating func split(_ packet: Data, maxFragment: Int) -> [Data] {
+    public mutating func split(_ packet: Data, maxFragment available: Int) -> [Data] {
+        let maxFragment = min(available, Self.longestFragment)
         precondition(maxFragment >= Self.minFragment && (1...Packet.maxSize).contains(packet.count))
         let bytes = Data(packet)
         var fragments: [Data] = []

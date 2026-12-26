@@ -12,6 +12,9 @@ There is one Low Energy link with two GATT relations. The iPhone app asks CoreBl
 connection, which never expires and survives the app being suspended, so iOS reconnects by itself when the
 watch comes back. The watch advertises only while disconnected.
 
+When the iPhone app fails to set the link up, iOS waits longer before each new attempt, from 2 seconds to 15 minutes. If
+the Bluetooth pairing itself is refused, the app waits for the user.
+
 Notifications only need the second relation: they keep arriving when the iPhone app is closed, because iOS
 itself serves ANCS to the bonded watch.
 

@@ -222,7 +222,7 @@ private final class ChannelPair {
         var link = machine(.bluetoothReady, hasWatch: false)
         #expect(link.state == .unpaired)
         #expect(link.handle(.search) == [.startScan])
-        #expect(link.handle(.choseWatch) == [.stopScan, .connect])
+        #expect(link.handle(.choseWatch) == [.stopScan, .connect(delaySeconds: 0)])
         #expect(link.handle(.connected) == [.startSetupTimer, .discover])
         #expect(link.handle(.characteristicsReady).contains(.startHandshake))
         #expect(link.handle(.channelEstablished) == [.stopSetupTimer])
@@ -231,11 +231,11 @@ private final class ChannelPair {
 
     @Test func aKnownWatchReconnectsAfterRangeLossAndBluetoothToggle() {
         var link = machine(.bluetoothReady, .connected, .characteristicsReady, .channelEstablished)
-        #expect(link.handle(.disconnected) == [.stopSetupTimer, .resetChannel, .connect])
+        #expect(link.handle(.disconnected) == [.stopSetupTimer, .resetChannel, .connect(delaySeconds: 0)])
         #expect(link.state == .connecting)
         _ = link.handle(.bluetoothLost)
         #expect(link.state == .bluetoothUnavailable)
-        #expect(link.handle(.bluetoothReady) == [.connect])
+        #expect(link.handle(.bluetoothReady) == [.connect(delaySeconds: 0)])
     }
 
     @Test func pausingSticksUntilResumed() {
@@ -244,7 +244,27 @@ private final class ChannelPair {
         _ = link.handle(.bluetoothLost)
         #expect(link.handle(.bluetoothReady).isEmpty)
         #expect(link.state == .paused)
-        #expect(link.handle(.resume) == [.connect])
+        #expect(link.handle(.resume) == [.connect(delaySeconds: 0)])
+    }
+
+    @Test func failedAttemptsAreSpacedOutUntilOneWorks() {
+        var link = machine(.bluetoothReady)
+        let delays = (0..<7).map { _ -> LinkStateMachine.Effect? in
+            _ = link.handle(.connected)
+            #expect(link.handle(.setupFailed) == [.stopSetupTimer, .cancelConnection])
+            return link.handle(.disconnected).last
+        }
+        #expect(delays == [2, 10, 60, 300, 900, 900, 900].map { .connect(delaySeconds: $0) })
+        for event in [LinkStateMachine.Event.connected, .characteristicsReady, .channelEstablished] { _ = link.handle(event) }
+        #expect(link.handle(.disconnected).last == .connect(delaySeconds: 0))
+    }
+
+    @Test func fragmentsNeverExceedWhatBluetoothAllows() throws {
+        var fragmenter = Fragmenter(), reassembler = Reassembler()
+        let packet = Data((0..<3_000).map { UInt8(truncatingIfNeeded: $0) })
+        let fragments = fragmenter.split(packet, maxFragment: 524) // what iOS offers for an MTU of 527
+        #expect(fragments.map(\.count).max() == 512)
+        #expect(try fragments.compactMap { try reassembler.feed($0) } == [packet])
     }
 
     @Test func aRefusedPairingDoesNotLoop() {
@@ -257,7 +277,7 @@ private final class ChannelPair {
     @Test func stalledSetupDropsTheLinkAndRetries() {
         var link = machine(.bluetoothReady, .connected)
         #expect(link.handle(.setupFailed) == [.stopSetupTimer, .cancelConnection])
-        #expect(link.handle(.disconnected).contains(.connect))
+        #expect(link.handle(.disconnected).last == .connect(delaySeconds: 2))
         var ready = machine(.bluetoothReady, .connected, .characteristicsReady, .channelEstablished)
         #expect(ready.handle(.setupFailed).isEmpty)
     }

@@ -221,6 +221,16 @@
         }
       }
     },
+    "Bluetooth pairing was not accepted. Tap Reconnect, then accept the request on both devices.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’association Bluetooth n’a pas été acceptée. Touchez « Reconnecter », puis acceptez la demande sur les deux appareils."
+          }
+        }
+      }
+    },
     "Bluetooth unavailable": {
       "extractionState": "manual",
       "localizations": {

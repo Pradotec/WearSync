@@ -87,5 +87,6 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-45 Calls at rest | Call at once, then 1, 5 and 60 seconds after the screen goes off | Vibrates at once, then shows the caller; time how long |
 | T-46 Calls over other apps | Call with the list of apps, then another app open; before and after the ADB command of the installation page | Before: vibrates, and an icon at the bottom (all the emulated watch shows). After: the call screen, with both buttons working |
 | T-47 Kilometres and heart zones | Set the maximum in Activity > Goals; run or walk 2 km on a measured path, screen off | A vibration and the time at each kilometre, close to the path's marks; the zone follows the heart rate; both in the summary, and later in My week |
+| T-48 Refused pairing, long transfers | Refuse the Bluetooth request once; later, share a calendar with 50 events and use the camera preview | One message and no repeated request; the link stays up |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

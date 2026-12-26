@@ -3,7 +3,8 @@ import Foundation
 /// The iPhone's side of the connection, without CoreBluetooth: what to do for each event.
 ///
 /// Reconnection relies on CoreBluetooth's pending connections: `connect` never times out, costs no
-/// battery and works while the app is suspended, so there is no polling and no backoff timer.
+/// battery and works while the app is suspended, so there is no polling. After attempts that failed, iOS itself
+/// waits before the next one: a watch without the app, or a refused request, must not cause an endless loop.
 public struct LinkStateMachine: Sendable {
     public enum State: Equatable, Sendable {
         case bluetoothUnavailable
@@ -31,7 +32,7 @@ public struct LinkStateMachine: Sendable {
 
     public enum Effect: Equatable, Sendable {
         case startScan, stopScan
-        case connect, cancelConnection
+        case connect(delaySeconds: Int), cancelConnection
         case discover, startHandshake, resetChannel
         /// Fires `setupFailed` unless `ready` is reached first.
         case startSetupTimer, stopSetupTimer
@@ -41,6 +42,9 @@ public struct LinkStateMachine: Sendable {
     public private(set) var state: State = .bluetoothUnavailable
     public private(set) var hasWatch: Bool
     private var isPaused = false
+    /// Attempts that ended before `ready`, since the last one that did not.
+    private var failures = 0
+    private static let delays = [0, 2, 10, 60, 300, 900]
 
     public init(hasWatch: Bool) { self.hasWatch = hasWatch }
 
@@ -65,8 +69,9 @@ public struct LinkStateMachine: Sendable {
             guard state == .searching else { return [] }
             hasWatch = true
             isPaused = false
+            failures = 0
             state = .connecting
-            return [.stopScan, .connect]
+            return [.stopScan, .connect(delaySeconds: 0)]
 
         case .connected:
             guard state == .connecting else { return [] }
@@ -74,6 +79,7 @@ public struct LinkStateMachine: Sendable {
             return [.startSetupTimer, .discover]
         case .disconnected, .connectionFailed:
             guard isLinked || state == .connecting else { return [] }
+            failures = state == .ready ? 0 : failures + 1
             return [.stopSetupTimer, .resetChannel] + idle()
 
         case .characteristicsReady:
@@ -87,6 +93,7 @@ public struct LinkStateMachine: Sendable {
             return [.stopSetupTimer, .cancelConnection]
         case .channelEstablished:
             guard state == .securing else { return [] }
+            failures = 0
             state = .ready
             return [.stopSetupTimer]
         case .channelFailed:
@@ -104,6 +111,7 @@ public struct LinkStateMachine: Sendable {
         case .resume:
             guard state == .paused else { return [] }
             isPaused = false
+            failures = 0
             return idle()
         case .forget:
             let effects: [Effect] = state == .bluetoothUnavailable
@@ -127,6 +135,6 @@ public struct LinkStateMachine: Sendable {
             return []
         }
         state = .connecting
-        return [.connect]
+        return [.connect(delaySeconds: Self.delays[min(failures, Self.delays.count - 1)])]
     }
 }

@@ -1,4 +1,4 @@
-# WearSync 0.14.0
+# WearSync 0.15.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,18 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.15.0 / New in 0.15.0
+
+Connexion Bluetooth de l'iPhone, corrigée après relecture ; pas encore essayée sur un vrai appareil / Bluetooth link of
+the iPhone, fixed after a review; not tried on a real device yet:
+
+- Les longs envois (agenda, aperçu photo) ne dépassent plus la taille permise, ce qui pouvait couper la connexion / Long
+  transfers (calendar, camera preview) stay within the allowed size, which could break the link.
+- Une association refusée ou ratée n'est plus redemandée sans fin / A refused or failed pairing is no longer asked for
+  endlessly.
+- Reprise après un redémarrage du Bluetooth par iOS / Recovery after iOS restarts Bluetooth.
+- L'app de la montre n'a pas changé / The watch app has not changed.
 
 ## Nouveau dans la 0.14.0 / New in 0.14.0
 

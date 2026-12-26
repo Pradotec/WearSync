@@ -148,8 +148,8 @@ final class WatchLink: NSObject {
             central?.scanForPeripherals(withServices: [WearSyncUUID.service])
         case .stopScan:
             central?.stopScan()
-        case .connect:
-            connect()
+        case .connect(let delay):
+            connect(after: delay)
         case .cancelConnection:
             if let peripheral { central?.cancelPeripheralConnection(peripheral) }
         case .discover:
@@ -184,7 +184,7 @@ final class WatchLink: NSObject {
         }
     }
 
-    private func connect() {
+    private func connect(after delaySeconds: Int) {
         guard let central else { return }
         if peripheral == nil, let identifier = watch?.identifier {
             peripheral = central.retrievePeripherals(withIdentifiers: [identifier]).first
@@ -197,7 +197,9 @@ final class WatchLink: NSObject {
         }
         peripheral.delegate = self
         // Never times out. RequiresANCS makes iOS offer to share notifications with the watch.
-        central.connect(peripheral, options: [CBConnectPeripheralOptionRequiresANCS: true])
+        var options: [String: Any] = [CBConnectPeripheralOptionRequiresANCS: true]
+        if delaySeconds > 0 { options[CBConnectPeripheralOptionStartDelayKey] = delaySeconds }
+        central.connect(peripheral, options: options)
     }
 
     /// A bonded watch may already be connected by iOS itself, and then no longer advertises.
@@ -306,6 +308,8 @@ extension WatchLink: @preconcurrency CBCentralManagerDelegate {
             if let peripheral, peripheral.state == .connected { submit(.connected) }
         } else {
             submit(.bluetoothLost)
+            // Below "off", iOS invalidates every peripheral it gave: the watch must be asked for again.
+            if central.state != .poweredOff { peripheral = nil }
         }
     }
 
@@ -376,6 +380,12 @@ extension WatchLink: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         if let error {
             log.add("read failed: \((error as NSError).code)")
+            let refusals: [CBATTError.Code] = [.insufficientAuthentication, .insufficientEncryption]
+            if storage.trustedPeer == nil, let code = (error as? CBATTError)?.code, refusals.contains(code) {
+                // Trying again by itself would only bring the same request back.
+                fail(String(localized: "Bluetooth pairing was not accepted. Tap Reconnect, then accept the request on both devices."))
+                return submit(.channelFailed)
+            }
             return submit(.setupFailed)
         }
         let value = characteristic.value ?? Data()
@@ -405,6 +415,8 @@ extension WatchLink: @preconcurrency CBPeripheralDelegate {
         guard let tx = peripheral.services?.first(where: { $0.uuid == WearSyncUUID.service })?
             .characteristics?.first(where: { $0.uuid == WearSyncUUID.tx })
         else { return submit(.setupFailed) }
+        // Still on when iOS relaunched the app over a link it had kept. It may then not answer the request.
+        if tx.isNotifying { return submit(.characteristicsReady) }
         peripheral.setNotifyValue(true, for: tx)
     }
 
