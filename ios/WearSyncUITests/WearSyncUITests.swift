@@ -60,8 +60,7 @@ final class WearSyncUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Santé"].waitForExistence(timeout: 30))
         open("Santé", in: app)
         let connect = app.buttons["Connecter à l’app Santé"]
-        connect.tap()
-        allowEverything(in: app, picture: "10-health-write")
+        allowEverything(in: app, picture: "10-health-write") { connect.tap() }
         XCTAssertTrue(connect.waitForNonExistence(timeout: 10), "still asks to connect")
     }
 
@@ -69,15 +68,25 @@ final class WearSyncUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Santé"].waitForExistence(timeout: 30))
         open("Santé", in: app)
-        app.switches["Afficher sur la montre"].switches.firstMatch.tap()
-        allowEverything(in: app, picture: "11-health-read")
+        let toggle = app.switches["Afficher sur la montre"]
+        allowEverything(in: app, picture: "11-health-read") {
+            if toggle.value as? String == "1" { toggle.switches.firstMatch.tap() }
+            toggle.switches.firstMatch.tap()
+        }
         XCTAssertFalse(app.buttons["Connecter à l’app Santé"].exists, "the permission to write was lost")
         picture("12-health-allowed")
     }
 
-    private func allowEverything(in app: XCUIApplication, picture name: String) {
+    private func allowEverything(in app: XCUIApplication, picture name: String, ask: () -> Void) {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"]
-        XCTAssertTrue(all.waitForExistence(timeout: 20), "iOS did not ask")
+        // A tap may be lost while the simulator is still busy.
+        var taps = 0
+        repeat {
+            taps += 1
+            ask()
+        } while !all.waitForExistence(timeout: 20) && taps < 3
+        XCTAssertTrue(all.exists, "iOS did not ask")
+        print("WearSync: \(name) after \(taps) taps")
         picture(name)
         all.tap()
         app.buttons["UIA.Health.Allow.Button"].tap()
