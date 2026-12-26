@@ -102,6 +102,7 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0083 | REMINDER_ADDED | to watch | success u8, for the last REMINDER_ADD |
 | 0x0084 | WEATHER | to watch | see below |
 | 0x0085 | WEATHER_REQUEST | to iPhone | empty |
+| 0x0086 | CARDS | to watch | count u16, then format u8, name string, value string |
 | 0x0090 | CAMERA_STATUS | to watch | state u8 (0 unavailable, 1 open, 2 busy), flags u8 (1 front camera), last photo u8 (0 none, 1 saved, 2 failed) |
 | 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
 | 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |
@@ -109,6 +110,9 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 
 An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
 have an id.
+
+CARDS replaces all the cards of the watch, 30 at most. Formats: 1 QR, 2 Aztec, 3 PDF417, 4 Data Matrix, 5 Code 128, 6
+EAN-13, 7 EAN-8, 8 Code 39, 9 ITF.
 
 The iPhone sends one CAMERA_FRAME for each request, and none otherwise: the watch asks for the next one when the last has
 arrived, so pictures never pile up on a slow link. It opens the camera only while its app is on screen, as iOS requires.

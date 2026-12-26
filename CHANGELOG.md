@@ -1,4 +1,4 @@
-# WearSync 0.18.0
+# WearSync 0.19.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,17 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.19.0 / New in 0.19.0
+
+Les deux apps sont nécessaires / Needs both apps:
+
+- Cartes de fidélité et billets sur la montre, en plein écran et sans l'iPhone. Scannez-les, choisissez une capture d'écran
+  ou tapez leur numéro / Loyalty cards and tickets on the watch, full screen and without the iPhone. Scan them, choose a
+  screenshot or type their number.
+- Accès direct à Google Wallet, s'il est sur la montre. WearSync ne peut pas payer lui-même / A shortcut to Google Wallet,
+  if the watch has it. WearSync cannot pay by itself.
+- Les codes sont dessinés avec ZXing (licence Apache 2.0) / Codes are drawn with ZXing (Apache License 2.0).
 
 ## Nouveau dans la 0.18.0 / New in 0.18.0
 

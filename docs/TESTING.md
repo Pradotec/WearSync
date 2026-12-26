@@ -91,5 +91,7 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-47 Kilometres and heart zones | Set the maximum in Activity > Goals; run or walk 2 km on a measured path, screen off | A vibration and the time at each kilometre, close to the path's marks; the zone follows the heart rate; both in the summary, and later in My week |
 | T-48 Refused pairing, long transfers | Refuse the Bluetooth request once; later, share a calendar with 50 events and use the camera preview | One message and no repeated request; the link stays up |
 | T-49 Weather | Turn it on in the iPhone app; open its screen on the watch; add it to the watch face; travel; turn it off | Matches another weather app roughly; follows the place after the iPhone app was opened; gone once off |
+| T-50 Cards and tickets | Add a card with the camera, one from a screenshot, one by hand; show each to a shop's scanner or another phone, with the iPhone away | Each is read as the original |
+| T-51 Google Wallet | With a borrowed Android phone, add a card to the watch's Google Wallet; then remove that phone and pair the iPhone; pay | To be found out: whether the card survives, and pays in France |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

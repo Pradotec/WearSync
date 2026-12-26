@@ -660,6 +660,21 @@ async def everyday(phone):
     await app.send(iphone_app.WEATHER, b"\0")
     await until("the watch erased the weather", lambda: not any("Pluie" in text for text, *_ in screen()), 10)
 
+    # Loyalty cards and tickets. Their codes are read back from the pictures.
+    samples = [(1, "Boulangerie", "CLIENT-42"), (6, "Supermarché", "4006381333931"), (5, "Piscine", "ABC-1234"), (3, "Train", "BILLET 7788 PARIS"), (6, "Faux numéro", "4006381333932")]
+    await app.send(iphone_app.CARDS, iphone_app.cards(samples))
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CARDS")
+    await see("Boulangerie", 15)
+    await aside(screenshot, "50-cards")
+    log(f"cards: {[text for text, *_ in await aside(screen)]}")
+    for index, (_, name, _) in enumerate(samples):
+        await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CARDS")
+        await asyncio.sleep(1)
+        await tap(name)
+        await asyncio.sleep(2)
+        await aside(screenshot, f"51-card-{index}")
+    await app.send(iphone_app.CARDS, iphone_app.cards([]))
+
     # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
     await aside(shell, "dumpsys battery unplug")
     await open_home()

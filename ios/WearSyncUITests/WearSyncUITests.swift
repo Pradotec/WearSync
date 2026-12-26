@@ -96,6 +96,24 @@ final class WearSyncUITests: XCTestCase {
         picture("15-agenda-allowed")
     }
 
+    func testCardsAreAdded() {
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
+        open("Réglages", in: app)
+        app.buttons["Cartes et billets"].tap()
+        app.buttons["Ajouter une carte"].tap()
+        let name = app.textFields["Nom"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Boulangerie")
+        app.descendants(matching: .any)["Numéro ou texte du code"].firstMatch.tap()
+        app.typeText("CLIENT-42")
+        picture("18-add-card")
+        app.buttons["Ajouter"].tap()
+        XCTAssertTrue(app.staticTexts["Boulangerie"].waitForExistence(timeout: 10))
+        picture("19-cards")
+    }
+
     /// The service may refuse GitHub's machines: either answer must be shown.
     func testWeather() {
         let app = launch()

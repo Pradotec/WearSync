@@ -14,6 +14,8 @@ import com.pradotec.wearsync.messages.PhoneNumber
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ByteWriter
+import com.pradotec.wearsync.protocol.Card
+import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.NotificationSettings
@@ -78,6 +80,14 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(HEALTH_SUMMARY, value?.encode())
 
+    var cards: List<Card>
+        get() = try {
+            read(CARDS)?.let(Cards::decode).orEmpty()
+        } catch (_: WireException) {
+            emptyList()
+        }
+        set(value) = write(CARDS, value.takeIf { it.isNotEmpty() }?.let(Cards::encode))
+
     var weather: Weather?
         get() = try {
             read(WEATHER)?.let(Weather::decode)
@@ -139,6 +149,7 @@ class Storage(context: Context) : Vault {
         favourites = emptyList()
         healthSummary = null
         weather = null
+        cards = emptyList()
         quickReplies = emptyList()
         trustedPeer = null
         phoneAddress = null
@@ -200,6 +211,7 @@ class Storage(context: Context) : Vault {
         const val AGENDA = "agenda"
         const val HEALTH_SUMMARY = "healthSummary"
         const val WEATHER = "weather"
+        const val CARDS = "cards"
         const val FAVOURITES = "favourites"
         const val SEPARATION = "separation"
         const val QUICK_REPLIES = "quickReplies"

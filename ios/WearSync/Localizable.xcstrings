@@ -56,6 +56,16 @@
         }
       }
     },
+    "Add a card": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une carte"
+          }
+        }
+      }
+    },
     "Allow WearSync to use Bluetooth in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -274,6 +284,26 @@
         }
       }
     },
+    "Cancel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        }
+      }
+    },
+    "Cards and tickets": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartes et billets"
+          }
+        }
+      }
+    },
     "Change what WearSync may write in the Health app: your profile picture > Apps > WearSync.": {
       "extractionState": "manual",
       "localizations": {
@@ -303,6 +333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En charge"
+          }
+        }
+      }
+    },
+    "Choose a picture or screenshot": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir une photo ou une capture d’écran"
           }
         }
       }
@@ -688,6 +728,16 @@
         }
       }
     },
+    "Kind of code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type de code"
+          }
+        }
+      }
+    },
     "Last error": {
       "extractionState": "manual",
       "localizations": {
@@ -808,6 +858,16 @@
         }
       }
     },
+    "Name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom"
+          }
+        }
+      }
+    },
     "New answer": {
       "extractionState": "manual",
       "localizations": {
@@ -836,6 +896,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucune app n’a encore envoyé de notification à votre montre."
+          }
+        }
+      }
+    },
+    "No code that the watch can show was found.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun code que la montre peut afficher n’a été trouvé."
           }
         }
       }
@@ -957,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notifications non confirmées"
+          }
+        }
+      }
+    },
+    "Number or text of the code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numéro ou texte du code"
           }
         }
       }
@@ -1187,6 +1267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aller-retour"
+          }
+        }
+      }
+    },
+    "Scan with the camera": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanner avec l’appareil photo"
           }
         }
       }
@@ -1564,6 +1654,16 @@
         }
       }
     },
+    "The watch shows their code full screen, even without the iPhone. They stay on your iPhone and your watch. Not for bank cards: a shop cannot take a payment from a picture.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre affiche leur code en plein écran, même sans l’iPhone. Elles restent sur votre iPhone et votre montre. Pas pour les cartes bancaires : un magasin ne peut pas encaisser à partir d’une image."
+          }
+        }
+      }
+    },
     "The weather service did not answer. WearSync will try again.": {
       "localizations": {
         "fr": {
@@ -1603,6 +1703,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cet appareil n’a pas de caméra utilisable par WearSync."
+          }
+        }
+      }
+    },
+    "This kind of code cannot hold this value. Check the number.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce type de code ne peut pas contenir cette valeur. Vérifiez le numéro."
           }
         }
       }

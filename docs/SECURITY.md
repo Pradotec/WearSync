@@ -43,6 +43,7 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Camera | small pictures for the watch while its camera screen is open, never stored; photos go to the library, which WearSync can add to but not read | the last small picture, in memory, while the screen is open |
 | Short answers | in the app's preferences | encrypted, erased with "Forget iPhone" |
 | Calendar and reminders | read if turned on, only written to complete or add a reminder from the watch | next 7 days, encrypted by an Android Keystore key, erased when turned off |
+| Cards and tickets | in the Keychain; pictures are read on the iPhone and not kept | encrypted, erased with "Forget iPhone" |
 | Weather | if turned on: the rounded position and nothing finer, in the app's preferences, erased when turned off | the last forecast, encrypted, erased when turned off or with "Forget iPhone" |
 | Location | the route of a workout, in Apple Health; a rounded position for the weather | only during an outdoor workout, then as health data |
 | Health | Apple Health; reads the weight, and the day for the summary below | encrypted queue, deleted once saved, 30 days at most; an encrypted summary of 7 days and 20 workouts to show them, erased with the queue |

@@ -82,5 +82,6 @@ dependencies {
     implementation(libs.wear.protolayout.material3)
     implementation(libs.wear.complications)
     implementation(libs.wear.ongoing)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
 }

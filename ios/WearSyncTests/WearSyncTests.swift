@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Foundation
 import HealthKit
 import Testing
@@ -98,6 +99,20 @@ import WearSyncCore
         #expect(types(nil).contains(HKQuantityType(.distanceCycling)))
         #expect(HealthWriter.events(workout).map(\.type) == [.pause, .resume])
         #expect(HealthWriter.locations(workout).first?.coordinate.latitude == 48.8566)
+    }
+}
+
+@MainActor @Suite struct CardReaderTests {
+    /// The picture of a ticket, as a screenshot would be.
+    @Test(arguments: [("CIQRCodeGenerator", PassCard.Format.qr), ("CIAztecCodeGenerator", .aztec), ("CICode128BarcodeGenerator", .code128)])
+    func codesAreReadFromAPicture(_ generator: String, _ format: PassCard.Format) async throws {
+        let filter = try #require(CIFilter(name: generator, parameters: ["inputMessage": Data("BILLET-42".utf8)]))
+        let code = try #require(filter.outputImage).transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        let page = CIImage(color: .white).cropped(to: code.extent.insetBy(dx: -80, dy: -80))
+        let png = try #require(CIContext().pngRepresentation(of: code.composited(over: page), format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB()))
+        let found = await ScannedCode.read(png)
+        #expect(found?.format == format && found?.value == "BILLET-42")
+        #expect(await ScannedCode.read(Data([1, 2, 3])) == nil)
     }
 }
 

@@ -78,6 +78,12 @@ final class Storage {
         set { defaults.set(newValue, forKey: "sharesAgenda") }
     }
 
+    /// In the Keychain, as some cards open doors.
+    var cards: [PassCard] {
+        get { if case .found(let data) = keychain.read("cards") { (try? JSONDecoder().decode([PassCard].self, from: data)) ?? [] } else { [] } }
+        set { if newValue.isEmpty { keychain.delete("cards") } else if let data = try? JSONEncoder().encode(newValue) { keychain.write("cards", data) } }
+    }
+
     var sharesWeather: Bool {
         get { defaults.bool(forKey: "sharesWeather") }
         set { defaults.set(newValue, forKey: "sharesWeather") }

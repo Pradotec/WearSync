@@ -39,6 +39,11 @@
 
     <!-- No INTERNET permission: the watch app cannot send anything anywhere but over Bluetooth. -->
 
+    <!-- To open the wallet of the watch. -->
+    <queries>
+        <package android:name="com.google.android.apps.walletnfcrel" />
+    </queries>
+
     <application
         android:name=".WearSyncApp"
         android:allowBackup="false"

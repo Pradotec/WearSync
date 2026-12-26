@@ -43,6 +43,14 @@ final class AppModel {
         }
     }
 
+    var cards: [PassCard] {
+        didSet {
+            guard cards != oldValue else { return }
+            storage.cards = cards
+            link.send(.cards, PassCards.encode(cards))
+        }
+    }
+
     @ObservationIgnored private let storage: Storage
     @ObservationIgnored private var lowBattery = LowBattery()
     @ObservationIgnored private var pingStarted: ContinuousClock.Instant?
@@ -52,6 +60,7 @@ final class AppModel {
         settings = storage.notificationSettings
         knownApps = storage.knownApps
         quickReplies = storage.quickReplies
+        cards = storage.cards
         warnsWatchBattery = storage.warnsWatchBattery
         let link = WatchLink(storage: storage, log: log)
         self.link = link
@@ -131,6 +140,8 @@ final class AppModel {
         link.send(.deviceInfo, info.encoded())
         link.send(.notificationSettings, settings.encoded())
         link.send(.quickReplies, QuickReplies.encode(quickReplies))
+        if cards.isEmpty { cards = storage.cards } // the Keychain was locked when iOS started the app
+        link.send(.cards, PassCards.encode(cards))
         sendBattery()
         health.resume()
         agenda.sync()

@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.18.0.apk
+   adb install -r WearSync-WearOS-0.19.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -182,6 +182,16 @@ is a common estimate, not a medical value.
 - Watch: hold the watch face > customise > choose a slot > WearSync > iPhone battery or Next event, if the face has
   free slots. For the tile, swipe left from the watch face as far as "add", then WearSync.
 - Watch: WearSync > Settings > iPhone left behind.
+
+## Cards, tickets and payments
+
+- Loyalty cards and tickets: WearSync on the iPhone > Settings > Cards and tickets. Scan a card, choose the screenshot of
+  a ticket, or type its number. The watch shows the code full screen, also without the iPhone.
+- Payments belong to the watch's own Google Wallet, which WearSync only opens. According to
+  [Google](https://support.google.com/wallet/answer/12059876), adding a card takes a step on the phone, and Google Wallet
+  exists on Android phones only. Afterwards the watch pays without a phone. Removing the watch's screen lock deletes the
+  card, and so would resetting the watch. Whether the card survives the change from the Android phone to the iPhone is not
+  known.
 
 ## To receive every notification
 

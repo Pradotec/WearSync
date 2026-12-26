@@ -2,7 +2,7 @@
 
 ## Written, waiting for hardware
 
-Workouts, activity rings, the Apple Health summary, health reminders, the camera remote, custom short answers, new messages, adding reminders, the weather, battery warnings, muting an app, heart rate on demand, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, calls placed from the watch, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
+Workouts, activity rings, the Apple Health summary, health reminders, the camera remote, custom short answers, new messages, adding reminders, the weather, cards and tickets, battery warnings, muting an app, heart rate on demand, calendar and reminders, the tile, watch face data, the left-behind alert, notifications, call display and actions, call sound, calls placed from the watch, music, replies to Messages, health to Apple Health, battery, find my device, pairing, reconnection.
 Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 1. T-01 on a OnePlus Watch 4: the first milestone.
@@ -25,7 +25,7 @@ The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this or
 | Replies in WhatsApp, Snapchat and other apps, or in groups | iOS lets an accessory send only through Messages, to one address | Accessory Notifications, or the iPhone |
 | Pressing keys during a call, for voice menus | Android reserves it for the watch's own phone app | that app's call screen, if the watch shows it, or the iPhone |
 | Showing a call over another app of the watch, without ADB | Wear OS shows calls over the watch face only, and has no page for the permission that would allow it | one ADB command, see [INSTALLATION.md](INSTALLATION.md) |
-| Paying with the watch | only the watch's own wallet app can hold a card | Google Wallet, if it can be set up without Android: not verified |
+| Paying with the watch | only the watch's own wallet app can hold a card | Google Wallet: adding a card takes [a step on an Android phone](https://support.google.com/wallet/answer/12059876), then the watch pays alone. Loyalty cards and tickets: WearSync shows their codes |
 | Answering mail from the watch | iOS lets an accessory send only through Messages | the actions iOS offers, such as archiving |
 | Emergency calls from WearSync | Android reserves them for the system | the iPhone, or the watch's own phone app |
 | Siri, unlocking the iPhone or a Mac, Apple Pay | reserved for the Apple Watch | the watch's own assistant and wallet, if they work without Android |

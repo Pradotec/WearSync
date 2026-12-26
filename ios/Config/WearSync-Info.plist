@@ -13,7 +13,7 @@
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>WearSync shows your reminders on your watch, where you can add and complete them.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>WearSync shows what the camera sees on your watch, so that you can take photos from a distance.</string>
+	<string>WearSync shows what the camera sees on your watch, to take photos from a distance, and reads the codes of the cards you add.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>WearSync saves the photos taken from your watch to your library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

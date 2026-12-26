@@ -159,6 +159,11 @@
     <string name="sky_snow">Neige</string>
     <string name="sky_storm">Orage</string>
     <string name="sky_unknown">Inconnu</string>
+    <string name="cards">Cartes et billets</string>
+    <string name="no_cards">Ajoutez vos cartes de fidélité et billets dans WearSync sur l’iPhone.</string>
+    <string name="pay">Payer</string>
+    <string name="wallet_missing">Pour payer, installez Google Wallet depuis le Play Store de la montre.</string>
+    <string name="no_nfc">Cette montre ne peut pas payer : elle n’a pas le NFC nécessaire.</string>
     <string name="goals">Objectifs</string>
     <string name="goal_steps">Pas : %1$d</string>
     <string name="goal_active">Minutes actives : %1$d</string>

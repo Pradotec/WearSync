@@ -3,7 +3,7 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.18.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
+> Version 0.19.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
 > it installs, opens and is offered access to Apple Health; nothing else is confirmed there. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
@@ -30,6 +30,7 @@ if you turn it on.
 | Siri and Shortcuts on the iPhone | written | ring the watch, get its battery level |
 | Muting an app from the watch | written | an hour or the day; calls still ring |
 | Weather, on the watch and its face | written | off by default; a rounded position goes to Open-Meteo |
+| Loyalty cards and tickets, as codes on the watch | written | nine kinds of codes, also without the iPhone; not for payments |
 | Heart rate on demand | written | without medical value |
 | Your own short answers | written | set in the iPhone app |
 | Heart rate, steps, distance, floors to Apple Health | written | depends on the watch's sensors and permissions |

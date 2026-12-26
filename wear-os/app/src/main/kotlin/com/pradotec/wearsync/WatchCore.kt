@@ -50,6 +50,8 @@ import com.pradotec.wearsync.protocol.DeviceInfo
 import com.pradotec.wearsync.protocol.Fragmenter
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.HealthStatus
+import com.pradotec.wearsync.protocol.Card
+import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.KnownApp
@@ -104,6 +106,7 @@ data class WatchState(
     val health: HealthStatus? = null,
     val healthSummary: HealthSummary? = null,
     val weather: Weather? = null,
+    val cards: List<Card> = emptyList(),
     val mtu: Int = 0,
     val lastPacketAtMs: Long? = null,
     val agenda: Agenda = Agenda(),
@@ -235,7 +238,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val cameraFrame: StateFlow<Bitmap?> = mutableFrame
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -681,6 +684,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.CARDS -> {
+                val cards = Cards.decode(message.payload)
+                storage.cards = cards
+                update { it.copy(cards = cards) }
+            }
             MessageType.WEATHER -> {
                 val weather = Weather.decode(message.payload)
                 storage.weather = weather
@@ -730,7 +738,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
-                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null,
+                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(),
                 quickReplies = quickReplies(), camera = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }

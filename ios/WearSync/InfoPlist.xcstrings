@@ -41,13 +41,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "WearSync affiche sur votre montre ce que voit l’appareil photo, pour prendre des photos à distance."
+            "value": "WearSync affiche sur votre montre ce que voit l’appareil photo, pour prendre des photos à distance, et lit le code des cartes que vous ajoutez."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "WearSync shows what the camera sees on your watch, so that you can take photos from a distance."
+            "value": "WearSync shows what the camera sees on your watch, to take photos from a distance, and reads the codes of the cards you add."
           }
         }
       }

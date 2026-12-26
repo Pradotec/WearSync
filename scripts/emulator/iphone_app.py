@@ -22,6 +22,7 @@ BATTERY = 0x30
 HEALTH_REQUEST, HEALTH_BATCH, HEALTH_ACK = 0x70, 0x71, 0x72
 HEALTH_SUMMARY, HEALTH_SUMMARY_REQUEST = 0x74, 0x75
 WEATHER, WEATHER_REQUEST = 0x84, 0x85
+CARDS = 0x86
 QUICK_REPLIES = 0x52
 CAMERA_STATUS, CAMERA_FRAME, CAMERA_FRAME_REQUEST, CAMERA_COMMAND = 0x90, 0x91, 0x92, 0x93
 
@@ -41,6 +42,12 @@ def packet(kind, body):
 
 def string(text):
     return struct.pack(">H", len(text.encode())) + text.encode()
+
+
+def cards(items):
+    """[(format, name, value)], with the format numbers of the protocol."""
+    text = lambda value: struct.pack(">H", len(value.encode())) + value.encode()
+    return struct.pack(">H", len(items)) + b"".join(bytes([format]) + text(name) + text(value) for format, name, value in items)
 
 
 def weather(at):
