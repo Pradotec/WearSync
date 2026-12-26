@@ -459,8 +459,11 @@ async def long_workout(phone):
         await asyncio.sleep(3)
         if not any(text == "Pause" for text, *_ in await aside(screen)):
             break
-    await tap("Terminer")
-    await asyncio.sleep(3)
+    for _ in range(4):
+        await tap("Terminer")
+        await asyncio.sleep(4)
+        if not any(text == "Terminer" for text, *_ in await aside(screen)):
+            break
     await aside(screenshot, "33-zones")
     log(f"the end: {[text for text, *_ in await aside(screen)]}")
     await scroll_to("Km 1", 12)
@@ -661,7 +664,7 @@ async def everyday(phone):
     await until("the watch erased the weather", lambda: not any("Pluie" in text for text, *_ in screen()), 10)
 
     # Loyalty cards and tickets. Their codes are read back from the pictures.
-    samples = [(1, "Boulangerie", "CLIENT-42"), (6, "Supermarché", "4006381333931"), (5, "Piscine", "ABC-1234"), (3, "Train", "BILLET 7788 PARIS"), (6, "Faux numéro", "4006381333932")]
+    samples = [(1, "Boulangerie", "CLIENT-42"), (6, "Supermarché", "4006381333931"), (5, "Piscine", "ABC-1234"), (3, "Train", "BILLET 7788 PARIS"), (6, "Faux numéro", "4006381333932"), (5, "Trop long", "A1-" * 26)]
     await app.send(iphone_app.CARDS, iphone_app.cards(samples))
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CARDS")
     await see("Boulangerie", 15)

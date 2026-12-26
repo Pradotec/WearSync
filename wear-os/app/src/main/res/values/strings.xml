@@ -162,6 +162,7 @@
     <string name="sky_storm">Thunderstorm</string>
     <string name="sky_unknown">Unknown</string>
     <string name="cards">Cards and tickets</string>
+    <string name="code_too_long">This code is too long for the screen of the watch.</string>
     <string name="no_cards">Add your loyalty cards and tickets in WearSync on the iPhone.</string>
     <string name="pay">Pay</string>
     <string name="wallet_missing">To pay, install Google Wallet from the Play Store of the watch.</string>

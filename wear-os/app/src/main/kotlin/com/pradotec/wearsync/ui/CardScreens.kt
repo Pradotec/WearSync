@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +37,9 @@ import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.protocol.Card
 import kotlin.math.floor
 
+/** Parts of the screen that stay clear of its round edge. */
+private const val WIDE = 0.84f
+private const val SQUARE = 0.6f
 private const val GOOGLE_WALLET = "com.google.android.apps.walletnfcrel"
 
 /** Paying belongs to the watch's own wallet app: WearSync only opens it. */
@@ -68,14 +72,18 @@ internal fun CardScreen(card: Card?) {
             window?.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
         }
     }
-    val modules = remember(card) { CardCode.modules(card) }
     val screen = LocalConfiguration.current.screenWidthDp
+    val pixels = with(LocalDensity.current) { (screen * if (CardCode.isWide(card.format)) WIDE else SQUARE).dp.toPx() }
+    // A module narrower than a pixel cannot be drawn.
+    val whole = remember(card) { CardCode.modules(card) }
+    val modules = whole?.takeIf { it.width <= pixels }
     Column(Modifier.fillMaxSize().background(Color.White), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         Text(card.name, Modifier.fillMaxWidth(0.6f), color = Color.Black, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
         when {
+            whole != null && modules == null -> Text(stringResource(R.string.code_too_long), Modifier.fillMaxWidth(0.8f), color = Color.Black, textAlign = TextAlign.Center)
             modules == null -> Text(card.value, Modifier.fillMaxWidth(0.8f), color = Color.Black, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-            CardCode.isWide(card.format) -> Code(modules, card.name, Modifier.fillMaxWidth(0.84f).height((screen * 0.32f).dp))
-            else -> Code(modules, card.name, Modifier.size((screen * 0.6f).dp))
+            CardCode.isWide(card.format) -> Code(modules, card.name, Modifier.fillMaxWidth(WIDE).height((screen * 0.32f).dp))
+            else -> Code(modules, card.name, Modifier.size((screen * SQUARE).dp))
         }
         if (modules != null && CardCode.isWide(card.format)) {
             Text(card.value, Modifier.fillMaxWidth(0.7f), color = Color.Black, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
