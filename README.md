@@ -3,7 +3,8 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.16.0 passes its automated tests but **has not yet run on a real watch or iPhone**. See the
+> Version 0.16.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
+> it installs, opens and is offered access to Apple Health; nothing else is confirmed there. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
 No account, no server, no analytics. The watch app has no Internet permission.

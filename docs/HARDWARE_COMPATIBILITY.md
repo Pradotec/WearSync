@@ -1,6 +1,8 @@
 # Hardware compatibility: OnePlus Watch 4
 
-**No WearSync build has run on a OnePlus Watch 4, or on any other watch, or on a physical iPhone.** Nothing below is a test result.
+**No WearSync build has run on a OnePlus Watch 4, or on any other watch.** Nothing below is a test result. On a physical
+iPhone, a user reports that the app, signed with their own certificate, installs, opens and shows iOS's request for Apple
+Health. Saving data there, and Bluetooth, are not confirmed.
 
 ## Confirmed on hardware
 

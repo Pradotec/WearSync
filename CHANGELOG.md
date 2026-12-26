@@ -1,7 +1,9 @@
 # WearSync 0.16.0
 
-**Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
-*Test version: not tried on a real iPhone or watch yet.*
+**Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
+demande d'accès à Santé sont confirmés.**
+*Test version: never tried on a real watch. On a real iPhone, only installing, opening and the Apple Health request are
+confirmed.*
 
 ## Fichiers / Files
 
