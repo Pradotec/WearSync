@@ -101,8 +101,11 @@ final class WearSyncUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
         open("Réglages", in: app)
-        app.swipeUp(velocity: .slow)
-        app.switches["Météo sur la montre"].switches.firstMatch.tap()
+        let toggle = app.switches["Météo sur la montre"]
+        for _ in 0..<4 where !(toggle.exists && toggle.isHittable) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        }
+        toggle.switches.firstMatch.tap()
         let alert = springboard.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "iOS did not ask for the location")
         picture("16-location")
