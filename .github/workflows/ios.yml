@@ -39,14 +39,20 @@ jobs:
           set -o pipefail
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
           echo "DEVICE=$device" >> "$GITHUB_ENV"
-          xcodebuild test $PROJECT -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
+          xcodebuild test $PROJECT -destination "id=$device" -skip-testing:WearSyncUITests/WearSyncUITests/testThenHealthAsksToRead -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
             MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/test.log" | grep -E 'error:|warning:|✔|✘|TEST|Test Case|Executed' || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
-      # After the tests above, which gave the access.
+      # Reading is allowed after the first pass only: asking for it must not take the permission to write back.
       - name: Tests with the simulator's Apple Health
         run: |
           set -o pipefail
-          TEST_RUNNER_WEARSYNC_HEALTH=1 xcodebuild test $PROJECT -destination "id=$DEVICE" -only-testing:WearSyncTests/HealthStoreTests \
-            MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/health.log" | grep -E 'error:|✔|✘|TEST|recorded an issue' || { tail -80 "$RUNNER_TEMP/health.log"; exit 1; }
+          run() {
+            echo "== $1"
+            TEST_RUNNER_WEARSYNC_HEALTH=$2 xcodebuild test $PROJECT -destination "id=$DEVICE" -only-testing:"$1" \
+              MARKETING_VERSION="$(cat ../VERSION)" 2>&1 | tee "$RUNNER_TEMP/health.log" | grep -E 'error:|✔|✘|TEST|Test Case|recorded an issue' || { tail -80 "$RUNNER_TEMP/health.log"; return 1; }
+          }
+          run WearSyncTests/HealthStoreTests write
+          run WearSyncUITests/WearSyncUITests/testThenHealthAsksToRead
+          run WearSyncTests/HealthStoreTests read
       - name: Pictures of the screens
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/tests.xcresult" --output-path "$RUNNER_TEMP/screens" || true

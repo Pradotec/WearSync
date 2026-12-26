@@ -82,7 +82,10 @@ final class HealthReader {
 
     func requestAccess() async throws {
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        try await store.requestAuthorization(toShare: [], read: Self.types)
+        // Seen in the simulator: a request to read only takes back the permission to write the same types. So it names
+        // again what the user was already asked, which iOS does not ask twice.
+        let known = HealthWriter.allTypes.filter { store.authorizationStatus(for: $0) != .notDetermined }
+        try await store.requestAuthorization(toShare: known, read: Self.types)
     }
 
     func read(now: Date = .now) async throws -> HealthSummary {

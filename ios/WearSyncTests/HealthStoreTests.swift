@@ -5,7 +5,7 @@ import WearSyncCore
 @testable import WearSync
 
 /// Writes to the simulator's Apple Health and reads it back. Needs the access that the UI tests give, so CI runs this
-/// after them, with WEARSYNC_HEALTH set.
+/// after them, with WEARSYNC_HEALTH set to what was allowed: "write", or "read" when reading was as well.
 @MainActor @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["WEARSYNC_HEALTH"] != nil))
 struct HealthStoreTests {
     private let writer = HealthWriter()
@@ -36,7 +36,10 @@ struct HealthStoreTests {
         return try HealthBatch(decoding: bytes.data)
     }
 
-    @Test func accessWasGiven() { #expect(writer.authorized == Set(HealthKind.allCases) && !writer.needsRequest) }
+    @Test func accessWasGiven() {
+        #expect(writer.authorized == Set(HealthKind.allCases))
+        #expect(!writer.needsRequest)
+    }
 
     @Test func aNightWithStagesReplacesTheCoarseOne() async throws {
         try await erase()
@@ -56,7 +59,8 @@ struct HealthStoreTests {
         try await writer.save(night("coarse", version: 2, detailed: false, [(0, 0, 330)]), from: device)
         let values = try await own(sleep).compactMap { ($0 as? HKCategorySample)?.value }
         #expect(values == [HKCategoryValueSleepAnalysis.asleepCore.rawValue, HKCategoryValueSleepAnalysis.asleepDeep.rawValue])
-        // What the watch is then shown.
+        // What the watch is then shown, once reading was allowed as well.
+        guard ProcessInfo.processInfo.environment["WEARSYNC_HEALTH"] == "read" else { return }
         #expect(try await HealthReader().read().sleep != nil)
     }
 

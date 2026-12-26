@@ -24,7 +24,7 @@ final class HealthWriter {
 
     /// Only found inside recorded workouts, which do without them if need be.
     private static let workoutTypes: Set<HKSampleType> = [HKQuantityType(.distanceCycling), HKSeriesType.workoutRoute()]
-    private static var allTypes: Set<HKSampleType> { workoutTypes.union(types.values) }
+    static var allTypes: Set<HKSampleType> { workoutTypes.union(types.values) }
 
     /// Marks the samples of one sleep session, to replace them together.
     private static let sessionKey = "WearSyncSession"

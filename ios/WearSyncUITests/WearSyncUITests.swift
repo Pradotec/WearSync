@@ -55,7 +55,7 @@ final class WearSyncUITests: XCTestCase {
     }
 
     /// The simulator then remembers the answers, for HealthStoreTests.
-    func testHealthAsksForAccess() {
+    func testHealthAsksToWrite() {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Santé"].waitForExistence(timeout: 30))
         open("Santé", in: app)
@@ -63,9 +63,15 @@ final class WearSyncUITests: XCTestCase {
         connect.tap()
         allowEverything(in: app, picture: "10-health-write")
         XCTAssertTrue(connect.waitForNonExistence(timeout: 10), "still asks to connect")
+    }
+
+    func testThenHealthAsksToRead() {
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Santé"].waitForExistence(timeout: 30))
+        open("Santé", in: app)
         app.switches["Afficher sur la montre"].switches.firstMatch.tap()
         allowEverything(in: app, picture: "11-health-read")
-        XCTAssertTrue(app.staticTexts["Santé"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Connecter à l’app Santé"].exists, "the permission to write was lost")
         picture("12-health-allowed")
     }
 
