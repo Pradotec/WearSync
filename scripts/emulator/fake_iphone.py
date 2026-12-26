@@ -22,7 +22,9 @@ from iphone_calls import IphoneCalls
 WEARSYNC = bytes.fromhex("575300016B1F4E0B9C5A2D7E8F3A1C40")[::-1]
 ANCS = "7905F431-B5CE-4E99-A40F-4B1E122D00D0"
 AMS = "89D3502B-0F36-433A-8EF4-C502AD55F8DC"
-APP_NAMES = {"com.apple.MobileSMS": "Messages", "com.apple.mobilephone": "Téléphone", "net.whatsapp.WhatsApp": "WhatsApp"}
+APP_NAMES = {"com.apple.MobileSMS": "Messages", "com.apple.mobilephone": "Téléphone", "net.whatsapp.WhatsApp": "WhatsApp",
+             "com.apple.mobilemail": "Mail", "com.microsoft.Office.Outlook": "Outlook", "com.google.Gmail": "Gmail",
+             "com.anthropic.claude": "Claude", "com.apple.Passbook": "Cartes"}
 
 NOTIFY = Characteristic.Properties.NOTIFY
 WRITE = Characteristic.Properties.WRITE

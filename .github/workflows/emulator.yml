@@ -22,6 +22,7 @@ jobs:
         include:
           - { part: everyday, attempt: 1 }
           - { part: workout, attempt: 1 }
+          - { part: apps, attempt: 1 }
           - { part: announced, attempt: 1 }
           - { part: announced, attempt: 2 }
           - { part: calls, attempt: 1 }

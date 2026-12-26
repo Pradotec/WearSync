@@ -347,6 +347,34 @@ async def sleeping_call(phone, caller, rest):
     assert own and "RINGTONE" in own[-1] and "ignored" not in own[-1], "the call did not vibrate"
 
 
+async def everyday_apps(phone):
+    """Mail and other apps: iOS sends them all the same way, and mail puts its subject in a field of its own."""
+    samples = [
+        Notification("com.apple.mobilemail", "Camille Roux", "Bonjour, voici le compte rendu de lundi.", subtitle="Compte rendu", category=6, positive="Marquer comme lu", negative="Archiver"),
+        Notification("com.microsoft.Office.Outlook", "Service RH", "Votre bulletin est disponible.", subtitle="Bulletin de paie", category=6),
+        Notification("com.google.Gmail", "La Poste", "Votre colis arrive demain.", subtitle="Livraison", category=6),
+        Notification("com.anthropic.claude", "Claude Code", "La tâche est terminée."),
+        Notification("com.apple.Passbook", "Boulangerie", "4,20 €", category=9),
+    ]
+    for sample in samples:
+        identifier = await phone.post(sample)
+        await until(f"« {sample.title} » is posted", lambda: is_posted(sample.title) and is_posted(sample.message) and is_posted(sample.subtitle), 15)
+        await asyncio.sleep(3)
+        await open_home()
+        await tap("Notifications")
+        await tap(sample.title)
+        await see(sample.message, 10)
+        texts = [text for text, *_ in await aside(screen)]
+        log(f"{sample.app}: {texts}")
+        await aside(screenshot, f"40-{sample.app.split('.')[-1]}")
+        if sample.positive:
+            await tap(sample.negative)
+            await until("the iPhone got the action", lambda: (identifier, False) in phone.actions, 10)
+        else:
+            await phone.remove(identifier)
+        await until("it is gone", lambda: not is_posted(sample.title), 10)
+
+
 async def announced_calls(phone):
     """Received calls, at rest and over other apps."""
     await asyncio.sleep(5)
@@ -742,7 +770,7 @@ async def written_messages(phone):
     await aside(screenshot, "26-written")
 
 
-PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "calls": placed_calls}
+PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "calls": placed_calls}
 
 
 async def main():
