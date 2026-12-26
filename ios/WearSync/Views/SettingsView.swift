@@ -10,7 +10,7 @@ struct SettingsView: View {
         List {
             Section {
                 Toggle("Show on watch", isOn: Binding { model.agenda.isEnabled } set: { model.agenda.setEnabled($0) })
-                if model.agenda.isEnabled, !model.agenda.access.events || !model.agenda.access.reminders {
+                if model.agenda.isEnabled, !model.agenda.isRequesting, !model.agenda.access.events || !model.agenda.access.reminders {
                     Button("Allow full access in Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }

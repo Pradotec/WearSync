@@ -1,4 +1,4 @@
-# WearSync 0.16.0
+# WearSync 0.17.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,12 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.17.0 / New in 0.17.0
+
+- iPhone : de vieux rappels jamais cochés ne cachent plus les prochains rendez-vous sur la montre / iPhone: old reminders
+  left undone no longer hide the coming events on the watch.
+- L'app de la montre n'a pas changé / The watch app has not changed.
 
 ## Nouveau dans la 0.16.0 / New in 0.16.0
 

@@ -9,6 +9,7 @@ import WearSyncCore
 final class AgendaModel {
     private(set) var isEnabled: Bool
     private(set) var access: AgendaReader.Access
+    private(set) var isRequesting = false
 
     @ObservationIgnored private let reader = AgendaReader()
     @ObservationIgnored private let storage: Storage
@@ -38,6 +39,8 @@ final class AgendaModel {
         storage.sharesAgenda = enabled
         guard enabled else { return sync() }
         Task {
+            isRequesting = true
+            defer { isRequesting = false }
             await reader.requestAccess()
             sync()
         }

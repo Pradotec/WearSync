@@ -13,6 +13,7 @@ swift test --package-path ios/WearSyncCore
 The iOS app tests run in the simulator, from Xcode or CI. The UI tests open every screen there, in French, and the
 `ios-screens` artifact of the *iOS* run keeps the pictures. The simulator has no Bluetooth. They cover protocol, fragments, encryption, pairing,
 CI also gives the app access to the simulator's Apple Health, saves a night, steps and a run there, and reads them back.
+It does the same with events and reminders in Calendar and Reminders.
 rotation, replay, ANCS parsing and retries, inbox, state machines, health reduction, sleep and conversions.
 The Kotlin and Swift protocols must produce identical bytes.
 
