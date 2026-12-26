@@ -251,13 +251,17 @@ internal fun TransformingLazyColumnScope.action(
     primary: Boolean = false,
     onClick: () -> Unit,
 ) = item {
-    val secondary: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = detail?.let { { Text(it()) } }
+    // Centred: the round edge cuts the beginning of a label at the bottom of the screen.
+    val secondary: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = detail?.let { { CentredText(it()) } }
     if (primary) {
-        Button(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { Text(label()) }
+        Button(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { CentredText(label()) }
     } else {
-        FilledTonalButton(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { Text(label()) }
+        FilledTonalButton(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { CentredText(label()) }
     }
 }
+
+@Composable
+private fun CentredText(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
 
 @Composable
 private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: Boolean, onRequestPermissions: () -> Unit, open: (String) -> Unit) =
