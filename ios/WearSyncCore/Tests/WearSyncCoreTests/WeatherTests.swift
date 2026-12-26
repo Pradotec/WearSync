@@ -7,13 +7,14 @@ import Testing
 
     /// The same bytes as in WeatherTest.kt.
     @Test func encodesWhatTheWatchDecodes() {
-        let weather = Weather(
-            date: at(1), temperature: -0.5, apparent: -4.2, code: 71, isDay: false,
-            hours: [.init(start: at(3600), temperature: -1, code: 3, rain: 40), .init(start: at(7200), temperature: 1.2, code: 0, rain: nil)],
-            days: [.init(noon: at(43_200), code: 61, low: -2, high: 8.5, rain: 90)]
-        )
-        #expect(weather.encoded().map { String(format: "%02x", $0) }.joined()
-            == "0100000000000003e8fffbffd64700" + "02" + "000000000036ee80fff60328" + "00000000006ddd00000c00ff" + "01" + "0000000002932e003dffec00555a")
+        let hours: [Weather.Hour] = [
+            Weather.Hour(start: at(3600), temperature: -1, code: 3, rain: 40), Weather.Hour(start: at(7200), temperature: 1.2, code: 0, rain: nil),
+        ]
+        let days: [Weather.Day] = [Weather.Day(noon: at(43_200), code: 61, low: -2, high: 8.5, rain: 90)]
+        let weather = Weather(date: at(1), temperature: -0.5, apparent: -4.2, code: 71, isDay: false, hours: hours, days: days)
+        let hex: String = weather.encoded().map { String(format: "%02x", $0) }.joined()
+        let expected = "0100000000000003e8fffbffd6470002000000000036ee80fff6032800000000006ddd00000c00ff010000000002932e003dffec00555a"
+        #expect(hex == expected)
     }
 
     @Test func readsAnAnswerAndLeavesOutWhatIsMissing() throws {
