@@ -119,7 +119,7 @@ actor AgendaReader {
         let access = Self.access
         var items = access.events ? events(from: now, to: end) : []
         if access.reminders { items += await reminders(until: end) }
-        return Agenda(items)
+        return Agenda(items, today: Calendar.current.startOfDay(for: now))
     }
 
     func complete(_ id: String) -> Bool {

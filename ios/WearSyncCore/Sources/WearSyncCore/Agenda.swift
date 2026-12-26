@@ -28,11 +28,18 @@ public struct Agenda: Equatable, Sendable {
     /// Bounded so that it always fits in one packet.
     static let maxItems = 60
     static let maxText = 120
+    static let maxOverdue = 10
 
     public let items: [AgendaItem]
 
     public init(_ items: [AgendaItem] = []) {
         self.items = Array(items.sorted { $0.start < $1.start }.prefix(Self.maxItems))
+    }
+
+    /// Reminders left undone for years must not push the coming days out: only the latest overdue ones are kept.
+    public init(_ items: [AgendaItem], today: Date) {
+        let overdue = items.filter { $0.isReminder && $0.start < today }.sorted { $0.start > $1.start }.prefix(Self.maxOverdue)
+        self.init(overdue + items.filter { !$0.isReminder || $0.start >= today })
     }
 
     public func encoded() -> Data {

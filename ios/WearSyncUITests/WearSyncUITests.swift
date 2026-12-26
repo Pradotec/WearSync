@@ -77,6 +77,25 @@ final class WearSyncUITests: XCTestCase {
         picture("12-health-allowed")
     }
 
+    /// For AgendaStoreTests.
+    func testAgendaAsksForAccess() {
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
+        open("Réglages", in: app)
+        app.switches["Afficher sur la montre"].switches.firstMatch.tap()
+        for name in ["13-calendar", "14-reminders"] {
+            let alert = springboard.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 30), "iOS did not ask: \(name)")
+            picture(name)
+            print("WearSync: \(name): \(alert.buttons.allElementsBoundByIndex.map(\.label))")
+            let full = alert.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Full Access'")).firstMatch
+            (full.exists ? full : alert.buttons.element(boundBy: alert.buttons.count - 1)).tap()
+            sleep(2)
+        }
+        XCTAssertFalse(app.buttons["Autoriser l’accès complet dans Réglages"].waitForExistence(timeout: 3))
+        picture("15-agenda-allowed")
+    }
+
     private func allowEverything(in app: XCUIApplication, picture name: String, ask: () -> Void) {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"]
         // A tap may be lost while the simulator is still busy.

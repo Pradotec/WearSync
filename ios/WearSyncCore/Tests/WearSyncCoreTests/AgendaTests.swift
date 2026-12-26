@@ -26,4 +26,16 @@ import Testing
         #expect(try Agenda.completedReminder(Data([0, 2, 0x72, 0x31])) == "r1")
         #expect(throws: WireError.self) { try Agenda.completedReminder(Data([0, 2, 0x72])) }
     }
+
+    @Test func oldRemindersDoNotHideTheComingDays() {
+        let today = Date(timeIntervalSince1970: 1_800_000_000)
+        func item(_ days: Double, reminder: Bool) -> AgendaItem {
+            let date = today.addingTimeInterval(days * 86_400)
+            return AgendaItem(title: "\(days)", start: date, end: date, isAllDay: false, isReminder: reminder)
+        }
+        let old = (1...200).map { item(-Double($0), reminder: true) }
+        let agenda = Agenda(old + [item(-0.1, reminder: false), item(1, reminder: false), item(2, reminder: true)], today: today)
+        #expect(agenda.items.count == 13)
+        #expect(agenda.items.first?.title == "-10.0" && agenda.items.suffix(3).map(\.title) == ["-0.1", "1.0", "2.0"])
+    }
 }
