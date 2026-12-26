@@ -38,8 +38,15 @@ jobs:
         run: |
           set -o pipefail
           device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcodebuild test $PROJECT -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
             MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/test.log" | grep -E 'error:|warning:|✔|✘|TEST|Test Case|Executed' || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
+      # After the tests above, which gave the access.
+      - name: Tests with the simulator's Apple Health
+        run: |
+          set -o pipefail
+          TEST_RUNNER_WEARSYNC_HEALTH=1 xcodebuild test $PROJECT -destination "id=$DEVICE" -only-testing:WearSyncTests/HealthStoreTests \
+            MARKETING_VERSION="$(cat ../VERSION)" | tee "$RUNNER_TEMP/health.log" | grep -E 'error:|✔|✘|TEST|recorded an issue' || { tail -80 "$RUNNER_TEMP/health.log"; exit 1; }
       - name: Pictures of the screens
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/tests.xcresult" --output-path "$RUNNER_TEMP/screens" || true

@@ -54,17 +54,28 @@ final class WearSyncUITests: XCTestCase {
         picture("08-home-answers-done")
     }
 
+    /// The simulator then remembers the answers, for HealthStoreTests.
     func testHealthAsksForAccess() {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Santé"].waitForExistence(timeout: 30))
         open("Santé", in: app)
+        let connect = app.buttons["Connecter à l’app Santé"]
+        connect.tap()
+        allowEverything(in: app, picture: "10-health-write")
+        XCTAssertTrue(connect.waitForNonExistence(timeout: 10), "still asks to connect")
         app.switches["Afficher sur la montre"].switches.firstMatch.tap()
-        sleep(8)
-        picture("10-health-request")
-        let tree = XCTAttachment(string: app.debugDescription)
-        tree.name = "10-health-request-tree"
-        tree.lifetime = .keepAlways
-        add(tree)
+        allowEverything(in: app, picture: "11-health-read")
+        XCTAssertTrue(app.staticTexts["Santé"].waitForExistence(timeout: 10))
+        picture("12-health-allowed")
+    }
+
+    private func allowEverything(in app: XCUIApplication, picture name: String) {
+        let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"]
+        XCTAssertTrue(all.waitForExistence(timeout: 20), "iOS did not ask")
+        picture(name)
+        all.tap()
+        app.buttons["UIA.Health.Allow.Button"].tap()
+        XCTAssertTrue(all.waitForNonExistence(timeout: 10))
     }
 
     func testLargeText() {

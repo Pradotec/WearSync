@@ -293,8 +293,12 @@ final class HealthWriter {
         }
 
         let steps = HKSamplePredicate.quantitySample(type: HKQuantityType(.stepCount), predicate: since(today))
-        let total = try await HKStatisticsQueryDescriptor(predicate: steps, options: .cumulativeSum).result(for: store)
-        summary.steps = total?.sumQuantity().map { Int($0.doubleValue(for: .count())) }
+        do {
+            let total = try await HKStatisticsQueryDescriptor(predicate: steps, options: .cumulativeSum).result(for: store)
+            summary.steps = total?.sumQuantity().map { Int($0.doubleValue(for: .count())) }
+        } catch let error as HKError where error.code == .errorNoData {
+            // No steps yet today, which must not hide the last night.
+        }
 
         let beats = HKSamplePredicate.quantitySample(type: HKQuantityType(.heartRate), predicate: since(today))
         let last = try await HKSampleQueryDescriptor(predicates: [beats], sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 1)
