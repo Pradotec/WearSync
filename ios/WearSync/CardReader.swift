@@ -21,11 +21,18 @@ struct ScannedCode: Equatable, Sendable {
     ]
 
     /// The first code of a picture, such as the screenshot of a ticket. Read on the iPhone.
-    nonisolated static func read(_ image: Data) async -> ScannedCode? {
-        await Task.detached {
+    nonisolated static func read(_ image: Data) async throws -> ScannedCode? {
+        try await Task.detached {
             let request = VNDetectBarcodesRequest()
             request.symbologies = Array(formats.keys)
-            try? VNImageRequestHandler(data: image).perform([request])
+            #if targetEnvironment(simulator)
+            // The simulator lacks the processors that Vision prefers.
+            let stages = try request.supportedComputeStageDevices
+            for (stage, devices) in stages {
+                if let cpu = devices.first(where: { if case .cpu = $0 { true } else { false } }) { request.setComputeDevice(cpu, for: stage) }
+            }
+            #endif
+            try VNImageRequestHandler(data: image).perform([request])
             return request.results?.lazy.compactMap(ScannedCode.init).first
         }.value
     }

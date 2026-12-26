@@ -79,7 +79,7 @@ private struct AddCardView: View {
                 guard let chosen else { return }
                 Task {
                     let image = try? await chosen.loadTransferable(type: Data.self)
-                    let code = if let image { await ScannedCode.read(image) } else { ScannedCode?.none }
+                    let code = if let image { try? await ScannedCode.read(image) } else { ScannedCode?.none }
                     fill(code)
                     photo = nil
                 }

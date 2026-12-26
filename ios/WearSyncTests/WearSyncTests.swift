@@ -110,9 +110,9 @@ import WearSyncCore
         let code = try #require(filter.outputImage).transformed(by: CGAffineTransform(scaleX: 8, y: 8))
         let page = CIImage(color: .white).cropped(to: code.extent.insetBy(dx: -80, dy: -80))
         let png = try #require(CIContext().pngRepresentation(of: code.composited(over: page), format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB()))
-        let found = await ScannedCode.read(png)
+        let found = try await ScannedCode.read(png)
         #expect(found?.format == format && found?.value == "BILLET-42")
-        #expect(await ScannedCode.read(Data([1, 2, 3])) == nil)
+        await #expect(throws: (any Error).self) { try await ScannedCode.read(Data([1, 2, 3])) }
     }
 }
 
