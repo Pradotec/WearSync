@@ -3,6 +3,7 @@ import CoreImage
 import Foundation
 import HealthKit
 import Testing
+import Vision
 import WearSyncCore
 @testable import WearSync
 
@@ -111,6 +112,7 @@ import WearSyncCore
         let page = CIImage(color: .white).cropped(to: code.extent.insetBy(dx: -80, dy: -80))
         let png = try #require(CIContext().pngRepresentation(of: code.composited(over: page), format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB()))
         let found = try await ScannedCode.read(png)
+        if found == nil { print("WearSync: \(generator) not read, \(png.count) bytes, revisions \(VNDetectBarcodesRequest.supportedRevisions)") }
         #expect(found?.format == format && found?.value == "BILLET-42")
         await #expect(throws: (any Error).self) { try await ScannedCode.read(Data([1, 2, 3])) }
     }

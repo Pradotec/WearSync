@@ -20,20 +20,24 @@ struct ScannedCode: Equatable, Sendable {
         .code39: .code39, .itf14: .itf, .i2of5: .itf,
     ]
 
+    private nonisolated static func detect(in image: Data, revision: Int) throws -> ScannedCode? {
+        let request = VNDetectBarcodesRequest()
+        request.revision = revision
+        request.symbologies = try request.supportedSymbologies().filter { formats[$0] != nil }
+        try VNImageRequestHandler(data: image).perform([request])
+        return request.results?.lazy.compactMap(ScannedCode.init).first
+    }
+
     /// The first code of a picture, such as the screenshot of a ticket. Read on the iPhone.
     nonisolated static func read(_ image: Data) async throws -> ScannedCode? {
         try await Task.detached {
-            let request = VNDetectBarcodesRequest()
-            request.symbologies = Array(formats.keys)
             #if targetEnvironment(simulator)
-            // The simulator lacks the processors that Vision prefers.
-            let stages = try request.supportedComputeStageDevices
-            for (stage, devices) in stages {
-                if let cpu = devices.first(where: { if case .cpu = $0 { true } else { false } }) { request.setComputeDevice(cpu, for: stage) }
+            // The latest detectors find nothing there: older ones do the job for the tests.
+            for revision in VNDetectBarcodesRequest.supportedRevisions.reversed() {
+                if let code = try? detect(in: image, revision: revision) { return code }
             }
             #endif
-            try VNImageRequestHandler(data: image).perform([request])
-            return request.results?.lazy.compactMap(ScannedCode.init).first
+            return try detect(in: image, revision: VNDetectBarcodesRequest.currentRevision)
         }.value
     }
 }

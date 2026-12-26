@@ -18,6 +18,11 @@ import Testing
         #expect(valid(.qr, "é") && !valid(.qr, "") && !valid(.qr, String(repeating: "a", count: 1_001)))
     }
 
+    @Test func shopNumbersAreRecognised() {
+        #expect(PassCard.likelyFormat(of: "4006381333931") == .ean13 && PassCard.likelyFormat(of: "96385074") == .ean8)
+        #expect(PassCard.likelyFormat(of: "4006381333932") == nil && PassCard.likelyFormat(of: "CLIENT-42") == nil)
+    }
+
     @Test func onlyValidCardsAreSentAndNotTooMany() {
         let wrong = PassCard(name: "", format: .ean8, value: "1")
         let many = (0..<40).map { PassCard(name: "\($0)", format: .qr, value: "\($0)") }

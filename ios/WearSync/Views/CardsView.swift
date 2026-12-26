@@ -47,7 +47,7 @@ private struct AddCardView: View {
                 }
                 Section {
                     TextField("Name", text: $card.name)
-                    TextField("Number or text of the code", text: $card.value, axis: .vertical).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    TextField("Number or text of the code", text: typed, axis: .vertical).autocorrectionDisabled().textInputAutocapitalization(.never)
                     Picker("Kind of code", selection: $card.format) {
                         ForEach(PassCard.Format.allCases, id: \.self) { Text($0.name).tag($0) }
                     }
@@ -84,6 +84,14 @@ private struct AddCardView: View {
                     photo = nil
                 }
             }
+        }
+    }
+
+    /// Typing the number of a shop's card picks its kind of code. A scanned code already has its own.
+    private var typed: Binding<String> {
+        Binding { card.value } set: { value in
+            card.value = value
+            if card.format == .qr, let likely = PassCard.likelyFormat(of: value) { card.format = likely }
         }
     }
 

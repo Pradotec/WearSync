@@ -30,6 +30,11 @@ public struct PassCard: Equatable, Sendable, Codable, Identifiable {
         }
     }
 
+    /// What a number typed by hand most likely is: shops print EAN codes, which have a check digit.
+    public static func likelyFormat(of value: String) -> Format? {
+        [.ean13, .ean8].first { PassCard(name: "", format: $0, value: value).isValid }
+    }
+
     static let maxValue = 1_000
     static let maxName = 40
 
