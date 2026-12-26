@@ -48,7 +48,7 @@ jobs:
           run() {
             echo "== $1"
             TEST_RUNNER_WEARSYNC_HEALTH=$2 xcodebuild test $PROJECT -destination "id=$DEVICE" -only-testing:"$1" \
-              MARKETING_VERSION="$(cat ../VERSION)" 2>&1 | tee "$RUNNER_TEMP/health.log" | grep -E 'error:|✔|✘|TEST|Test Case|recorded an issue' || { tail -80 "$RUNNER_TEMP/health.log"; return 1; }
+              MARKETING_VERSION="$(cat ../VERSION)" 2>&1 | tee "$RUNNER_TEMP/health.log" | grep -E 'error:|✔|✘|TEST|Test Case|recorded an issue|^WearSync:' || { tail -80 "$RUNNER_TEMP/health.log"; return 1; }
           }
           run WearSyncTests/HealthStoreTests write
           run WearSyncUITests/WearSyncUITests/testThenHealthAsksToRead

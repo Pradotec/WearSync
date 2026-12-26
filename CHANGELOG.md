@@ -1,4 +1,4 @@
-# WearSync 0.15.0
+# WearSync 0.16.0
 
 **Version de test : elle n'a encore été essayée sur aucun iPhone ni aucune montre.**
 *Test version: not tried on a real iPhone or watch yet.*
@@ -9,6 +9,20 @@
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.16.0 / New in 0.16.0
+
+Les deux apps / Both apps:
+
+- iPhone : « Afficher sur la montre », dans Santé, retirait l'autorisation d'enregistrer le sommeil, les pas et le cœur /
+  iPhone: "Show on watch", in Health, took back the permission to save sleep, steps and heart rate.
+- iPhone : la dernière nuit s'affiche même sans aucun pas dans la journée / iPhone: last night shows even without any step
+  today.
+- Montre : boutons centrés, lisibles jusqu'au bord rond / Watch: centred buttons, readable up to the round edge.
+
+Si vous aviez activé « Afficher sur la montre » avec une version précédente, vérifiez dans l'app Santé (votre photo > Apps >
+WearSync) que tout est autorisé. / If you had turned "Show on watch" on with an earlier version, check in the Health app
+(your picture > Apps > WearSync) that everything is allowed.
 
 ## Nouveau dans la 0.15.0 / New in 0.15.0
 

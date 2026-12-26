@@ -11,6 +11,8 @@ final class HealthModel {
     private(set) var summary = HealthWriter.Summary()
     private(set) var authorized: Set<HealthKind> = []
     private(set) var needsRequest = false
+    /// iOS may take a while to show its request.
+    private(set) var isRequesting = false
     private(set) var lastSaved: Date?
     private(set) var problem: String?
 
@@ -32,6 +34,9 @@ final class HealthModel {
     }
 
     func requestAuthorization() async {
+        guard !isRequesting else { return }
+        isRequesting = true
+        defer { isRequesting = false }
         do {
             try await writer.requestAuthorization()
         } catch {

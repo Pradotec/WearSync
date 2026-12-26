@@ -81,12 +81,13 @@ final class WearSyncUITests: XCTestCase {
         let all = app.cells["UIA.Health.AuthSheet.AllCategoryButton"]
         // A tap may be lost while the simulator is still busy.
         var taps = 0
+        let began = Date.now
         repeat {
             taps += 1
             ask()
         } while !all.waitForExistence(timeout: 20) && taps < 3
         XCTAssertTrue(all.exists, "iOS did not ask")
-        print("WearSync: \(name) after \(taps) taps")
+        print("WearSync: \(name) after \(taps) taps, \(Int(Date.now.timeIntervalSince(began))) s")
         picture(name)
         all.tap()
         app.buttons["UIA.Health.Allow.Button"].tap()

@@ -7,6 +7,8 @@ import WearSyncCore
 @MainActor @Observable
 final class SummaryModel {
     private(set) var isEnabled: Bool
+    /// iOS may take a while to show its request.
+    private(set) var isRequesting = false
 
     @ObservationIgnored private let reader = HealthReader()
     @ObservationIgnored private let storage: Storage
@@ -34,6 +36,8 @@ final class SummaryModel {
         storage.sharesHealth = enabled
         guard enabled else { return sync() }
         Task {
+            isRequesting = true
+            defer { isRequesting = false }
             do {
                 try await reader.requestAccess()
             } catch {

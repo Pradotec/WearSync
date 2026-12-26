@@ -12,7 +12,11 @@ struct HealthView: View {
             } else {
                 if health.needsRequest {
                     Section {
-                        Button("Connect to Apple Health") { Task { await health.requestAuthorization() } }
+                        HStack {
+                            Button("Connect to Apple Health") { Task { await health.requestAuthorization() } }
+                            Spacer()
+                            if health.isRequesting { ProgressView() }
+                        }
                     } footer: {
                         Text("WearSync writes what your watch measured. Here, it only asks to read your weight, to leave the energy your body uses at rest out of workouts.")
                     }
@@ -20,6 +24,7 @@ struct HealthView: View {
                 today(health.summary)
                 Section {
                     Toggle("Show on watch", isOn: Binding { model.summary.isEnabled } set: { model.summary.setEnabled($0) })
+                    if model.summary.isRequesting { ProgressView().frame(maxWidth: .infinity) }
                 } footer: {
                     Text("Show your day in Apple Health on the watch: steps, distance, energy, heart rate and last night. It goes to your watch, nowhere else. iOS does not tell WearSync what you refused.")
                 }
