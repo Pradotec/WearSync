@@ -50,7 +50,7 @@ object WatchCheck {
             !facts.hasMicrophone || !facts.hasSpeaker -> Verdict(R.string.check_calls, Grade.MISSING, R.string.check_calls_silent)
             facts.calls == HandsFree.Status.NOT_ALLOWED -> Verdict(R.string.check_calls, Grade.UNKNOWN, R.string.check_calls_allow)
             !facts.paired -> Verdict(R.string.check_calls, Grade.UNKNOWN, R.string.check_pair_first)
-            else -> Verdict(R.string.check_calls, Grade.PARTIAL, R.string.check_calls_partial)
+            else -> Verdict(R.string.check_calls, Grade.PARTIAL, if (HandsFree.mayBeReserved) R.string.check_calls_reserved else R.string.check_calls_partial)
         },
         sleep(facts),
         measured(facts, R.string.check_heart, HealthKind.HEART_RATE),

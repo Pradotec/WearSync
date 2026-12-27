@@ -320,9 +320,8 @@ def own_vibrations():
 
 
 def system_vibrations():
-    """Those that Wear OS made for notifications, whoever posted them, from the vibrator's own records."""
-    lines = shell("dumpsys vibrator_manager", False).splitlines()
-    return {line.strip() for line in lines if "wearable.sysui" in line and "usage:" in line and "ignored" not in line}
+    """Those that Wear OS made for notifications, whoever posted them, also with the screen off."""
+    return {line for line in shell("logcat -d -s VibratorManagerService:D", False).splitlines() if "Bypassing DND for vibrate" in line}
 
 
 async def watch_face():
@@ -463,6 +462,16 @@ async def announced_calls(phone):
         await watch_face()
         await sleeping_call(phone, f"Appelant {number}", rest)
 
+    # A message on screen gives way to a call that comes just after it.
+    await watch_face()
+    message = await phone.post(Notification("com.apple.MobileSMS", "Bavard", "Un message qui reste à l’écran"))
+    await see("Bavard", 15)
+    call = await phone.post(Notification("com.apple.mobilephone", "Après message", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+    await see("Après message", 15)
+    await phone.remove(call)
+    await phone.remove(message)
+    await until("both are gone", lambda: not is_posted("Après message") and not is_posted("Bavard"), 10)
+
     # Over another app, what Wear OS shows by itself is measured. With the permission to cover other apps, which only
     # adb can give on Wear OS, WearSync opens its call screen.
     for allowed in (False, True):
@@ -579,6 +588,8 @@ async def everyday(phone):
     oversized = await phone.post(Notification("net.whatsapp.WhatsApp", "Nora", "Début du message. " * 60))
     await until("a message in packets that Android discards is posted", lambda: is_posted("Nora") and is_posted("Début du message"))
     phone.oversized = False
+    # Wear OS 7.1 keeps showing a message that goes away while its screen opens.
+    await asyncio.sleep(4)
     await phone.remove(oversized)
     await phone.remove(whatsapp)
     await until("the cleared one is gone", lambda: not is_posted("Salut"))
@@ -816,7 +827,8 @@ async def placed_calls(phone):
     await calls.connect(phone.known)
     # When it starts, Wear OS does or does not run its service for calls. Only another start helps: neither a new link
     # nor switching Bluetooth off and on does.
-    for restarts in range(7):
+    newer = int(await aside(shell, "getprop ro.build.version.sdk")) >= 37
+    for restarts in range(1 if newer else 7):
         if restarts:
             await aside(save_log, f"before-restart-{restarts}")
             log("restarting the watch, as the app advises")
@@ -827,6 +839,12 @@ async def placed_calls(phone):
         log(f"Wear OS offers the iPhone as a line after {restarts} restarts: {offered}")
         if offered:
             break
+    if not offered and int(await aside(shell, "getprop ro.build.version.sdk")) >= 37:
+        # Its own service refuses: "Companion account is enabled". The app must say so, and messages must still work.
+        await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CALLS")
+        await see("peut réserver", 20)
+        await aside(screenshot, "11-reserved")
+        return await written_messages(phone)
     assert offered, "the iPhone never became a line"
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CALLS")
     await see("Clavier", 30)

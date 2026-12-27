@@ -23,7 +23,9 @@ Nothing yet.
 Consequence: the supported first setup needs an Android phone. [INSTALLATION.md](INSTALLATION.md) describes an
 unofficial alternative with only a computer, never tried on this watch.
 
-Android API 36 is an assumption drawn from "Wear OS 6".
+Android API 36 is an assumption drawn from "Wear OS 6". No update to Wear OS 7 was found for this watch. The same
+automated scenarios also run on Google's emulator of Wear OS 7.1, where only calls with their sound on the watch, and calls
+placed from it, are lost.
 
 ## To verify on the watch
 

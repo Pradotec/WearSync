@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.telecom.PhoneAccountHandle
@@ -136,6 +137,9 @@ class HandsFree(
     }
 
     companion object {
+        /** Seen in the emulator of Wear OS 7.1: it keeps the calls of the watch for an Android phone, and offers no other line. */
+        val mayBeReserved get() = Build.VERSION.SDK_INT >= 37
+
         val PERMISSIONS = listOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.CALL_PHONE)
         /** Internet calls reach a hands-free device for an instant only, so they stay on the iPhone. */
         const val PHONE_APP = "com.apple.mobilephone"

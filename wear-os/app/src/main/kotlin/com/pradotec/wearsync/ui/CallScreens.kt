@@ -72,7 +72,7 @@ internal fun CallsScreen(state: WatchState, allowed: Boolean, core: WatchCore, o
             }
             HandsFree.Status.NOT_CONNECTED -> {
                 note(R.string.calls_not_connected)
-                note(R.string.calls_connect)
+                note(if (HandsFree.mayBeReserved) R.string.calls_reserved else R.string.calls_connect)
             }
             HandsFree.Status.CONNECTED -> {
                 items(state.favourites) { favourite ->

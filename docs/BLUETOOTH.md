@@ -91,6 +91,8 @@ the only phone paired with the watch, so that no other phone makes the call. The
 - In the emulator, Wear OS 6 runs its service for calls only after some of its starts. Without it, the watch is connected
   as a hands-free device but offers no line. A new link or switching Bluetooth off and on does not help; restarting the
   watch does, but not every time. An app may not start this service. Not yet seen on a real watch.
+- In the emulator of Wear OS 7.1, the same service always refuses, with "Companion account is enabled": Google keeps the
+  calls of the watch for an Android phone. Incoming calls still show, with their buttons, through ANCS.
 - Wear OS shows the call with its own screen, which also mutes and hangs up.
 - Emergency numbers are refused with an explanation. Android does not let an app dial them.
 
