@@ -382,7 +382,7 @@
     <string name="voice_note">Note vocale</string>
     <string name="record">Enregistrer</string>
     <string name="listen">Écouter</string>
-    <string name="note_recording">%1$d minutes au plus. Quitter cet écran termine la note et la garde.</string>
+    <string name="note_recording">%1$d min au plus. Quitter l’écran termine la note.</string>
     <string name="note_copied">sur l’iPhone</string>
     <string name="note_waiting">attend l’iPhone</string>
     <string name="note_only_here">Seulement sur cette montre pour l’instant. Elle ira dans WearSync sur l’iPhone dès leur connexion.</string>

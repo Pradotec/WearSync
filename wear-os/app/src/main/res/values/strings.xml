@@ -394,7 +394,7 @@
     <string name="voice_note">Voice note</string>
     <string name="record">Record</string>
     <string name="listen">Listen</string>
-    <string name="note_recording">Up to %1$d minutes. Leaving this screen ends the note and keeps it.</string>
+    <string name="note_recording">%1$d min at most. Leaving ends the note.</string>
     <string name="note_copied">on the iPhone</string>
     <string name="note_waiting">waiting for the iPhone</string>
     <string name="note_only_here">Only on this watch so far. It goes to WearSync on the iPhone when both are connected.</string>

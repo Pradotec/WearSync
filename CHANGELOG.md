@@ -1,4 +1,4 @@
-# WearSync 0.22.0
+# WearSync 0.23.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,12 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.23.0 / New in 0.23.0
+
+- Notes vocales : enregistrées sur la montre, même loin de l'iPhone, puis copiées dans WearSync sur l'iPhone, où elles
+  s'écoutent et se partagent / Voice notes: recorded on the watch, even far from the iPhone, then copied to WearSync on the
+  iPhone, where they can be played and shared.
 
 ## Nouveau dans la 0.22.0 / New in 0.22.0
 
