@@ -347,11 +347,17 @@ async def sleeping_call(phone, caller, rest):
     assert own and "RINGTONE" in own[-1] and "ignored" not in own[-1], "the call did not vibrate"
 
 
-async def record(app, name):
+async def recorded_seconds(least):
+    """The screen is read too slowly to see every second."""
+    times = lambda: (re.fullmatch(r"(\d+):(\d\d)", text) for text, *_ in screen())
+    await until(f"{least} seconds are recorded", lambda: any(int(t[1]) * 60 + int(t[2]) >= least for t in times() if t), 20)
+
+
+async def record(name):
     """A voice note of a few seconds, and the audio file once the iPhone has it."""
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
     await tap("Enregistrer")
-    await see("0:03", 15)
+    await recorded_seconds(3)
     await aside(screenshot, name)
     await tap("Arrêter")
     await until("the note is kept", lambda: any(" · " in text for text, *_ in screen()), 10)
@@ -407,7 +413,7 @@ async def real_iphone_code(phone):
     await aside(screenshot, "72-route")
     # A voice note, copied at once, then played.
     await aside(shell, f"pm grant {PACKAGE} android.permission.RECORD_AUDIO")
-    await record(app, "73-recording")
+    await record("73-recording")
     await received_note(app, 1)
     await see("sur l’iPhone", 10)
     await aside(screenshot, "74-notes")
@@ -444,7 +450,7 @@ async def real_iphone_code(phone):
     # Recorded far from the iPhone, and ended by leaving the screen.
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
     await tap("Enregistrer")
-    await see("0:04", 15)
+    await recorded_seconds(3)
     await open_home()
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
     await see("attend l’iPhone", 10)
