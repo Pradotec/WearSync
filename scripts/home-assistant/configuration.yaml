@@ -1,0 +1,11 @@
+# A house to test with: Home Assistant's own demonstration devices.
+homeassistant:
+  name: Test
+  unit_system: metric
+  time_zone: Europe/Paris
+frontend:
+api:
+demo:
+input_boolean:
+  lampe:
+    name: Lampe de test

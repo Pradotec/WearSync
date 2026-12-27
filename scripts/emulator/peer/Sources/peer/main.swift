@@ -105,6 +105,11 @@ final class Peer {
 }
 
 let login = LoginCode(uri: "otpauth://totp/Exemple:camille?secret=JBSWY3DPEHPK3PXP&issuer=Exemple")!
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "home" {
+    try await testHome(CommandLine.arguments[2], CommandLine.arguments[3])
+    exit(0)
+}
+
 let peer = Peer()
 while let line = readLine() {
     let words = line.split(separator: " ")

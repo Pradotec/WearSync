@@ -1,0 +1,20 @@
+name: Home Assistant
+
+on:
+  push:
+    branches: [main]
+    paths: [ios/WearSyncCore/**, scripts/home-assistant/**, scripts/emulator/peer/**, .github/workflows/home-assistant.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The iPhone app's own code against a real Home Assistant.
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - run: swift build --package-path scripts/emulator/peer
+      - run: scripts/home-assistant/test.sh "$(swift build --package-path scripts/emulator/peer --show-bin-path)/peer"
