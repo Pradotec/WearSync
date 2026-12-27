@@ -219,6 +219,7 @@
     <string name="rest_time">Rest between sets: %1$d s</string>
     <string name="spoken">Spoken kilometres</string>
     <string name="spoken_detail">With the voice of the watch, on its speaker or your earphones</string>
+    <string name="no_voice">This watch has no voice installed.</string>
     <string name="spoken_split">Kilometre %1$d. %2$d minutes %3$d.</string>
     <string name="calls_reserved">This version of Wear OS may keep the calls of the watch for an Android phone. Incoming calls still show here, with their buttons, but their sound stays on the iPhone.</string>
     <string name="check_calls_reserved">Calls show with their buttons. Their sound stays on the iPhone: this version of Wear OS may reserve it for Android.</string>

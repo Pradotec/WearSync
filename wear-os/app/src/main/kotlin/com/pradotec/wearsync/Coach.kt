@@ -1,6 +1,7 @@
 package com.pradotec.wearsync
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
 import com.pradotec.wearsync.bluetooth.LinkLog
@@ -31,8 +32,9 @@ class Coach(private val context: Context) {
     }
 
     private fun onReady(status: Int) {
-        val voice = engine ?: return
-        if (status != TextToSpeech.SUCCESS || voice.setLanguage(Locale.getDefault()) < TextToSpeech.LANG_AVAILABLE) {
+        // Without any voice, this comes before the constructor has even returned.
+        val voice = engine
+        if (status != TextToSpeech.SUCCESS || voice == null || voice.setLanguage(Locale.getDefault()) < TextToSpeech.LANG_AVAILABLE) {
             LinkLog.add("no voice on this watch")
             return
         }
@@ -46,5 +48,9 @@ class Coach(private val context: Context) {
     private fun speak(text: String) {
         LinkLog.add("workout: spoken")
         engine?.speak(text, TextToSpeech.QUEUE_ADD, null, "coach")
+    }
+
+    companion object {
+        fun hasVoice(context: Context) = context.packageManager.queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0).isNotEmpty()
     }
 }

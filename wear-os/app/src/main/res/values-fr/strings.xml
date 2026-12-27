@@ -216,6 +216,7 @@
     <string name="rest_time">Repos entre les séries : %1$d s</string>
     <string name="spoken">Kilomètres annoncés</string>
     <string name="spoken_detail">Avec la voix de la montre, sur son haut-parleur ou vos écouteurs</string>
+    <string name="no_voice">Cette montre n’a pas de voix installée.</string>
     <string name="spoken_split">Kilomètre %1$d. %2$d minutes %3$d.</string>
     <string name="calls_reserved">Cette version de Wear OS peut réserver les appels de la montre à un téléphone Android. Les appels reçus s’affichent quand même ici, avec leurs boutons, mais le son reste sur l’iPhone.</string>
     <string name="check_calls_reserved">Les appels s’affichent avec leurs boutons. Le son reste sur l’iPhone : cette version de Wear OS peut le réserver à Android.</string>

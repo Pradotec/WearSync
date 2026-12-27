@@ -37,6 +37,7 @@ import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Slider
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import com.pradotec.wearsync.Coach
 import com.pradotec.wearsync.R
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
@@ -156,13 +157,19 @@ internal fun PastWorkoutScreen(workout: WorkoutSummary?) {
 }
 
 @Composable
-internal fun GoalsScreen(goals: Goals, core: WatchCore) = ListScreen(R.string.goals) {
+internal fun GoalsScreen(goals: Goals, core: WatchCore) {
+    val context = LocalContext.current
+    val hasVoice = remember { Coach.hasVoice(context) }
+    ListScreen(R.string.goals) { goals(goals, core, hasVoice) }
+}
+
+private fun TransformingLazyColumnScope.goals(goals: Goals, core: WatchCore, hasVoice: Boolean) {
     goal(R.string.goal_steps, goals.steps, 2_000..20_000 step 1_000) { core.setGoals(goals.copy(steps = it)) }
     goal(R.string.goal_active, goals.activeMinutes, 10..120 step 5) { core.setGoals(goals.copy(activeMinutes = it)) }
     goal(R.string.goal_hours, goals.hours, 4..16 step 1) { core.setGoals(goals.copy(hours = it)) }
     item { ListHeader { Text(stringResource(R.string.workouts)) } }
     item {
-        SwitchButton(goals.spoken, { core.setGoals(goals.copy(spoken = it)) }, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.spoken_detail)) }) {
+        SwitchButton(goals.spoken, { core.setGoals(goals.copy(spoken = it)) }, Modifier.fillMaxWidth(), enabled = hasVoice, secondaryLabel = { Text(stringResource(if (hasVoice) R.string.spoken_detail else R.string.no_voice)) }) {
             Text(stringResource(R.string.spoken))
         }
     }

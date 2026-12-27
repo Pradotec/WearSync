@@ -535,7 +535,10 @@ async def long_workout(phone):
     await aside(screenshot, "30-zones")
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.ACTIVITY")
     await tap("Objectifs")
-    await tap("Kilomètres annoncés", scrolls=12)
+    await scroll_to("Kilomètres annoncés", 12)
+    if spoken := not any("pas de voix" in text for text, *_ in await aside(screen)):
+        await tap("Kilomètres annoncés")
+    log(f"the watch has a voice: {spoken}")
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
     await tap("Course")
     await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
@@ -552,8 +555,8 @@ async def long_workout(phone):
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await see("Km 1", 20)
     await aside(screenshot, "32-split")
-    voice = await until("the voice spoke, or the watch has none", lambda: next((line for line in shell("logcat -d -s WearSync:I").splitlines() if "workout: spoken" in line or "no voice" in line), None), 20)
-    log(f"voice: {voice[-40:]}")
+    if spoken:
+        await until("the voice spoke", lambda: "workout: spoken" in shell("logcat -d -s WearSync:I"), 20)
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")
     for _ in range(4):  # the figures above the button move it
         await tap("Pause")
