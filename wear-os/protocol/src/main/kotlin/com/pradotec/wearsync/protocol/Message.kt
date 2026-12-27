@@ -48,6 +48,8 @@ object MessageType {
     const val NOTIFICATION_APPS = 0x0051
     const val QUICK_REPLIES = 0x0052
     const val LINK_STATUS = 0x0060
+    const val WATCH_REPORT = 0x0061
+    const val WATCH_REPORT_REQUEST = 0x0062
     const val HEALTH_REQUEST = 0x0070
     const val HEALTH_BATCH = 0x0071
     const val HEALTH_ACK = 0x0072

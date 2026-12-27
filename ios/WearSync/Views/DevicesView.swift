@@ -36,6 +36,7 @@ struct DevicesView: View {
         } footer: {
             Text(description.detail)
         }
+        Section { NavigationLink("Check of the watch") { WatchReportView() } }
         Section {
             if link.state == .paused {
                 Button("Reconnect") { link.resume() }

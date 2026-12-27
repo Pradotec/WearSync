@@ -90,6 +90,8 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0051 | NOTIFICATION_APPS | to iPhone | count u16, then identifier string, name string |
 | 0x0052 | QUICK_REPLIES | to watch | count u16, then strings: the user's short answers, or none to use the watch's own |
 | 0x0060 | LINK_STATUS | to iPhone | notifications u8 (0 unknown, 1 active, 2 unavailable, 3 not allowed on watch), received u32, MTU u16 |
+| 0x0061 | WATCH_REPORT | to iPhone | count u8, then grade u8 (0 unknown, 1 good, 2 partial, 3 missing), title string, text string |
+| 0x0062 | WATCH_REPORT_REQUEST | to watch | empty |
 | 0x0070 | HEALTH_REQUEST | to watch | mask u32 of the kinds the iPhone can save |
 | 0x0071 | HEALTH_BATCH | to iPhone | batch id u64, batch |
 | 0x0072 | HEALTH_ACK | to watch | batch id u64 |

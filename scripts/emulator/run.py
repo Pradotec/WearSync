@@ -678,6 +678,19 @@ async def everyday(phone):
         await aside(screenshot, f"51-card-{index}")
     await app.send(iphone_app.CARDS, iphone_app.cards([]))
 
+    # The watch checks itself, and tells the iPhone when asked.
+    await app.send(iphone_app.WATCH_REPORT_REQUEST, b"")
+    found = iphone_app.report(await until("the iPhone got the check of the watch", lambda: next((p for t, p in app.received if t == iphone_app.WATCH_REPORT), None), 10))
+    for grade, title, text in found:
+        log(f"check: {grade} {title}: {text}")
+    grades = {title: grade for grade, title, _ in found}
+    assert len(found) == 10 and grades["Bluetooth"] == 1 and grades["Notifications"] == 1, "the check is wrong"
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CHECK")
+    await see("Bluetooth", 10)
+    await aside(screenshot, "60-check")
+    await scroll_to("Paiement", 10)
+    await aside(screenshot, "61-check")
+
     # The iPhone stays behind, then is found again. On its charger, as the emulator pretends to be, the watch would not mind.
     await aside(shell, "dumpsys battery unplug")
     await open_home()

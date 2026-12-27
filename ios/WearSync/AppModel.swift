@@ -20,6 +20,7 @@ final class AppModel {
 
     private(set) var battery: BatteryStatus?
     private(set) var linkStatus: LinkStatus?
+    private(set) var report: WatchReport?
     private(set) var knownApps: [KnownApp]
     private(set) var lastSync: Date?
     private(set) var ringingWatch = false
@@ -87,6 +88,8 @@ final class AppModel {
         ringingWatch = ring
     }
 
+    func requestReport() { link.send(.watchReportRequest) }
+
     func ping() {
         pingStarted = .now
         link.send(.ping)
@@ -96,6 +99,7 @@ final class AppModel {
         link.forget()
         battery = nil
         linkStatus = nil
+        report = nil
         knownApps = []
         lastSync = nil
         health.forget()
@@ -177,6 +181,7 @@ final class AppModel {
             case .weatherRequest: weather.sync()
             case .cameraCommand: if let command = try CameraCommand(decoding: message.payload) { camera.handle(command) }
             case .cameraFrameRequest: camera.requestFrame()
+            case .watchReport: report = try WatchReport(decoding: message.payload)
             case .linkStatus: linkStatus = try LinkStatus(decoding: message.payload)
             case .notificationApps: merge(try KnownApp.decodeAll(message.payload))
             case .healthStatus: health.update(try HealthStatus(decoding: message.payload))

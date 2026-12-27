@@ -684,6 +684,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.WATCH_REPORT_REQUEST -> sendReport()
             MessageType.CARDS -> {
                 val cards = Cards.decode(message.payload)
                 storage.cards = cards
@@ -775,6 +776,15 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             else -> LinkStatus.Notifications.UNKNOWN
         }
         perform(channel.send(MessageType.LINK_STATUS, LinkStatus(notifications, current.received, link.mtu).encode()))
+    }
+
+    fun check() = WatchCheck.facts(context, mutable.value, handsFree.status, notifier.allowed)
+
+    /** For the owner to read, or share, on the iPhone. */
+    fun shareReport() = handler.post { sendReport() }
+
+    private fun sendReport() {
+        if (channel.isEstablished) perform(channel.send(MessageType.WATCH_REPORT, WatchCheck.report(context, check()).encode()))
     }
 
     private fun sendHealthStatus() {

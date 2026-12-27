@@ -33,6 +33,7 @@ import androidx.wear.compose.material3.Text
 import com.google.zxing.common.BitMatrix
 import com.pradotec.wearsync.CardCode
 import com.pradotec.wearsync.R
+import com.pradotec.wearsync.WatchCheck
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.protocol.Card
 import kotlin.math.floor
@@ -40,13 +41,12 @@ import kotlin.math.floor
 /** Parts of the screen that stay clear of its round edge. */
 private const val WIDE = 0.84f
 private const val SQUARE = 0.6f
-private const val GOOGLE_WALLET = "com.google.android.apps.walletnfcrel"
 
 /** Paying belongs to the watch's own wallet app: WearSync only opens it. */
 @Composable
 internal fun CardsScreen(state: WatchState, open: (Int) -> Unit) {
     val context = LocalContext.current
-    val wallet = remember { context.packageManager.getLaunchIntentForPackage(GOOGLE_WALLET) }
+    val wallet = remember { context.packageManager.getLaunchIntentForPackage(WatchCheck.GOOGLE_WALLET) }
     val nfc = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION) }
     ListScreen(R.string.cards) {
         state.cards.forEachIndexed { index, card -> action({ card.name.ifBlank { card.value } }) { open(index) } }

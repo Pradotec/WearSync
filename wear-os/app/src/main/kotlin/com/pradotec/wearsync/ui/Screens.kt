@@ -69,6 +69,7 @@ import com.pradotec.wearsync.HandsFree
 import com.pradotec.wearsync.Notifier
 import com.pradotec.wearsync.R
 import com.pradotec.wearsync.ReminderTime
+import com.pradotec.wearsync.WatchCheck
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.ancs.Category
@@ -85,6 +86,7 @@ import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.protocol.AgendaItem
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
+import com.pradotec.wearsync.protocol.WatchReport
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -129,6 +131,7 @@ internal object Route {
     const val HEART = "heart"
     const val HISTORY = "history"
     const val WEATHER = "weather"
+    const val CHECK = "check"
     const val CARDS = "cards"
     const val CARD = "card"
     const val PAST_WORKOUT = "pastWorkout"
@@ -199,6 +202,7 @@ fun WatchApp(
             composable(Route.AGENDA) { AgendaScreen(state, core) { navigation.navigate(Route.NEW_REMINDER) } }
             composable(Route.CARDS) { CardsScreen(state) { navigation.navigate("${Route.CARD}/$it") } }
             composable("${Route.CARD}/{index}") { entry -> CardScreen(entry.arguments?.getString("index")?.toIntOrNull()?.let(state.cards::getOrNull)) }
+            composable(Route.CHECK) { CheckScreen(state, core) }
             composable(Route.WEATHER) { WeatherScreen(state, core) }
             composable(Route.ACTIVITY) { ActivityScreen(state, navigation::navigate) }
             composable(Route.HISTORY) { HistoryScreen(state) { navigation.navigate("${Route.PAST_WORKOUT}/$it") } }
@@ -686,8 +690,32 @@ private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) ->
             Text(stringResource(R.string.battery_alert))
         }
     }
+    action(R.string.check) { open(Route.CHECK) }
     action(R.string.diagnostics) { open(Route.DIAGNOSTICS) }
     note { "WearSync ${BuildConfig.VERSION_NAME}" }
+}
+
+/** Again each time something changes. */
+@Composable
+private fun CheckScreen(state: WatchState, core: WatchCore) {
+    val verdicts = remember(state) { WatchCheck.verdicts(core.check()) }
+    LaunchedEffect(verdicts) { core.shareReport() }
+    ListScreen(R.string.check) {
+        note(R.string.check_intro)
+        items(verdicts) { verdict ->
+            val (symbol, color) = when (verdict.grade) {
+                WatchReport.Grade.GOOD -> "✓" to Color(0xFF3DDC97)
+                WatchReport.Grade.PARTIAL -> "!" to Color(0xFFFF9F43)
+                WatchReport.Grade.MISSING -> "✕" to MaterialTheme.colorScheme.error
+                WatchReport.Grade.UNKNOWN -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("$symbol ${stringResource(verdict.title)}", color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(verdict.text), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (state.appConnected) note(R.string.check_shared)
+    }
 }
 
 @Composable

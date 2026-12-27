@@ -42,6 +42,7 @@
     <!-- To open the wallet of the watch. -->
     <queries>
         <package android:name="com.google.android.apps.walletnfcrel" />
+        <package android:name="com.android.vending" />
     </queries>
 
     <application

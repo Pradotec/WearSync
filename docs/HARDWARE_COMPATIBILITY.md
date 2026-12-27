@@ -59,5 +59,9 @@ They make the design plausible. They do not prove anything about the Watch 4 or 
 
 ## Producing a report
 
+On the watch, WearSync > Settings > "Does this watch suit me?" checks Bluetooth, notifications, calls, sleep, heart rate,
+steps, GPS, payments, the Play Store and background work. The iPhone app shows and shares the same report, under Devices.
+It holds no name, number or address. [PREMIER-JOUR.md](PREMIER-JOUR.md) (in French) is a plan for the first day.
+
 `scripts/collect-watch-info.sh` reads the system properties, features and sensors over ADB, and removes serial
 numbers and addresses. Its reports are ignored by Git.

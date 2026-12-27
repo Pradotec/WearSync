@@ -57,6 +57,8 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let notificationApps = Self(rawValue: 0x0051)
     public static let quickReplies = Self(rawValue: 0x0052)
     public static let linkStatus = Self(rawValue: 0x0060)
+    public static let watchReport = Self(rawValue: 0x0061)
+    public static let watchReportRequest = Self(rawValue: 0x0062)
     public static let healthRequest = Self(rawValue: 0x0070)
     public static let healthBatch = Self(rawValue: 0x0071)
     public static let healthAck = Self(rawValue: 0x0072)

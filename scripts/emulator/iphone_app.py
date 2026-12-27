@@ -23,6 +23,7 @@ HEALTH_REQUEST, HEALTH_BATCH, HEALTH_ACK = 0x70, 0x71, 0x72
 HEALTH_SUMMARY, HEALTH_SUMMARY_REQUEST = 0x74, 0x75
 WEATHER, WEATHER_REQUEST = 0x84, 0x85
 CARDS = 0x86
+WATCH_REPORT, WATCH_REPORT_REQUEST = 0x61, 0x62
 QUICK_REPLIES = 0x52
 CAMERA_STATUS, CAMERA_FRAME, CAMERA_FRAME_REQUEST, CAMERA_COMMAND = 0x90, 0x91, 0x92, 0x93
 
@@ -42,6 +43,19 @@ def packet(kind, body):
 
 def string(text):
     return struct.pack(">H", len(text.encode())) + text.encode()
+
+
+def report(payload):
+    """[(grade, title, text)] of the watch's own check: 0 unknown, 1 good, 2 partial, 3 missing."""
+    lines, at = [], 1
+    for _ in range(payload[0]):
+        grade, at, texts = payload[at], at + 1, []
+        for _ in range(2):
+            size = struct.unpack_from(">H", payload, at)[0]
+            texts.append(payload[at + 2:at + 2 + size].decode())
+            at += 2 + size
+        lines.append((grade, *texts))
+    return lines
 
 
 def cards(items):

@@ -337,6 +337,16 @@
         }
       }
     },
+    "Check of the watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilan de la montre"
+          }
+        }
+      }
+    },
     "Choose a picture or screenshot": {
       "localizations": {
         "fr": {
@@ -386,6 +396,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connecter l’app Santé"
+          }
+        }
+      }
+    },
+    "Connect the watch, with a recent version of WearSync on it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez la montre, avec une version récente de WearSync."
           }
         }
       }
@@ -1125,6 +1145,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seulement ce que WearSync a enregistré. L’app Santé le combine avec les pas comptés par l’iPhone, sans les compter deux fois."
+          }
+        }
+      }
+    },
+    "Only what was really seen is marked as good. Question marks go away as you use the watch: a message, a call, a night.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seul ce qui a vraiment été constaté est marqué comme bon. Les points d’interrogation disparaissent à l’usage : un message, un appel, une nuit."
           }
         }
       }

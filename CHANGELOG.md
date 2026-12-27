@@ -1,4 +1,4 @@
-# WearSync 0.19.0
+# WearSync 0.20.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,14 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.20.0 / New in 0.20.0
+
+- « Bilan de la montre » : la montre vérifie elle-même ce qui marche, pour décider de la garder ou de la renvoyer. À partager
+  depuis l'iPhone / "Does this watch suit me?": the watch checks itself what works, to decide whether to keep it. Shared
+  from the iPhone.
+- [Guide du premier jour](https://github.com/Pradotec/WearSync/blob/main/docs/PREMIER-JOUR.md) / A plan for the first day,
+  in French.
 
 ## Nouveau dans la 0.19.0 / New in 0.19.0
 

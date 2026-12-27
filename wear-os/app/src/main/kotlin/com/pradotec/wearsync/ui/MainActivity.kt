@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
             ACTION_AGENDA -> openScreen = Route.AGENDA
             ACTION_WEATHER -> openScreen = Route.WEATHER
             ACTION_CARDS -> openScreen = Route.CARDS
+            ACTION_CHECK -> openScreen = Route.CHECK
             ACTION_CALLS -> openScreen = Route.CALLS
             ACTION_BREATHE -> openScreen = Route.BREATHE
             ACTION_CAMERA -> openScreen = Route.CAMERA
@@ -148,6 +149,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_AGENDA = "com.pradotec.wearsync.AGENDA"
         const val ACTION_WEATHER = "com.pradotec.wearsync.WEATHER"
         const val ACTION_CARDS = "com.pradotec.wearsync.CARDS"
+        const val ACTION_CHECK = "com.pradotec.wearsync.CHECK"
 
         /** One of the actions above, for tiles, which cannot set an action. */
         const val EXTRA_SCREEN = "screen"
