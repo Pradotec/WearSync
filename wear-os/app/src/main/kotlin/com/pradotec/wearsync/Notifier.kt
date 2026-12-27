@@ -108,7 +108,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         // Android drops an app's notifications beyond 50: keep room for new ones over the old backlog.
         if (!alert && item.id !in shown && shown.size >= MAX_QUIET) return
         shown[item.id] = content
-        if (alert && notification.isCall) clearScreen() else if (alert) alertedAtMs[item.id] = SystemClock.elapsedRealtime()
+        if (alert && notification.isCall) makeRoom() else if (alert) alertedAtMs[item.id] = SystemClock.elapsedRealtime()
         manager.notify(item.id, build(item, alert, settings, sent = null))
         if (alert && notification.isCall && Settings.canDrawOverlays(context)) openCallScreen()
         if (notification.isCall) grouped.remove(item.id) else grouped.add(item.id)
@@ -178,15 +178,19 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
      * Wear OS shows alerts one after the other, so a message that just arrived would hide a call behind it.
      * Takes such notifications away. [restore] brings them back.
      */
-    private fun clearScreen() {
+    fun makeRoom(): Boolean {
         val now = SystemClock.elapsedRealtime()
         alertedAtMs.values.removeIf { now - it > ON_SCREEN_MS }
-        alertedAtMs.keys.filter { it in shown }.forEach {
+        val shownNow = alertedAtMs.keys.filter { it in shown }
+        shownNow.forEach {
             manager.cancel(it)
             shown[it] = "" // not its content, so that it is posted again
             withdrawn += it
+            grouped.remove(it)
         }
         alertedAtMs.clear()
+        summarize() // left alone, the summary would take the screen instead of the call
+        return shownNow.isNotEmpty()
     }
 
     /** Brings back, silently, what gave way to a call. */

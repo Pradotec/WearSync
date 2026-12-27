@@ -462,15 +462,23 @@ async def announced_calls(phone):
         await watch_face()
         await sleeping_call(phone, f"Appelant {number}", rest)
 
-    # A message on screen gives way to a call that comes just after it.
-    await watch_face()
-    message = await phone.post(Notification("com.apple.MobileSMS", "Bavard", "Un message qui reste à l’écran"))
-    await see("Bavard", 15)
-    call = await phone.post(Notification("com.apple.mobilephone", "Après message", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
-    await see("Après message", 15)
-    await phone.remove(call)
-    await phone.remove(message)
-    await until("both are gone", lambda: not is_posted("Après message") and not is_posted("Bavard"), 10)
+    # A message on screen gives way to a call that comes just after it, whether or not older ones are there too.
+    for older in (False, True):
+        await watch_face()
+        messages = [await phone.post(Notification("com.apple.MobileSMS", "Ancien", "Plus tôt"))] if older else []
+        if older:
+            await asyncio.sleep(16)
+            await watch_face()
+        messages.append(await phone.post(Notification("com.apple.MobileSMS", "Bavard", "Un message qui reste à l’écran")))
+        await see("Bavard", 15)
+        call = await phone.post(Notification("com.apple.mobilephone", "Après message", "Appel entrant", category=1, positive="Accepter", negative="Refuser"))
+        await see("Après message", 15)
+        await aside(screenshot, f"3-after-message-{older}")
+        await phone.remove(call)
+        await until("the message is back", lambda: is_posted("Bavard"), 10)
+        for message in messages:
+            await phone.remove(message)
+        await until("all are gone", lambda: not is_posted("Après message") and not is_posted("Bavard"), 10)
 
     # Over another app, what Wear OS shows by itself is measured. With the permission to cover other apps, which only
     # adb can give on Wear OS, WearSync opens its call screen.
@@ -525,7 +533,9 @@ async def long_workout(phone):
     await tap("Régler mon maximum", scrolls=14)
     await see("Maximum : 185", 10)
     await aside(screenshot, "30-zones")
-    await tap("Kilomètres annoncés", scrolls=8)
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.ACTIVITY")
+    await tap("Objectifs")
+    await tap("Kilomètres annoncés", scrolls=12)
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
     await tap("Course")
     await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
@@ -699,7 +709,7 @@ async def everyday(phone):
     await asyncio.sleep(30)
     await tap("Pause")
     await tap("Terminer")
-    await see("app Santé", 20)
+    await scroll_to("app Santé", 10)
     await aside(screenshot, "9-workout-saved")
     await app.send(iphone_app.HEALTH_REQUEST, (1 << 9).to_bytes(4))
     batch = await until("the iPhone received the workout", lambda: next((p for t, p in app.received if t == iphone_app.HEALTH_BATCH), None), 20)

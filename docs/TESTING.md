@@ -93,5 +93,7 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-49 Weather | Turn it on in the iPhone app; open its screen on the watch; add it to the watch face; travel; turn it off | Matches another weather app roughly; follows the place after the iPhone app was opened; gone once off |
 | T-50 Cards and tickets | Add a card with the camera, one from a screenshot, one by hand; show each to a shop's scanner or another phone, with the iPhone away | Each is read as the original |
 | T-51 Google Wallet | With a borrowed Android phone, add a card to the watch's Google Wallet; then remove that phone and pair the iPhone; pay | To be found out: whether the card survives, and pays in France |
+| T-52 Login codes | Add an account on the iPhone; compare the watch's code with another authenticator; remove the watch's lock | Same codes; hidden without a lock |
+| T-53 Strength and voice | Three sets with their rest, screen off; a run with earphones and spoken kilometres | Each rest ends with a vibration; the voice is heard over the music |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

@@ -1,4 +1,4 @@
-# WearSync 0.20.0
+# WearSync 0.21.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,18 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.21.0 / New in 0.21.0
+
+- Un appel qui arrive juste après un message s'affiche enfin, au lieu d'un résumé vide / A call that comes just after a
+  message is shown at last, instead of an empty summary.
+- Codes de connexion (2FA) calculés par la montre, visibles seulement si elle a un verrouillage / Login codes (2FA) worked
+  out by the watch, shown only if it has a screen lock.
+- Entraînement : allure du moment, dénivelé, séries et repos en musculation, kilomètres annoncés à voix haute / Workouts:
+  current pace, ascent, sets and rest for strength, spoken kilometres.
+- Essayé aussi sur l'émulateur de Wear OS 7.1. Cette version réserve les appels de la montre à un téléphone Android : ceux de
+  l'iPhone s'affichent, mais leur son reste sur l'iPhone / Also tried on the emulator of Wear OS 7.1. It keeps the calls of
+  the watch for an Android phone: those of the iPhone show, but their sound stays on the iPhone.
 
 ## Nouveau dans la 0.20.0 / New in 0.20.0
 

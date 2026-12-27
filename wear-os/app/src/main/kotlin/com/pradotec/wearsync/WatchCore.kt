@@ -845,7 +845,14 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 }
             }
         }
-        if (!asleep) return notifier.apply(changes, storage.settings)
+        if (!asleep) {
+            // Wear OS also loses a call shown while the screen of a message closes.
+            if (call == null || !notifier.allowed || !notifier.makeRoom()) return notifier.apply(changes, storage.settings)
+            releaseHeld()
+            held = changes
+            handler.postDelayed(giveUp, CLOSING_MS)
+            return
+        }
         releaseHeld()
         held = changes
         handler.postDelayed(release, wakeIn + WAKE_UP_MS)
@@ -888,6 +895,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val MEDIA_REGISTRATION_MS = 4_000L
         const val RENAME_MS = 3_000L
         const val WAKE_UP_MS = 1_000L
+        const val CLOSING_MS = 800L
         const val STILL_DREAMING_MS = 5_000L
 
         /** Woken while it goes to its ambient mode, Wear OS stays stuck for five seconds and loses the call. */
