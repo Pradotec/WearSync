@@ -23,6 +23,7 @@ HEALTH_REQUEST, HEALTH_BATCH, HEALTH_ACK = 0x70, 0x71, 0x72
 HEALTH_SUMMARY, HEALTH_SUMMARY_REQUEST = 0x74, 0x75
 WEATHER, WEATHER_REQUEST = 0x84, 0x85
 CARDS = 0x86
+ROUTES = 0x8B
 WATCH_REPORT, WATCH_REPORT_REQUEST = 0x61, 0x62
 QUICK_REPLIES = 0x52
 CAMERA_STATUS, CAMERA_FRAME, CAMERA_FRAME_REQUEST, CAMERA_COMMAND = 0x90, 0x91, 0x92, 0x93
@@ -99,6 +100,11 @@ def agenda(items):
     return struct.pack(">H", len(items)) + b"".join(
         struct.pack(">BQQ", all_day | reminder << 1, int(start * 1000), int(end * 1000)) + string(id) + string(title) + string(location)
         for all_day, reminder, start, end, id, title, location in items)
+
+
+def route(name, places):
+    """The contents of ROUTES with one route."""
+    return struct.pack(">H", 1) + string(name) + struct.pack(">H", len(places)) + b"".join(struct.pack(">ii", round(a * 1e6), round(b * 1e6)) for a, b in places)
 
 
 def workout(batch):

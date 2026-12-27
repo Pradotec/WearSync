@@ -1,4 +1,4 @@
-# WearSync 0.21.0
+# WearSync 0.22.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,16 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.22.0 / New in 0.22.0
+
+- Home Assistant depuis la montre : lampes, scènes, volets, chauffage, capteurs. L'iPhone parle à votre serveur, et la clé n'en
+  sort pas / Home Assistant from the watch: lights, scenes, covers, heating, sensors. The iPhone talks to your server, and the
+  key never goes to the watch.
+- Itinéraires GPX à suivre pendant une sortie, sans l'iPhone : direction, distance, tracé, vibration si vous le quittez /
+  GPX routes to follow during a workout, without the iPhone: direction, distance, line, and a vibration when you leave it.
+- Le bilan de la montre ne dit plus « pas de GPS » quand elle ne fait que ne pas l'annoncer / The check of the watch no longer
+  says there is no GPS when the watch merely does not announce one.
 
 ## Nouveau dans la 0.21.0 / New in 0.21.0
 
