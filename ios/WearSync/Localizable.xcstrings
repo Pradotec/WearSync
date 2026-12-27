@@ -66,6 +66,16 @@
         }
       }
     },
+    "Add a GPX file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un fichier GPX"
+          }
+        }
+      }
+    },
     "Add a card": {
       "localizations": {
         "fr": {
@@ -1285,6 +1295,16 @@
         }
       }
     },
+    "On the watch, choose the route before an outdoor workout. It shows the way ahead and vibrates when you leave it, without the iPhone. A file received in another app can be shared to WearSync.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur la montre, choisissez l’itinéraire avant une sortie. Elle montre la direction et vibre si vous le quittez, sans l’iPhone. Un fichier reçu dans une autre app peut être partagé vers WearSync."
+          }
+        }
+      }
+    },
     "On the watch, tap Pair iPhone.": {
       "extractionState": "manual",
       "localizations": {
@@ -1487,6 +1507,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aller-retour"
+          }
+        }
+      }
+    },
+    "Route not added": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Itinéraire non ajouté"
+          }
+        }
+      }
+    },
+    "Routes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Itinéraires"
           }
         }
       }
@@ -1792,6 +1832,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les codes sont identiques"
+          }
+        }
+      }
+    },
+    "The file has no track or route to follow, or the watch already has ten.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier ne contient ni trace ni itinéraire à suivre, ou la montre en a déjà dix."
           }
         }
       }

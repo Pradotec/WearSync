@@ -119,7 +119,7 @@ def workout(batch):
     return {
         "activity": activity, "active": (end - start - sum(b - a for a, b in pauses)) / 1000, "pauses": len(pauses),
         "kcal": round(sum(e[2] for e in energy), 1), "metres": round(sum(d[2] for d in distance)), "heart rates": len(beats),
-        "places": len(route), "climbed": round(ascent),
+        "places": len(route), "way": [tuple(round(part, 5) if isinstance(part, float) else part for part in place) for place in route[::5]], "climbed": round(ascent),
     }
 
 

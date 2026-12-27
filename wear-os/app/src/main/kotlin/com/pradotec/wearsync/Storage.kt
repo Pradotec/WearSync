@@ -23,6 +23,7 @@ import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
 import com.pradotec.wearsync.protocol.QuickReplies
+import com.pradotec.wearsync.protocol.Route
 import com.pradotec.wearsync.protocol.WireException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
@@ -98,6 +99,21 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(LOGIN_CODES, value.takeIf { it.isNotEmpty() }?.let(LoginCodes::encode))
 
+    var routes: List<Route>
+        get() = routes(ROUTES)
+        set(value) = write(ROUTES, value.takeIf { it.isNotEmpty() }?.let(Route::encodeAll))
+
+    /** Also after a restart in the middle of a workout. */
+    var followedRoute: Route?
+        get() = routes(FOLLOWED).firstOrNull()
+        set(value) = write(FOLLOWED, value?.let { Route.encodeAll(listOf(it)) })
+
+    private fun routes(name: String) = try {
+        read(name)?.let(Route::decodeAll).orEmpty()
+    } catch (_: WireException) {
+        emptyList()
+    }
+
     var weather: Weather?
         get() = try {
             read(WEATHER)?.let(Weather::decode)
@@ -162,6 +178,8 @@ class Storage(context: Context) : Vault {
         weather = null
         cards = emptyList()
         loginCodes = emptyList()
+        routes = emptyList()
+        followedRoute = null
         quickReplies = emptyList()
         trustedPeer = null
         phoneAddress = null
@@ -225,6 +243,8 @@ class Storage(context: Context) : Vault {
         const val WEATHER = "weather"
         const val CARDS = "cards"
         const val LOGIN_CODES = "loginCodes"
+        const val ROUTES = "routes"
+        const val FOLLOWED = "followed"
         const val FAVOURITES = "favourites"
         const val SEPARATION = "separation"
         const val QUICK_REPLIES = "quickReplies"

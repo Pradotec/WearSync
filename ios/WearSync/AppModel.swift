@@ -53,6 +53,22 @@ final class AppModel {
         }
     }
 
+    var routes: [Route] {
+        didSet {
+            guard routes != oldValue else { return }
+            RouteFiles().save(routes)
+            link.send(.routes, Routes.encode(routes))
+        }
+    }
+
+    /// Set when a file chosen or shared by the user could not be added.
+    var routeProblem = false
+
+    func addRoute(from file: URL) {
+        guard routes.count < Routes.maxCount, let route = RouteFiles.read(file) else { return routeProblem = true }
+        routes.append(route)
+    }
+
     var loginCodes: [LoginCode] {
         didSet {
             guard loginCodes != oldValue else { return }
@@ -72,6 +88,7 @@ final class AppModel {
         quickReplies = storage.quickReplies
         cards = storage.cards
         loginCodes = storage.loginCodes
+        routes = RouteFiles().load()
         warnsWatchBattery = storage.warnsWatchBattery
         let link = WatchLink(storage: storage, log: log)
         self.link = link
@@ -159,6 +176,8 @@ final class AppModel {
         link.send(.cards, PassCards.encode(cards))
         if loginCodes.isEmpty { loginCodes = storage.loginCodes }
         link.send(.loginCodes, LoginCodes.encode(loginCodes))
+        if routes.isEmpty { routes = RouteFiles().load() } // locked, too
+        link.send(.routes, Routes.encode(routes))
         sendBattery()
         health.resume()
         agenda.sync()

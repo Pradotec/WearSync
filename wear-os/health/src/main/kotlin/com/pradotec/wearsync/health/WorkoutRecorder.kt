@@ -23,8 +23,11 @@ import androidx.health.services.client.data.ExerciseUpdate
 import androidx.health.services.client.data.IntervalDataPoint
 import androidx.health.services.client.data.LocationAccuracy
 import androidx.health.services.client.data.LocationAvailability
+import com.pradotec.wearsync.protocol.Guidance
 import com.pradotec.wearsync.protocol.Quantity
 import com.pradotec.wearsync.protocol.RecordedWorkout
+import com.pradotec.wearsync.protocol.Route
+import com.pradotec.wearsync.protocol.RouteGuide
 import com.pradotec.wearsync.protocol.TrackPoint
 import com.pradotec.wearsync.protocol.WireException
 import com.pradotec.wearsync.protocol.WorkoutActivity
@@ -83,6 +86,7 @@ data class WorkoutState(
     /** Sets the wearer marked as done, and when the rest under way ends, on the clock of [asOfMs]. */
     val sets: Int = 0,
     val restUntilMs: Long? = null,
+    val guidance: Guidance? = null,
 ) {
     enum class Phase { STARTING, ACTIVE, PAUSED, SAVED, TOO_SHORT, FAILED }
     enum class Gps { OFF, SEARCHING, FOUND }
@@ -124,6 +128,18 @@ class WorkoutRecorder internal constructor(
     /** 0 when the wearer did not set it. */
     @Volatile var maxHeartRate = 0
     @Volatile var restSeconds = 90
+
+    /** The way to follow outdoors. Changing it starts the guidance again. */
+    var route: Route? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            run("route") {
+                guide = value?.let(::RouteGuide)
+                update { it.copy(guidance = null) }
+            }
+        }
+    private var guide: RouteGuide? = null
 
     /** A workout was under way when the app stopped. */
     val hasUnfinished: Boolean get() = checkpoint.exists()
@@ -271,12 +287,14 @@ class WorkoutRecorder internal constructor(
         log.onAscent(metrics.getData(DataType.ELEVATION_GAIN).sumOf { it.value })
         val repetitions = metrics.getData(DataType.REP_COUNT).sumOf { it.value }
         val speed = metrics.getData(DataType.SPEED).lastOrNull()?.value
-        log.onRoute(metrics.getData(DataType.LOCATION).map { point ->
+        val track = metrics.getData(DataType.LOCATION).map { point ->
             TrackPoint(
                 point.getTimeInstant(boot).toEpochMilli(), point.value.latitude, point.value.longitude, point.value.altitude.toFloat(),
                 (point.accuracy as? LocationAccuracy)?.horizontalPositionErrorMeters?.toFloat() ?: 0f,
             )
-        })
+        }
+        log.onRoute(track)
+        val guidance = guide?.let { guide -> track.filter { it.accuracy <= VAGUE_METRES }.map { guide.update(Route.Point(it.latitude, it.longitude)) }.lastOrNull() }
 
         val info = update.exerciseStateInfo
         val at = boot.plus(update.getUpdateDurationFromBoot()).toEpochMilli()
@@ -302,6 +320,7 @@ class WorkoutRecorder internal constructor(
                 speed = (speed ?: it.speed).takeIf { _ -> info.state == ExerciseState.ACTIVE },
                 ascentMetres = log.ascentMetres,
                 repetitions = it.repetitions + repetitions,
+                guidance = guidance ?: it.guidance,
             )
         }
         update { state ->
@@ -333,7 +352,7 @@ class WorkoutRecorder internal constructor(
                 phase = if (long) WorkoutState.Phase.SAVED else WorkoutState.Phase.TOO_SHORT, activeMs = done.activeMs,
                 distanceMetres = done.distance.sumOf { part -> part.value }, kilocalories = done.energy.sumOf { part -> part.value },
                 heartRate = done.heartRate.takeIf { beats -> beats.isNotEmpty() }?.map { beat -> beat.value }?.average()?.toInt(),
-                zoneMs = zoneMs, speed = null, restUntilMs = null, ascentMetres = done.ascentMetres,
+                zoneMs = zoneMs, speed = null, restUntilMs = null, guidance = null, ascentMetres = done.ascentMetres,
             )
         }
     }
@@ -365,6 +384,7 @@ class WorkoutRecorder internal constructor(
         private const val SAVE_MS = 60_000L
         private const val MIN_MS = 60_000L
         private const val STALE_MS = 15_000L
+        private const val VAGUE_METRES = 40f
 
         fun permissions(choice: WorkoutChoice) = buildList {
             add(Manifest.permission.ACTIVITY_RECOGNITION)

@@ -10,6 +10,15 @@ struct WearSyncApp: App {
                 .environment(delegate.model)
                 .preferredColorScheme(.dark)
                 .tint(.accentColor)
+                .onOpenURL { file in
+                    guard file.isFileURL else { return }
+                    delegate.model.addRoute(from: file)
+                    // iOS leaves its copy to us.
+                    if file.path().contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: file) }
+                }
+                .alert("Route not added", isPresented: Bindable(delegate.model).routeProblem) {} message: {
+                    Text("The file has no track or route to follow, or the watch already has ten.")
+                }
         }
     }
 }

@@ -11,6 +11,7 @@ struct SettingsView: View {
             Section {
                 NavigationLink("Cards and tickets") { CardsView() }
                 NavigationLink("Login codes") { LoginCodesView() }
+                NavigationLink("Routes") { RoutesView() }
                 NavigationLink("Home Assistant") { HomeSettingsView() }
             }
             Section {

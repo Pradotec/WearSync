@@ -49,6 +49,8 @@ import com.pradotec.wearsync.health.Split
 import com.pradotec.wearsync.health.WorkoutChoice
 import com.pradotec.wearsync.health.WorkoutState
 import com.pradotec.wearsync.health.WorkoutSummary
+import com.pradotec.wearsync.protocol.Guidance
+import com.pradotec.wearsync.protocol.Route as Way
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.WorkoutActivity
 import kotlinx.coroutines.delay
@@ -56,7 +58,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Orange = Color(0xFFFF9F43)
+internal val Orange = Color(0xFFFF9F43)
 private val Green = Color(0xFF3DDC97)
 
 // Rings
@@ -192,14 +194,15 @@ private fun TransformingLazyColumnScope.goal(@StringRes label: Int, value: Int, 
 // Workouts
 
 @Composable
-internal fun WorkoutScreen(goals: Goals, core: WatchCore, start: (WorkoutChoice) -> Unit, close: () -> Unit) {
+internal fun WorkoutScreen(goals: Goals, watch: WatchState, core: WatchCore, routes: () -> Unit, start: (WorkoutChoice) -> Unit, close: () -> Unit) {
     val state by core.health.workouts.state.collectAsStateWithLifecycle()
     val workout = state
     when {
         workout == null -> ListScreen(R.string.workout) {
+            if (watch.routes.isNotEmpty()) action(R.string.route, detail = { watch.followed?.name ?: stringResource(R.string.no_route) }) { routes() }
             items(WorkoutChoice.entries) { FilledTonalButton({ start(it) }, Modifier.fillMaxWidth()) { Text(stringResource(label(it))) } }
         }
-        workout.running -> LiveWorkout(workout, goals.maxHeartRate, core)
+        workout.running -> LiveWorkout(workout, goals.maxHeartRate, watch.followed, core)
         else -> ListScreen(title(workout.activity)) {
             when (workout.phase) {
                 WorkoutState.Phase.SAVED -> {
@@ -219,7 +222,7 @@ internal fun WorkoutScreen(goals: Goals, core: WatchCore, start: (WorkoutChoice)
 }
 
 @Composable
-private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, core: WatchCore) {
+private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, route: Way?, core: WatchCore) {
     val now by produceState(SystemClock.elapsedRealtime(), workout) {
         while (true) {
             value = SystemClock.elapsedRealtime()
@@ -234,6 +237,7 @@ private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, core: WatchCor
         }
         val activeMs = workout.activeMsAt(now)
         timer(activeMs)
+        workout.guidance?.let { figure(if (it.stage == Guidance.Stage.OFF) Orange else Color.Unspecified) { guidanceText(it) } }
         // What is looked at on the move, on two lines, so that the button stays on the first screen.
         workout.heartRate?.let { beats ->
             val zone = HeartZones.of(beats, maxHeartRate)?.takeIf { it > 0 }
@@ -259,6 +263,7 @@ private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, core: WatchCor
             }
             else -> Unit
         }
+        if (route != null && workout.guidance != null) item { RouteMap(route, workout.guidance!!) }
         workout.splits.lastOrNull()?.let { split(it) }
         totals(workout, activeMs)
     }

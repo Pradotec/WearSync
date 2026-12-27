@@ -76,6 +76,7 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let homeItems = Self(rawValue: 0x0088)
     public static let homeCommand = Self(rawValue: 0x0089)
     public static let homeRequest = Self(rawValue: 0x008A)
+    public static let routes = Self(rawValue: 0x008B)
     public static let cameraStatus = Self(rawValue: 0x0090)
     public static let cameraFrame = Self(rawValue: 0x0091)
     public static let cameraFrameRequest = Self(rawValue: 0x0092)

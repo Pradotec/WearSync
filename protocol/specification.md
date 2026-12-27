@@ -109,6 +109,7 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0088 | HOME_ITEMS | to watch | status u8 (0 not set up, 1 connected, 2 unreachable, 3 key refused), count u16, then id string, name string, kind u8 (1 toggle, 2 action, 3 cover, 4 climate, 5 lock, 6 sensor), state string, on u8 |
 | 0x0089 | HOME_COMMAND | to iPhone | command u8 (1 main, 2 up, 3 down, 4 stop), id string |
 | 0x008A | HOME_REQUEST | to iPhone | empty |
+| 0x008B | ROUTES | to watch | count u16, then name string, count of points u16, and for each point latitude i32 and longitude i32 in millionths of a degree. Replaces those of the watch |
 | 0x0090 | CAMERA_STATUS | to watch | state u8 (0 unavailable, 1 open, 2 busy), flags u8 (1 front camera), last photo u8 (0 none, 1 saved, 2 failed) |
 | 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
 | 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |

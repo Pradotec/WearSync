@@ -96,5 +96,6 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-52 Login codes | Add an account on the iPhone; compare the watch's code with another authenticator; remove the watch's lock | Same codes; hidden without a lock |
 | T-53 Strength and voice | Three sets with their rest, screen off; a run with earphones and spoken kilometres | Each rest ends with a vibration; the voice is heard over the music |
 | T-54 Home Assistant | Set it up on the iPhone, choose a light, a cover and a thermostat; control them from the watch, iPhone locked; then away from home | Each acts within seconds and shows its new state; away from home, an https address is needed |
+| T-55 Route | Add a GPX file, choose it on the watch, walk it, leave it by 100 m, come back, finish; screen off | Vibrates when off the route, back on it and at the end; the arrow points the right way |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

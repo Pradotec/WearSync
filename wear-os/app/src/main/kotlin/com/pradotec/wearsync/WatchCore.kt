@@ -54,6 +54,7 @@ import com.pradotec.wearsync.protocol.Card
 import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.Home
+import com.pradotec.wearsync.protocol.Route
 import com.pradotec.wearsync.protocol.HomeCommand
 import com.pradotec.wearsync.protocol.LoginCode
 import com.pradotec.wearsync.protocol.LoginCodes
@@ -114,6 +115,8 @@ data class WatchState(
     val loginCodes: List<LoginCode> = emptyList(),
     /** In memory only: an old state would be a guess. */
     val home: Home = Home(),
+    val routes: List<Route> = emptyList(),
+    val followed: Route? = null,
     val mtu: Int = 0,
     val lastPacketAtMs: Long? = null,
     val agenda: Agenda = Agenda(),
@@ -245,7 +248,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val cameraFrame: StateFlow<Bitmap?> = mutableFrame
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, routes = storage.routes, followed = storage.followedRoute, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -263,6 +266,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         link.start()
         health.workouts.maxHeartRate = storage.goals.maxHeartRate
         health.workouts.restSeconds = storage.goals.restSeconds
+        health.workouts.route = storage.followedRoute
         health.start()
         health.setReminders(storage.reminders)
     }
@@ -314,6 +318,13 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** An iPhone app that does not share it, or a locked iPhone, does not answer. */
     fun requestHealthSummary() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_SUMMARY_REQUEST)) }
+
+    /** For the next outdoor workout, or the one under way; null for none. */
+    fun followRoute(route: Route?) = handler.post {
+        storage.followedRoute = route
+        health.workouts.route = route
+        update { it.copy(followed = route) }
+    }
 
     fun requestHome() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HOME_REQUEST)) }
 
@@ -701,6 +712,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 update { it.copy(healthSummary = summary) }
             }
             MessageType.HOME_ITEMS -> Home.decode(message.payload).let { home -> update { it.copy(home = home) } }
+            MessageType.ROUTES -> {
+                val routes = Route.decodeAll(message.payload)
+                storage.routes = routes
+                update { it.copy(routes = routes) }
+            }
             MessageType.LOGIN_CODES -> {
                 val codes = LoginCodes.decode(message.payload)
                 storage.loginCodes = codes
@@ -761,7 +777,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
-                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(), home = Home(),
+                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(), home = Home(), routes = emptyList(), followed = null,
                 quickReplies = quickReplies(), camera = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }

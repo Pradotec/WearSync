@@ -114,6 +114,15 @@ final class WearSyncUITests: XCTestCase {
         picture("19-cards")
     }
 
+    func testRoutesOpen() {
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
+        open("Réglages", in: app)
+        app.buttons["Itinéraires"].tap()
+        XCTAssertTrue(app.buttons["Ajouter un fichier GPX"].waitForExistence(timeout: 10))
+        picture("23-routes")
+    }
+
     /// With the server of scripts/home-assistant/fake.py, at an address of the local network and without encryption.
     func testHomeAssistant() throws {
         guard let address = ProcessInfo.processInfo.environment["HOME_ADDRESS"] else { throw XCTSkip("no server") }

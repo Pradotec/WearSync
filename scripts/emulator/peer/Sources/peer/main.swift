@@ -113,6 +113,7 @@ final class Peer {
         send(.healthRequest, HealthBatch.request(Set(HealthKind.allCases)))
         send(.loginCodes, LoginCodes.encode([login]))
         send(.homeItems, HomeItems.encode(.connected, lamps))
+        send(.routes, Routes.encode([Route(name: "Tour du lac", points: [.init(48, 2), .init(48.01, 2)])]))
         send(.watchReportRequest)
         say("shared")
     }

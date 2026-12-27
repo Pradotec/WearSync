@@ -33,6 +33,7 @@ if you turn it on.
 | Loyalty cards and tickets, as codes on the watch | written | nine kinds of codes, also without the iPhone; not for payments |
 | Login codes (TOTP) worked out by the watch | written | only with a screen lock on the watch |
 | Home Assistant from the watch: lights, scenes, covers, heating, sensors | written | through the iPhone; tried with a real Home Assistant server; locks can be locked, not unlocked |
+| GPX routes to follow during a workout | written | a line and an arrow, without a map; vibrates off the route |
 | Strength sets with their rest, live pace, ascent, spoken kilometres | written | what the watch measures; a voice installed on it |
 | Heart rate on demand | written | without medical value |
 | Your own short answers | written | set in the iPhone app |

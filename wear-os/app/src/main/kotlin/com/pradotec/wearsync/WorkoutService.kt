@@ -19,6 +19,7 @@ import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.Split
+import com.pradotec.wearsync.protocol.Guidance
 import com.pradotec.wearsync.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,7 @@ class WorkoutService : Service() {
             var wasRunning = false
             var splits = 0
             var resting: Long? = null
+            var stage: Guidance.Stage? = null
             core.health.workouts.state.collect {
                 if (it?.running == true) wasRunning = true
                 val reached = it?.splits.orEmpty()
@@ -59,7 +61,14 @@ class WorkoutService : Service() {
                     rest(resting)
                 }
                 splits = reached.size
-                if (wasRunning && it?.running != true) stopSelf()
+                it?.guidance?.let { guidance ->
+                    if (guidance.stage != stage) guide(guidance, stage)
+                    stage = guidance.stage
+                }
+                if (wasRunning && it?.running != true) {
+                    core.followRoute(null) // it was for this workout
+                    stopSelf()
+                }
             }
         }
     }
@@ -89,6 +98,18 @@ class WorkoutService : Service() {
             show(getString(R.string.rest_over))
             if (core.state.value.goals.spoken) coach.say(getString(R.string.rest_over))
         }
+    }
+
+    private fun guide(guidance: Guidance, before: Guidance.Stage?) {
+        val text = when (guidance.stage) {
+            Guidance.Stage.OFF -> getString(R.string.route_off, guidance.away.toInt())
+            Guidance.Stage.ARRIVED -> getString(R.string.route_arrived)
+            Guidance.Stage.ON -> if (before == null) return else getString(R.string.route_on)
+            Guidance.Stage.JOINING -> return
+        }
+        LinkLog.add("workout: route ${guidance.stage}")
+        show(text)
+        if (core.state.value.goals.spoken) coach.say(text)
     }
 
     private fun announce(split: Split) {
