@@ -733,7 +733,7 @@ async def everyday(phone):
     await tap("Reprendre")
     await until("the workout runs again", lambda: any(text == "Pause" for text, *_ in screen()), 15)
     await until("the watch says that the runner left the route", lambda: "workout: route OFF" in shell("logcat -d -s WearSync:I"), 60)
-    await see("Hors itinéraire", 20)
+    await see("Hors tracé", 20)
     await aside(screenshot, "81-off-route")
     await asyncio.sleep(20)
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")

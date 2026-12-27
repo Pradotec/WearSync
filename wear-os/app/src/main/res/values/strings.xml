@@ -254,7 +254,7 @@
     <string name="route_chosen">Chosen. Tap to remove.</string>
     <string name="routes_detail">For the next outdoor workout. The watch vibrates when you leave the route. It does not know roads or their dangers.</string>
     <string name="route_remaining">%1$.1f km to go</string>
-    <string name="route_off">Off the route by %1$d m</string>
+    <string name="route_off">Off route: %1$d m</string>
     <string name="route_join">Route %1$d m away</string>
     <string name="route_on">Back on the route</string>
     <string name="route_arrived">End of the route</string>

@@ -251,10 +251,10 @@
     <string name="route_chosen">Choisi. Touchez pour l’enlever.</string>
     <string name="routes_detail">Pour la prochaine sortie. La montre vibre si vous quittez l’itinéraire. Elle ne connaît ni les routes ni leurs dangers.</string>
     <string name="route_remaining">%1$.1f km restants</string>
-    <string name="route_off">Hors itinéraire de %1$d m</string>
-    <string name="route_join">Itinéraire à %1$d m</string>
-    <string name="route_on">De retour sur l’itinéraire</string>
-    <string name="route_arrived">Fin de l’itinéraire</string>
+    <string name="route_off">Hors tracé : %1$d m</string>
+    <string name="route_join">Tracé à %1$d m</string>
+    <string name="route_on">De retour sur le tracé</string>
+    <string name="route_arrived">Fin du tracé</string>
     <string name="goals">Objectifs</string>
     <string name="goal_steps">Pas : %1$d</string>
     <string name="goal_active">Minutes actives : %1$d</string>

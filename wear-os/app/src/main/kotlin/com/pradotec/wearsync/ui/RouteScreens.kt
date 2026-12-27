@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -57,7 +58,7 @@ internal fun guidanceText(guidance: Guidance): String {
 @Composable
 internal fun RouteMap(route: Route, guidance: Guidance) {
     val line = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
+    Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds()) {
         val scale = size.width / WIDTH_METRES
         val shrink = cos(Math.toRadians(guidance.position.latitude))
         fun place(point: Route.Point) = Offset(
