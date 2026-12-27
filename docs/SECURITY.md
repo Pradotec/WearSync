@@ -46,6 +46,7 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Cards and tickets | in the Keychain; pictures are read on the iPhone and not kept | encrypted, erased with "Forget iPhone" |
 | Login codes | the secrets, in the Keychain; the codes also show in the app | the secrets, encrypted; the codes show only while the watch has a screen lock, and not in screenshots |
 | Home Assistant | if set up: its address, the chosen devices, and the access key in the Keychain | names and states of the chosen devices, in memory only; never the key |
+| Voice notes | audio files, encrypted by iOS until the first unlock, and in the backups of the iPhone; kept until deleted there | recorded only while their screen is shown; encrypted, the last 20 once copied, erased with "Forget iPhone" even if not copied. While recording, and until then, the sound is in a file that only WearSync can read |
 | GPX routes | a file encrypted by iOS until the first unlock, and in the backups of the iPhone | encrypted |
 | Weather | if turned on: the rounded position and nothing finer, in the app's preferences, erased when turned off | the last forecast, encrypted, erased when turned off or with "Forget iPhone" |
 | Location | the route of a workout, in Apple Health; a rounded position for the weather | only during an outdoor workout, then as health data |

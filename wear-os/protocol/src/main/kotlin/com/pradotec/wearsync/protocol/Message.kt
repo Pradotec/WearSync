@@ -72,6 +72,10 @@ object MessageType {
     const val CAMERA_FRAME = 0x0091
     const val CAMERA_FRAME_REQUEST = 0x0092
     const val CAMERA_COMMAND = 0x0093
+    const val VOICE_NOTE = 0x00A0
+    const val VOICE_NOTE_REQUEST = 0x00A1
+    const val VOICE_NOTE_PART = 0x00A2
+    const val VOICE_NOTE_SAVED = 0x00A3
 }
 
 /** Payloads may grow at the end in later versions, so decoders ignore trailing bytes. */

@@ -378,6 +378,19 @@
     <string name="day_figures">%1$d pas, %2$d min actives</string>
     <string name="not_measured">Pas de mesure</string>
     <string name="last_workouts">Derniers entraînements</string>
+    <string name="voice_notes">Notes vocales</string>
+    <string name="voice_note">Note vocale</string>
+    <string name="record">Enregistrer</string>
+    <string name="listen">Écouter</string>
+    <string name="note_recording">%1$d minutes au plus. Quitter cet écran termine la note et la garde.</string>
+    <string name="note_copied">sur l’iPhone</string>
+    <string name="note_waiting">attend l’iPhone</string>
+    <string name="note_only_here">Seulement sur cette montre pour l’instant. Elle ira dans WearSync sur l’iPhone dès leur connexion.</string>
+    <string name="notes_empty">Enregistrez sur la montre : la note part ensuite dans WearSync sur l’iPhone.</string>
+    <string name="notes_full">%1$d notes attendent l’iPhone. Connectez-le, ou supprimez-en une.</string>
+    <string name="note_failed">La note n’a pas été enregistrée. Une autre app utilise peut-être le micro.</string>
+    <string name="note_needs_access">Autorisez le micro pour WearSync dans les réglages de la montre.</string>
+    <string name="delete">Supprimer</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

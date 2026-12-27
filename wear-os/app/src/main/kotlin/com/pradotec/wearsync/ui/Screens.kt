@@ -142,6 +142,8 @@ internal object Route {
     const val NEW_REMINDER = "newReminder"
     const val SETTINGS = "settings"
     const val DIAGNOSTICS = "diagnostics"
+    const val NOTES = "notes"
+    const val NOTE = "note"
 }
 
 @Composable
@@ -225,6 +227,11 @@ fun WatchApp(
             composable(Route.CALLEE) { CalleeScreen(callee, state, core) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
+            composable(Route.NOTES) { NotesScreen(state, core) { navigation.navigate("${Route.NOTE}/$it") } }
+            composable("${Route.NOTE}/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull()
+                NoteScreen(state.notes.notes.firstOrNull { it.id == id }, state, core) { navigation.popBackStack() }
+            }
         }
     }
 }
@@ -323,6 +330,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
         action(R.string.activity, detail = { stringResource(R.string.steps_today, state.day.on(LocalDate.now()).steps) }) { open(Route.ACTIVITY) }
         action(R.string.workout) { open(Route.WORKOUT) }
         action(R.string.health) { open(Route.HEALTH) }
+        action(R.string.voice_notes) { open(Route.NOTES) }
         action(R.string.settings) { open(Route.SETTINGS) }
     }
 

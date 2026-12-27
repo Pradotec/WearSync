@@ -121,6 +121,10 @@ final class WearSyncUITests: XCTestCase {
         app.buttons["Itinéraires"].tap()
         XCTAssertTrue(app.buttons["Ajouter un fichier GPX"].waitForExistence(timeout: 10))
         picture("23-routes")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Notes vocales"].tap()
+        XCTAssertTrue(app.navigationBars["Notes vocales"].waitForExistence(timeout: 10))
+        picture("24-voice-notes")
     }
 
     /// With the server of scripts/home-assistant/fake.py, at an address of the local network and without encryption.

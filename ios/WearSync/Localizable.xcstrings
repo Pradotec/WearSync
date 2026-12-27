@@ -1423,6 +1423,17 @@
         }
       }
     },
+    "Play": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écouter"
+          }
+        }
+      }
+    },
     "Privacy and security": {
       "extractionState": "manual",
       "localizations": {
@@ -1463,6 +1474,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reconnecter"
+          }
+        }
+      }
+    },
+    "Record on the watch, even away from this iPhone. The notes come here when both are connected. Share one to keep it in Files or send it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez sur la montre, même loin de cet iPhone. Les notes arrivent ici dès leur connexion. Partagez-en une pour la garder dans Fichiers ou l’envoyer."
           }
         }
       }
@@ -1628,6 +1650,17 @@
         }
       }
     },
+    "Share": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager"
+          }
+        }
+      }
+    },
     "Short answers": {
       "extractionState": "manual",
       "localizations": {
@@ -1722,6 +1755,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter"
           }
         }
       }
@@ -2097,6 +2141,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vibration"
+          }
+        }
+      }
+    },
+    "Voice notes": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes vocales"
           }
         }
       }

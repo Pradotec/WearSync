@@ -37,6 +37,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- Optional: voice notes, asked for at the first one. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- No INTERNET permission: the watch app cannot send anything anywhere but over Bluetooth. -->
 
     <!-- To open the wallet of the watch. -->

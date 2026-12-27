@@ -390,6 +390,19 @@
     <string name="day_figures">%1$d steps, %2$d active min</string>
     <string name="not_measured">Not measured</string>
     <string name="last_workouts">Last workouts</string>
+    <string name="voice_notes">Voice notes</string>
+    <string name="voice_note">Voice note</string>
+    <string name="record">Record</string>
+    <string name="listen">Listen</string>
+    <string name="note_recording">Up to %1$d minutes. Leaving this screen ends the note and keeps it.</string>
+    <string name="note_copied">on the iPhone</string>
+    <string name="note_waiting">waiting for the iPhone</string>
+    <string name="note_only_here">Only on this watch so far. It goes to WearSync on the iPhone when both are connected.</string>
+    <string name="notes_empty">Record on the watch; the note then goes to WearSync on the iPhone.</string>
+    <string name="notes_full">%1$d notes wait for the iPhone. Connect it, or delete one.</string>
+    <string name="note_failed">The note was not recorded. Another app may be using the microphone.</string>
+    <string name="note_needs_access">Allow the microphone for WearSync in the watch settings.</string>
+    <string name="delete">Delete</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

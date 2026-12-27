@@ -347,6 +347,25 @@ async def sleeping_call(phone, caller, rest):
     assert own and "RINGTONE" in own[-1] and "ignored" not in own[-1], "the call did not vibrate"
 
 
+async def record(app, name):
+    """A voice note of a few seconds, and the audio file once the iPhone has it."""
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
+    await tap("Enregistrer")
+    await see("0:03", 15)
+    await aside(screenshot, name)
+    await tap("Arrêter")
+    await until("the note is kept", lambda: any(" · " in text for text, *_ in screen()), 10)
+
+
+async def received_note(app, count):
+    await until(f"the iPhone has {count} voice note(s)", lambda: sum(line.startswith("got note ") for line in app.events) == count, 30)
+    duration, path = app.last("got note ")[9:].split(" ", 1)
+    audio = pathlib.Path(path).read_bytes()
+    (output / f"note-{count}.m4a").write_bytes(audio)
+    log(f"voice note {count}: {duration} ms, {len(audio)} bytes")
+    assert int(duration) >= 3000 and audio[4:8] == b"ftyp" and b"moov" in audio, audio[:40]
+
+
 async def real_iphone_code(phone):
     """The iPhone app's own code pairs with the watch, shares everything, renews its keys and comes back."""
     app = real_app.RealApp(log)
@@ -386,6 +405,17 @@ async def real_iphone_code(phone):
     await tap("Tour du lac")
     await see("Tour du lac", 10)
     await aside(screenshot, "72-route")
+    # A voice note, copied at once, then played.
+    await aside(shell, f"pm grant {PACKAGE} android.permission.RECORD_AUDIO")
+    await record(app, "73-recording")
+    await received_note(app, 1)
+    await see("sur l’iPhone", 10)
+    await aside(screenshot, "74-notes")
+    await tap("sur l’iPhone")
+    await tap("Écouter")
+    await see("Arrêter", 5)
+    await until("it was played to its end", lambda: any("Écouter" in text for text, *_ in screen()), 20)
+    await aside(screenshot, "75-note")
     # The second factors: hidden without a lock, then the same as the iPhone's for the same moment.
     codes = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.LOGIN_CODES"
     await aside(shell, codes)
@@ -411,6 +441,14 @@ async def real_iphone_code(phone):
     # Out of range, then back: without any code this time.
     await phone.disconnect()
     await asyncio.sleep(3)
+    # Recorded far from the iPhone, and ended by leaving the screen.
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
+    await tap("Enregistrer")
+    await see("0:04", 15)
+    await open_home()
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
+    await see("attend l’iPhone", 10)
+    await aside(screenshot, "76-waiting")
     phone.subscribed.clear()
     await phone.connect()
     await asyncio.wait_for(phone.subscribed.wait(), 60)
@@ -418,6 +456,7 @@ async def real_iphone_code(phone):
     await until("they know each other again", lambda: app.events.count("open known") == 2, 30)
     app.command("ping 0304")
     await until("the watch answers", lambda: app.last("got pong 0304"), 10)
+    await received_note(app, 2)
     assert not (wrong := [line for line in app.events if line.startswith(("error", "failed"))]), wrong
 
 

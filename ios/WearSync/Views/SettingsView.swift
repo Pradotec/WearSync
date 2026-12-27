@@ -12,6 +12,7 @@ struct SettingsView: View {
                 NavigationLink("Cards and tickets") { CardsView() }
                 NavigationLink("Login codes") { LoginCodesView() }
                 NavigationLink("Routes") { RoutesView() }
+                NavigationLink("Voice notes") { VoiceNotesView() }
                 NavigationLink("Home Assistant") { HomeSettingsView() }
             }
             Section {

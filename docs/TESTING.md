@@ -97,5 +97,6 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-53 Strength and voice | Three sets with their rest, screen off; a run with earphones and spoken kilometres | Each rest ends with a vibration; the voice is heard over the music |
 | T-54 Home Assistant | Set it up on the iPhone, choose a light, a cover and a thermostat; control them from the watch, iPhone locked; then away from home | Each acts within seconds and shows its new state; away from home, an https address is needed |
 | T-55 Route | Add a GPX file, choose it on the watch, walk it, leave it by 100 m, come back, finish; screen off | Vibrates when off the route, back on it and at the end; the arrow points the right way |
+| T-56 Voice notes | Record one near the iPhone, one far from it, one of five minutes, one interrupted by a call; listen on both devices; share one | Each arrives whole and clear, within a minute once connected; the call ends the note, which is kept |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

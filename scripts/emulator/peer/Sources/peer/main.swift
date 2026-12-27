@@ -21,6 +21,7 @@ final class Peer {
     private var fragmenter = Fragmenter()
     private var reassembler = Reassembler()
     private var available = 20
+    let notes = VoiceNoteFolder(FileManager.default.temporaryDirectory.appendingPathComponent("notes-\(UUID().uuidString)"))
     private var lamps = try! JSONDecoder().decode([HomeItem].self, from: Data("""
         [{"id":"light.salon","name":"Salon","kind":1,"state":"off","isOn":false,"step":1,"range":[0,1]},
          {"id":"cover.volet","name":"Volet","kind":3,"state":"closed","isOn":false,"step":1,"range":[0,1]},
@@ -83,6 +84,11 @@ final class Peer {
                     lamps[index].state = lamps[index].isOn ? "on" : "off"
                 }
                 send(.homeItems, HomeItems.encode(.connected, lamps))
+            case .voiceNote, .voiceNotePart:
+                guard let answer = message.type == .voiceNote ? try notes.offered(message.payload) : try notes.received(message.payload) else { return say("error voice note") }
+                if case .saved(let id) = answer, let note = notes.notes().first(where: { $0.id == id }) { say("got note", note.durationMs, note.file.path) }
+                let (type, payload) = answer.message
+                send(type, payload)
             case .pong: say("got pong", hex(message.payload))
             default: say("got", message.type.rawValue)
             }

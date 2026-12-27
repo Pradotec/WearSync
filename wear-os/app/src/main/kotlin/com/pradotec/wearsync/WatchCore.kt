@@ -68,6 +68,7 @@ import com.pradotec.wearsync.protocol.QuickReplies
 import com.pradotec.wearsync.protocol.Reassembler
 import com.pradotec.wearsync.protocol.SecureChannel
 import com.pradotec.wearsync.protocol.WireException
+import com.pradotec.wearsync.protocol.VoiceNotes as NoteTransfer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.IOException
@@ -129,6 +130,7 @@ data class WatchState(
     val quickReplies: List<String> = emptyList(),
     val written: Written? = null,
     val batteryAlert: Boolean = true,
+    val notes: NotesState = NotesState(),
     /** Apps that do not vibrate for now, and until when. */
     val mutedApps: Map<String, Long> = emptyMap(),
     /** Whether the iPhone added the last reminder made here. Null until it answers. */
@@ -218,6 +220,12 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         onNextReminder = ::scheduleReminders,
         send = { batch -> handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_BATCH, batch)) } },
         log = LinkLog::add,
+    )
+
+    private val notes = VoiceNotes(
+        context, storage, handler,
+        onChange = { notes -> update { it.copy(notes = notes) } },
+        send = { type, payload -> if (channel.isEstablished) perform(channel.send(type, payload)) },
     )
 
     private val ancs = AncsSession(this)
@@ -425,6 +433,12 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** Each picture is asked for, so that the link never fills up with old ones. */
     fun requestCameraFrame() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.CAMERA_FRAME_REQUEST)) }
+
+    fun recordNote() = handler.post { notes.record() }
+    fun stopRecordingNote() = handler.post { notes.stopRecording() }
+    fun playNote(id: Long) = handler.post { notes.play(id) }
+    fun stopPlayingNote() = handler.post { notes.stopPlaying() }
+    fun deleteNote(id: Long) = handler.post { notes.delete(id) }
 
     fun media(command: RemoteCommand) {
         handler.post { link.sendMediaCommand(command) }
@@ -682,6 +696,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 sendKnownApps()
                 sendStatus()
                 sendHealthStatus()
+                notes.onConnected()
             }
         }
     }
@@ -743,6 +758,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             }
             MessageType.CAMERA_FRAME ->
                 mutableFrame.value = BitmapFactory.decodeByteArray(message.payload, 0, message.payload.size) ?: throw WireException("not a picture")
+            MessageType.VOICE_NOTE_REQUEST -> NoteTransfer.request(message.payload).let { (id, offset) -> notes.onRequest(id, offset) }
+            MessageType.VOICE_NOTE_SAVED -> notes.onSaved(NoteTransfer.saved(message.payload))
             MessageType.UNPAIR -> erasePhone()
             else -> Unit // from a newer version
         }
@@ -768,6 +785,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         channel.reset()
         storage.forgetPhone()
         health.clear()
+        notes.clear()
         notifier.clear()
         separation.cancel()
         notifier.phoneBatteryLow(null)

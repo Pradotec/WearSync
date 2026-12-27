@@ -114,6 +114,10 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
 | 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |
 | 0x0093 | CAMERA_COMMAND | to iPhone | command u8 (1 open, 2 take photo, 3 switch camera, 4 close), delay in seconds u8, for photos |
+| 0x00A0 | VOICE_NOTE | to iPhone | id u64 (when the recording began, in ms since 1970), duration in ms u32, size in bytes u32 |
+| 0x00A1 | VOICE_NOTE_REQUEST | to watch | id u64, offset u32 |
+| 0x00A2 | VOICE_NOTE_PART | to iPhone | id u64, offset u32, then the bytes from there, 16,384 at most |
+| 0x00A3 | VOICE_NOTE_SAVED | to watch | id u64 |
 
 An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
 have an id.
@@ -124,6 +128,13 @@ EAN-13, 7 EAN-8, 8 Code 39, 9 ITF.
 The iPhone sends one CAMERA_FRAME for each request, and none otherwise: the watch asks for the next one when the last has
 arrived, so pictures never pile up on a slow link. It opens the camera only while its app is on screen, as iOS requires.
 Photos themselves are never sent.
+
+## Voice notes
+
+The watch offers one note at a time, the oldest that the iPhone lacks: at each connection, after a recording, and after a
+VOICE_NOTE_SAVED. The iPhone asks for the part after what it already has, even from an earlier connection, and for the
+next one once it is written; other messages pass in between. It answers VOICE_NOTE_SAVED when the whole file is on its
+storage, or if it already was. A note is an MPEG-4 file with AAC sound.
 
 ## Health summary
 

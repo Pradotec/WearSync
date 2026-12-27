@@ -81,6 +81,10 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let cameraFrame = Self(rawValue: 0x0091)
     public static let cameraFrameRequest = Self(rawValue: 0x0092)
     public static let cameraCommand = Self(rawValue: 0x0093)
+    public static let voiceNote = Self(rawValue: 0x00A0)
+    public static let voiceNoteRequest = Self(rawValue: 0x00A1)
+    public static let voiceNotePart = Self(rawValue: 0x00A2)
+    public static let voiceNoteSaved = Self(rawValue: 0x00A3)
 }
 
 public struct DeviceInfo: Equatable, Sendable, Codable {
