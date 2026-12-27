@@ -56,7 +56,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val Orange = Color(0xFFFF9F43)
-private val MaterialAccent = Color(0xFF1E90FF)
 private val Green = Color(0xFF3DDC97)
 
 // Rings
@@ -151,7 +150,7 @@ internal fun PastWorkoutScreen(workout: WorkoutSummary?) {
     )
     ListScreen(title(workout.activity)) {
         note { whenStarted(context, workout.startMs) }
-        figures(figures, workout.activeMs, R.string.average_heart_rate)
+        figures(figures, workout.activeMs)
         details(workout.splits, workout.zoneMs)
     }
 }
@@ -197,7 +196,7 @@ internal fun WorkoutScreen(goals: Goals, core: WatchCore, start: (WorkoutChoice)
         else -> ListScreen(title(workout.activity)) {
             when (workout.phase) {
                 WorkoutState.Phase.SAVED -> {
-                    figures(workout, workout.activeMs, R.string.average_heart_rate)
+                    figures(workout, workout.activeMs)
                     details(workout.splits, workout.zoneMs)
                     note(R.string.workout_saved)
                 }
@@ -226,8 +225,19 @@ private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, core: WatchCor
             WorkoutState.Phase.PAUSED -> note(R.string.workout_paused)
             else -> if (workout.gps == WorkoutState.Gps.SEARCHING) note(R.string.gps_searching)
         }
-        figures(workout, workout.activeMsAt(now), R.string.current_heart_rate, maxHeartRate)
-        workout.splits.lastOrNull()?.let { split(it) }
+        val activeMs = workout.activeMsAt(now)
+        timer(activeMs)
+        // What is looked at on the move, on two lines, so that the button stays on the first screen.
+        workout.heartRate?.let { beats ->
+            val zone = HeartZones.of(beats, maxHeartRate)?.takeIf { it > 0 }
+            figure(zone?.let(::zoneColor) ?: Color.Unspecified) {
+                listOfNotNull(stringResource(R.string.current_heart_rate, beats), zone?.let { stringResource(R.string.zone, it) }).joinToString(" · ")
+            }
+        }
+        if (workout.distanceMetres > 0) {
+            val pace = workout.speed?.let { speed(workout.activity, it) }
+            figure { listOfNotNull(stringResource(R.string.kilometres, workout.distanceMetres / 1_000), pace?.invoke()).joinToString(" · ") }
+        }
         if (workout.activity == WorkoutActivity.STRENGTH && workout.phase == WorkoutState.Phase.ACTIVE) {
             val rest = workout.restUntilMs?.minus(now)?.takeIf { it > 0 }
             if (rest != null) figure(Orange) { stringResource(R.string.resting, DateUtils.formatElapsedTime((rest + 999) / 1_000)) }
@@ -242,28 +252,29 @@ private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, core: WatchCor
             }
             else -> Unit
         }
+        workout.splits.lastOrNull()?.let { split(it) }
+        totals(workout, activeMs)
     }
 }
 
-private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs: Long, @StringRes heartRate: Int, maxHeartRate: Int = 0) {
-    item {
-        Text(
-            DateUtils.formatElapsedTime(activeMs / 1_000), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary,
-        )
-    }
-    // Nothing is shown for what this watch does not measure.
-    workout.heartRate?.let { beats ->
-        figure { stringResource(heartRate, beats) }
-        HeartZones.of(beats, maxHeartRate)?.takeIf { it > 0 }?.let { zone -> figure(zoneColor(zone)) { stringResource(R.string.zone, zone) } }
-    }
-    if (workout.distanceMetres > 0) {
-        figure { stringResource(R.string.kilometres, workout.distanceMetres / 1_000) }
-        // Now, then on average.
-        workout.speed?.let { now -> speed(workout.activity, now)?.let { figure(MaterialAccent, it) } }
-        if (activeMs >= 10_000 && workout.distanceMetres >= 50) speed(workout.activity, workout.distanceMetres * 1_000 / activeMs)?.let { average ->
-            figure { stringResource(R.string.on_average, average()) }
-        }
+private fun TransformingLazyColumnScope.timer(activeMs: Long) = item {
+    Text(
+        DateUtils.formatElapsedTime(activeMs / 1_000), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+/** Once it is over. Nothing is shown for what this watch does not measure. */
+private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs: Long) {
+    timer(activeMs)
+    workout.heartRate?.let { beats -> figure { stringResource(R.string.average_heart_rate, beats) } }
+    if (workout.distanceMetres > 0) figure { stringResource(R.string.kilometres, workout.distanceMetres / 1_000) }
+    totals(workout, activeMs)
+}
+
+private fun TransformingLazyColumnScope.totals(workout: WorkoutState, activeMs: Long) {
+    if (activeMs >= 10_000 && workout.distanceMetres >= 50) speed(workout.activity, workout.distanceMetres * 1_000 / activeMs)?.let { average ->
+        figure { stringResource(R.string.on_average, average()) }
     }
     if (workout.ascentMetres >= 1) figure { stringResource(R.string.ascent, workout.ascentMetres.toInt()) }
     if (workout.repetitions > 0) figure { stringResource(R.string.repetitions, workout.repetitions) }

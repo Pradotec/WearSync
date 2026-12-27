@@ -374,7 +374,7 @@ async def real_iphone_code(phone):
     codes = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.LOGIN_CODES"
     await aside(shell, codes)
     await see("Mettez un verrouillage", 15)
-    await aside(shell, "locksettings set-pin 1357")
+    log((await aside(shell, "locksettings set-pin 1357")).strip())
     try:
         await see("Exemple", 15)
         for _ in range(3):  # a code may change between the two readings
@@ -522,7 +522,7 @@ async def long_workout(phone):
         await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False)
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.ACTIVITY")
     await tap("Objectifs")
-    await tap("Régler mon maximum")
+    await tap("Régler mon maximum", scrolls=14)
     await see("Maximum : 185", 10)
     await aside(screenshot, "30-zones")
     await tap("Kilomètres annoncés", scrolls=8)

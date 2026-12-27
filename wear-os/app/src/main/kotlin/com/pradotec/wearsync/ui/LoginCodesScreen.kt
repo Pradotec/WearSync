@@ -32,14 +32,15 @@ internal fun LoginCodesScreen(state: WatchState) {
         window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE) // no screenshots, no recent apps
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
-    val now by produceState(System.currentTimeMillis()) {
+    val keyguard = context.getSystemService(KeyguardManager::class.java)
+    // The lock is asked for again each second: it may be set or removed meanwhile.
+    val moment by produceState(System.currentTimeMillis() to keyguard.isDeviceSecure) {
         while (true) {
-            value = System.currentTimeMillis()
-            delay(1_000 - value % 1_000)
+            value = System.currentTimeMillis() to keyguard.isDeviceSecure
+            delay(1_000 - System.currentTimeMillis() % 1_000)
         }
     }
-    // Asked again each second: the lock may be removed meanwhile.
-    val locked = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
+    val (now, locked) = moment
     ListScreen(R.string.login_codes) {
         when {
             state.loginCodes.isEmpty() -> note(R.string.no_login_codes)
