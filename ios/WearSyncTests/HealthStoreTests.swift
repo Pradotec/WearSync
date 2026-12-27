@@ -89,6 +89,7 @@ struct HealthStoreTests {
         for index in 0..<2 {
             bytes.u32(UInt32(index * 10_000)).u32(UInt32(bitPattern: Int32(488_566_000 + index * 1_000))).u32(UInt32(bitPattern: 23_522_000)).f32(35).f32(5)
         }
+        bytes.f32(42) // climbed
         let batch = try HealthBatch(decoding: bytes.data)
         try await writer.save(batch, from: device)
         try await writer.save(batch, from: device)
@@ -97,6 +98,7 @@ struct HealthStoreTests {
         #expect(workouts.count == 1)
         let run = try #require(workouts.first)
         #expect(run.workoutActivityType == .running && run.duration == 540)
+        #expect((run.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity)?.doubleValue(for: .meter()) == 42)
         let metres = run.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()?.doubleValue(for: .meter())
         #expect(metres.map { Int($0.rounded()) } == 1_400)
         #expect(run.statistics(for: HKQuantityType(.heartRate))?.averageQuantity() != nil)

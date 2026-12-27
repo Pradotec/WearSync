@@ -17,6 +17,8 @@ import com.pradotec.wearsync.protocol.ByteWriter
 import com.pradotec.wearsync.protocol.Card
 import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.HealthSummary
+import com.pradotec.wearsync.protocol.LoginCode
+import com.pradotec.wearsync.protocol.LoginCodes
 import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
@@ -88,6 +90,14 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(CARDS, value.takeIf { it.isNotEmpty() }?.let(Cards::encode))
 
+    var loginCodes: List<LoginCode>
+        get() = try {
+            read(LOGIN_CODES)?.let(LoginCodes::decode).orEmpty()
+        } catch (_: WireException) {
+            emptyList()
+        }
+        set(value) = write(LOGIN_CODES, value.takeIf { it.isNotEmpty() }?.let(LoginCodes::encode))
+
     var weather: Weather?
         get() = try {
             read(WEATHER)?.let(Weather::decode)
@@ -140,9 +150,10 @@ class Storage(context: Context) : Vault {
             Goals(
                 preferences.getInt(GOAL_STEPS, it.steps), preferences.getInt(GOAL_ACTIVE, it.activeMinutes),
                 preferences.getInt(GOAL_HOURS, it.hours), preferences.getInt(MAX_HEART_RATE, it.maxHeartRate),
+                preferences.getInt(REST_SECONDS, it.restSeconds), preferences.getBoolean(SPOKEN, it.spoken),
             )
         }
-        set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours).putInt(MAX_HEART_RATE, value.maxHeartRate) }
+        set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours).putInt(MAX_HEART_RATE, value.maxHeartRate).putInt(REST_SECONDS, value.restSeconds).putBoolean(SPOKEN, value.spoken) }
 
     fun forgetPhone() {
         agenda = Agenda()
@@ -150,6 +161,7 @@ class Storage(context: Context) : Vault {
         healthSummary = null
         weather = null
         cards = emptyList()
+        loginCodes = emptyList()
         quickReplies = emptyList()
         trustedPeer = null
         phoneAddress = null
@@ -212,6 +224,7 @@ class Storage(context: Context) : Vault {
         const val HEALTH_SUMMARY = "healthSummary"
         const val WEATHER = "weather"
         const val CARDS = "cards"
+        const val LOGIN_CODES = "loginCodes"
         const val FAVOURITES = "favourites"
         const val SEPARATION = "separation"
         const val QUICK_REPLIES = "quickReplies"
@@ -224,5 +237,7 @@ class Storage(context: Context) : Vault {
         const val GOAL_ACTIVE = "goalActive"
         const val GOAL_HOURS = "goalHours"
         const val MAX_HEART_RATE = "maxHeartRate"
+        const val REST_SECONDS = "restSeconds"
+        const val SPOKEN = "spoken"
     }
 }

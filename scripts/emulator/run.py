@@ -371,6 +371,23 @@ async def real_iphone_code(phone):
     await see("Ressenti 11°", 15)
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CARDS")
     await see("Marché", 15)
+    # The second factors: hidden without a lock, then the same as the iPhone's for the same moment.
+    codes = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.LOGIN_CODES"
+    await aside(shell, codes)
+    await see("Mettez un verrouillage", 15)
+    await aside(shell, "locksettings set-pin 1357")
+    try:
+        await see("Exemple", 15)
+        for _ in range(3):  # a code may change between the two readings
+            shown = next(text for text, *_ in await aside(screen) if re.fullmatch(r"\d{3} \d{3}", text))
+            app.command(f"login {await aside(watch_time)}")
+            await asyncio.sleep(1)
+            if same := app.last("login ")[6:] == shown.replace(" ", ""):
+                break
+        assert same, f"the watch shows {shown}, the iPhone {app.last('login ')}"
+        log("ok: the watch and the iPhone give the same login code")
+    finally:
+        await aside(shell, "locksettings clear --old 1357")
     app.command("rotate")
     await until("the keys were renewed", lambda: app.events.count("open known") == 1, 20)
     app.command("ping 0102")
@@ -387,6 +404,26 @@ async def real_iphone_code(phone):
     app.command("ping 0304")
     await until("the watch answers", lambda: app.last("got pong 0304"), 10)
     assert not (wrong := [line for line in app.events if line.startswith(("error", "failed"))]), wrong
+
+
+async def strength(phone):
+    """Sets, and the rest between them, whose end is announced with the screen off."""
+    for action in ("USE_SYNTHETIC_PROVIDERS", "synthetic.user.START_RUNNING"):
+        await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False)
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
+    await tap("Musculation", scrolls=12)
+    await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
+    await tap("Série terminée")
+    await see("Repos 0", 10)
+    await aside(screenshot, "35-rest")
+    before = await aside(system_vibrations)
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await until("the rest is over", lambda: is_posted("Repos terminé"), 110)
+    await until("it vibrates", lambda: system_vibrations() - before, 10)
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await see("Séries : 1", 20)
+    log(f"on screen: {[text for text, *_ in await aside(screen)]}")
+    await aside(screenshot, "36-sets")
 
 
 async def everyday_apps(phone):
@@ -479,6 +516,7 @@ async def long_workout(phone):
     await tap("Régler mon maximum")
     await see("Maximum : 185", 10)
     await aside(screenshot, "30-zones")
+    await tap("Kilomètres annoncés", scrolls=8)
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
     await tap("Course")
     await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
@@ -490,6 +528,7 @@ async def long_workout(phone):
     await aside(shell, "input keyevent KEYCODE_SLEEP")
     await until("the first kilometre", lambda: "workout: split 1" in shell("logcat -d -s WearSync:I"), 600)
     await until("it is announced", lambda: is_posted("Km 1"), 10)
+    log(f"voice: {[line[-60:] for line in shell('logcat -d -s WearSync:I').splitlines() if 'spoken' in line or 'no voice' in line]}")
     felt = await until("it vibrates", lambda: system_vibrations() - before, 10)
     log(f"vibration of the kilometre: {[line[:200] for line in felt]}")
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
@@ -860,7 +899,7 @@ async def written_messages(phone):
     await aside(screenshot, "26-written")
 
 
-PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "calls": placed_calls}
+PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():

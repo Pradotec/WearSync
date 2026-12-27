@@ -105,6 +105,7 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0084 | WEATHER | to watch | see below |
 | 0x0085 | WEATHER_REQUEST | to iPhone | empty |
 | 0x0086 | CARDS | to watch | count u16, then format u8, name string, value string |
+| 0x0087 | LOGIN_CODES | to watch | count u16, then issuer string, account string, secret length u16 and bytes, digits u8, period in seconds u16, algorithm u8 (1 SHA-1, 2 SHA-256, 3 SHA-512) |
 | 0x0090 | CAMERA_STATUS | to watch | state u8 (0 unavailable, 1 open, 2 busy), flags u8 (1 front camera), last photo u8 (0 none, 1 saved, 2 failed) |
 | 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
 | 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |
@@ -163,6 +164,8 @@ distance for the same time, which would count twice. Times other than the first 
 3. distance: start, end, metres f32
 4. heart rate: time, beats per minute f32
 5. route: time, latitude i32 and longitude i32 in 1e-7 degrees, altitude f32 in metres or NaN, accuracy f32 in metres
+
+Then, since version 0.21, the metres climbed in all, f32.
 
 A long workout is thinned to fit in one packet; its totals stay the same.
 

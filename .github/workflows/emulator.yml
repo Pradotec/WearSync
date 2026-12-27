@@ -27,6 +27,7 @@ jobs:
           - { part: apps, attempt: 1, api: '37.2' }
           - { part: calls, attempt: 1, api: '37.2' }
           - { part: peer, attempt: 1, api: '37.2' }
+          - { part: strength, attempt: 1, api: '37.2' }
           # Wear OS 6, as the OnePlus Watch 4 is sold with.
           - { part: everyday, attempt: 1, api: '36' }
           - { part: announced, attempt: 1, api: '36' }

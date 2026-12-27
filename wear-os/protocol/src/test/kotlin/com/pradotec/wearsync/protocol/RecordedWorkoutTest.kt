@@ -25,8 +25,8 @@ class RecordedWorkoutTest {
     @Test
     fun `has the documented bytes`() = assertEquals(
         "0a000100027731020000000000000f42400000000000186a000001000186a0000271000001000000000000ea604148000000" +
-            "01000000000000ea6043344000000100001388430e00000001000013881d1eecf0fe991530420e000040800000",
-        HealthBatch.Recorded(sample).encode().joinToString("") { "%02x".format(it) },
+            "01000000000000ea6043344000000100001388430e00000001000013881d1eecf0fe991530420e000040800000" + "42280000",
+        HealthBatch.Recorded(sample.copy(ascentMetres = 42.0)).encode().joinToString("") { "%02x".format(it) },
     )
 
     @Test

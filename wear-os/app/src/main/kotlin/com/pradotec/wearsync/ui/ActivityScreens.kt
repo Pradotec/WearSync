@@ -35,6 +35,7 @@ import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Slider
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import com.pradotec.wearsync.R
 import com.pradotec.wearsync.WatchCore
@@ -55,6 +56,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val Orange = Color(0xFFFF9F43)
+private val MaterialAccent = Color(0xFF1E90FF)
 private val Green = Color(0xFF3DDC97)
 
 // Rings
@@ -159,6 +161,13 @@ internal fun GoalsScreen(goals: Goals, core: WatchCore) = ListScreen(R.string.go
     goal(R.string.goal_steps, goals.steps, 2_000..20_000 step 1_000) { core.setGoals(goals.copy(steps = it)) }
     goal(R.string.goal_active, goals.activeMinutes, 10..120 step 5) { core.setGoals(goals.copy(activeMinutes = it)) }
     goal(R.string.goal_hours, goals.hours, 4..16 step 1) { core.setGoals(goals.copy(hours = it)) }
+    item { ListHeader { Text(stringResource(R.string.workouts)) } }
+    item {
+        SwitchButton(goals.spoken, { core.setGoals(goals.copy(spoken = it)) }, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.spoken_detail)) }) {
+            Text(stringResource(R.string.spoken))
+        }
+    }
+    goal(R.string.rest_time, goals.restSeconds, 30..300 step 15) { core.setGoals(goals.copy(restSeconds = it)) }
     item { ListHeader { Text(stringResource(R.string.heart_zones)) } }
     if (goals.maxHeartRate == 0) {
         action(R.string.set_max_heart_rate) { core.setGoals(goals.copy(maxHeartRate = 185)) }
@@ -219,6 +228,11 @@ private fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, core: WatchCor
         }
         figures(workout, workout.activeMsAt(now), R.string.current_heart_rate, maxHeartRate)
         workout.splits.lastOrNull()?.let { split(it) }
+        if (workout.activity == WorkoutActivity.STRENGTH && workout.phase == WorkoutState.Phase.ACTIVE) {
+            val rest = workout.restUntilMs?.minus(now)?.takeIf { it > 0 }
+            if (rest != null) figure(Orange) { stringResource(R.string.resting, DateUtils.formatElapsedTime((rest + 999) / 1_000)) }
+            action(if (rest != null) R.string.skip_rest else R.string.set_done, detail = { stringResource(R.string.sets_done, workout.sets) }) { core.health.workouts.set() }
+        }
         // Ending takes two steps: a sleeve must not do it.
         when (workout.phase) {
             WorkoutState.Phase.ACTIVE -> action(R.string.pause, primary = true) { core.health.workouts.pause() }
@@ -245,8 +259,15 @@ private fun TransformingLazyColumnScope.figures(workout: WorkoutState, activeMs:
     }
     if (workout.distanceMetres > 0) {
         figure { stringResource(R.string.kilometres, workout.distanceMetres / 1_000) }
-        speed(workout, activeMs)?.let { figure(text = it) }
+        // Now, then on average.
+        workout.speed?.let { now -> speed(workout.activity, now)?.let { figure(MaterialAccent, it) } }
+        if (activeMs >= 10_000 && workout.distanceMetres >= 50) speed(workout.activity, workout.distanceMetres * 1_000 / activeMs)?.let { average ->
+            figure { stringResource(R.string.on_average, average()) }
+        }
     }
+    if (workout.ascentMetres >= 1) figure { stringResource(R.string.ascent, workout.ascentMetres.toInt()) }
+    if (workout.repetitions > 0) figure { stringResource(R.string.repetitions, workout.repetitions) }
+    if (workout.sets > 0 && !workout.running) figure { stringResource(R.string.sets_done, workout.sets) }
     if (workout.kilocalories >= 1) figure { stringResource(R.string.total_kilocalories, workout.kilocalories.toInt()) }
 }
 
@@ -279,11 +300,11 @@ private fun zoneColor(zone: Int) = when (zone) {
     else -> Color(0xFFFF6B6B)
 }
 
-/** The average, as speed when cycling and as pace otherwise. Null until it means something. */
-private fun speed(workout: WorkoutState, activeMs: Long): (@Composable () -> String)? {
-    if (workout.distanceMetres < 50 || activeMs < 10_000) return null
-    if (workout.activity == WorkoutActivity.CYCLING) return { stringResource(R.string.speed, workout.distanceMetres / activeMs * 3_600) }
-    val seconds = (activeMs / workout.distanceMetres).toInt() // per kilometre
+/** As speed when cycling and as pace otherwise. Null when nearly still, where a pace means nothing. */
+private fun speed(activity: WorkoutActivity, metresPerSecond: Double): (@Composable () -> String)? {
+    if (metresPerSecond < 0.3) return null
+    if (activity == WorkoutActivity.CYCLING) return { stringResource(R.string.speed, metresPerSecond * 3.6) }
+    val seconds = (1_000 / metresPerSecond).toInt() // per kilometre
     return { stringResource(R.string.pace, String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)) }
 }
 

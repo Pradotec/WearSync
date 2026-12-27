@@ -8,7 +8,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** What to reach every day. [maxHeartRate] draws the heart zones of workouts, and is 0 until the wearer sets it. */
-data class Goals(val steps: Int = 8_000, val activeMinutes: Int = 30, val hours: Int = 10, val maxHeartRate: Int = 0)
+data class Goals(val steps: Int = 8_000, val activeMinutes: Int = 30, val hours: Int = 10, val maxHeartRate: Int = 0,
+    /** Between two sets, and whether each kilometre is spoken. */
+    val restSeconds: Int = 90, val spoken: Boolean = false,
+)
 
 /**
  * One day of movement, for the three rings. These are WearSync's own measures, not Apple's:

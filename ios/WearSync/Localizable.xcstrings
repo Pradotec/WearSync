@@ -66,6 +66,16 @@
         }
       }
     },
+    "Add an account": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un compte"
+          }
+        }
+      }
+    },
     "Allow WearSync to use Bluetooth in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -487,6 +497,16 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
     "Devices": {
       "extractionState": "manual",
       "localizations": {
@@ -748,6 +768,16 @@
         }
       }
     },
+    "Key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé"
+          }
+        }
+      }
+    },
     "Kind of code": {
       "localizations": {
         "fr": {
@@ -808,6 +838,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dernière mise à jour"
+          }
+        }
+      }
+    },
+    "Login codes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes de connexion"
           }
         }
       }
@@ -884,6 +924,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nom"
+          }
+        }
+      }
+    },
+    "Name of the site": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du site"
           }
         }
       }
@@ -1155,6 +1205,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seul ce qui a vraiment été constaté est marqué comme bon. Les points d’interrogation disparaissent à l’usage : un message, un appel, une nuit."
+          }
+        }
+      }
+    },
+    "Or type the key of the site": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou tapez la clé du site"
           }
         }
       }
@@ -1694,6 +1754,16 @@
         }
       }
     },
+    "The watch works these codes out by itself, and shows them only if it has a screen lock. Keep the site's recovery codes elsewhere: a lost phone and watch must not lock you out.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre calcule ces codes elle-même, et ne les affiche que si elle a un verrouillage d’écran. Gardez ailleurs les codes de secours du site : perdre l’iPhone et la montre ne doit pas vous bloquer."
+          }
+        }
+      }
+    },
     "The weather service did not answer. WearSync will try again.": {
       "localizations": {
         "fr": {
@@ -1737,6 +1807,16 @@
         }
       }
     },
+    "This is not the code of a login that changes with time.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas le code d’une connexion à code temporaire."
+          }
+        }
+      }
+    },
     "This kind of code cannot hold this value. Check the number.": {
       "localizations": {
         "fr": {
@@ -1776,6 +1856,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activez-le dans le centre de contrôle ou les Réglages."
+          }
+        }
+      }
+    },
+    "Use the QR code that the site shows when you turn on two-step login with an authenticator app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez le code QR que le site affiche quand vous activez la connexion en deux étapes avec une app d’authentification."
           }
         }
       }

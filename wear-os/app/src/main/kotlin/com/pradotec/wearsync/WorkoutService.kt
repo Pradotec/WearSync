@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
 import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -20,13 +22,18 @@ import com.pradotec.wearsync.health.Split
 import com.pradotec.wearsync.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Runs for as long as a workout: Android gives the heart rate and the GPS to visible work only. */
 class WorkoutService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val coach by lazy { Coach(this) }
+    private val wakeLock by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:rest") }
+    private var restEnd: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -42,10 +49,15 @@ class WorkoutService : Service() {
         scope.launch {
             var wasRunning = false
             var splits = 0
+            var resting: Long? = null
             core.health.workouts.state.collect {
                 if (it?.running == true) wasRunning = true
                 val reached = it?.splits.orEmpty()
                 if (reached.size > splits) announce(reached.last())
+                if (it?.restUntilMs != resting) {
+                    resting = it?.restUntilMs
+                    rest(resting)
+                }
                 splits = reached.size
                 if (wasRunning && it?.running != true) stopSelf()
             }
@@ -60,16 +72,37 @@ class WorkoutService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        coach.stop()
+        if (wakeLock.isHeld) wakeLock.release()
         super.onDestroy()
+    }
+
+    /** Tells when the rest is over, even with the screen off. */
+    private fun rest(untilMs: Long?) {
+        restEnd?.cancel()
+        if (wakeLock.isHeld) wakeLock.release()
+        val left = (untilMs ?: return) - SystemClock.elapsedRealtime()
+        if (left <= 0) return
+        wakeLock.acquire(left + 5_000)
+        restEnd = scope.launch {
+            delay(left)
+            show(getString(R.string.rest_over))
+            if (core.state.value.goals.spoken) coach.say(getString(R.string.rest_over))
+        }
+    }
+
+    private fun announce(split: Split) {
+        show(getString(R.string.split, split.number * split.metres / 1_000, DateUtils.formatElapsedTime(split.activeMs / 1_000)))
+        if (core.state.value.goals.spoken) coach.say(split)
     }
 
     /** As a notification, because Wear OS mutes such vibrations when apps make them directly. */
     @SuppressLint("MissingPermission") // Without the permission, Android drops it.
-    private fun announce(split: Split) = NotificationManagerCompat.from(this).notify(
+    private fun show(title: String) = NotificationManagerCompat.from(this).notify(
         Notifier.SPLIT_ID,
         NotificationCompat.Builder(this, Notifier.HEALTH)
             .setSmallIcon(R.drawable.ic_workout)
-            .setContentTitle(getString(R.string.split, split.number * split.metres / 1_000, DateUtils.formatElapsedTime(split.activeMs / 1_000)))
+            .setContentTitle(title)
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setGroup("split")

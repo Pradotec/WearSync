@@ -8,7 +8,10 @@ struct SettingsView: View {
 
     var body: some View {
         List {
-            Section { NavigationLink("Cards and tickets") { CardsView() } }
+            Section {
+                NavigationLink("Cards and tickets") { CardsView() }
+                NavigationLink("Login codes") { LoginCodesView() }
+            }
             Section {
                 Toggle("Show on watch", isOn: Binding { model.agenda.isEnabled } set: { model.agenda.setEnabled($0) })
                 if model.agenda.isEnabled, !model.agenda.isRequesting, !model.agenda.access.events || !model.agenda.access.reminders {

@@ -63,6 +63,7 @@ object MessageType {
     const val WEATHER = 0x0084
     const val WEATHER_REQUEST = 0x0085
     const val CARDS = 0x0086
+    const val LOGIN_CODES = 0x0087
     const val CAMERA_STATUS = 0x0090
     const val CAMERA_FRAME = 0x0091
     const val CAMERA_FRAME_REQUEST = 0x0092

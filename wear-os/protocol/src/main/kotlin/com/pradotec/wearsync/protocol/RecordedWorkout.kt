@@ -22,6 +22,8 @@ data class RecordedWorkout(
     /** Beats per minute, instantaneous. */
     val heartRate: List<Quantity> = emptyList(),
     val route: List<TrackPoint> = emptyList(),
+    /** Climbed in all, 0 when it was not measured. */
+    val ascentMetres: Double = 0.0,
 ) {
     val activeMs: Long get() = (endMs - startMs - pauses.sumOf { it.endMs - it.startMs }).coerceAtLeast(0)
 
@@ -47,6 +49,7 @@ data class RecordedWorkout(
             u16(kept.size)
             kept.forEach { offset(it.atMs); degrees(it.latitude); degrees(it.longitude); f32(it.altitude); f32(it.accuracy) }
         }
+        f32(ascentMetres.toFloat()) // since 0.21
     }.toByteArray()
 
     private fun ByteWriter.degrees(value: Double) = u32((value * DEGREE).roundToInt().toLong())
@@ -76,6 +79,7 @@ data class RecordedWorkout(
                 distance = sums(),
                 heartRate = many { time().let { Quantity(it, it, f32().toDouble()) } },
                 route = many { TrackPoint(time(), degrees(), degrees(), f32(), f32()) },
+                ascentMetres = if (remaining >= 4) f32().toDouble() else 0.0,
             )
         }
 

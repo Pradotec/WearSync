@@ -29,6 +29,8 @@ public struct RecordedWorkout: Equatable, Sendable {
     /// Beats per minute, instantaneous.
     public var heartRate: [Quantity]
     public var route: [TrackPoint]
+    /// Metres climbed in all, 0 when the watch did not measure it.
+    public var ascent: Double = 0
 
     init(reading reader: inout ByteReader) throws {
         id = try reader.string()
@@ -68,6 +70,7 @@ public struct RecordedWorkout: Equatable, Sendable {
                 altitude: try float(&$0), accuracy: try float(&$0)
             )
         }
+        if reader.remaining >= 4 { ascent = try float(&reader) }
     }
 
     /// The energy above rest, by the usual definition of rest: one kilocalorie per kilogram and hour.

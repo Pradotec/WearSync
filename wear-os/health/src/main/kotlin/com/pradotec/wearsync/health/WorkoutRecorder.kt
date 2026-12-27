@@ -75,6 +75,14 @@ data class WorkoutState(
     val splits: List<Split> = emptyList(),
     /** Once it ended: the time in each of the [HeartZones], or nothing when the wearer set no maximum. */
     val zoneMs: List<Long> = emptyList(),
+    /** Metres per second right now, null when the watch does not tell. */
+    val speed: Double? = null,
+    val ascentMetres: Double = 0.0,
+    /** Repetitions the watch counted, for strength training. */
+    val repetitions: Long = 0,
+    /** Sets the wearer marked as done, and when the rest under way ends, on the clock of [asOfMs]. */
+    val sets: Int = 0,
+    val restUntilMs: Long? = null,
 ) {
     enum class Phase { STARTING, ACTIVE, PAUSED, SAVED, TOO_SHORT, FAILED }
     enum class Gps { OFF, SEARCHING, FOUND }
@@ -115,6 +123,7 @@ class WorkoutRecorder internal constructor(
 
     /** 0 when the wearer did not set it. */
     @Volatile var maxHeartRate = 0
+    @Volatile var restSeconds = 90
 
     /** A workout was under way when the app stopped. */
     val hasUnfinished: Boolean get() = checkpoint.exists()
@@ -140,6 +149,9 @@ class WorkoutRecorder internal constructor(
             add(DataType.CALORIES)
             if (choice.activity in WITH_DISTANCE) add(DataType.DISTANCE)
             if (gps) add(DataType.LOCATION)
+            if (choice.activity in WITH_DISTANCE) add(DataType.SPEED)
+            if (!choice.indoor) add(DataType.ELEVATION_GAIN)
+            if (choice.activity == WorkoutActivity.STRENGTH) add(DataType.REP_COUNT)
         }
         val able = capabilities.getExerciseTypeCapabilities(choice.type)
         val types = wanted intersect able.supportedDataTypes
@@ -184,6 +196,14 @@ class WorkoutRecorder internal constructor(
             throw e
         } catch (_: Exception) {
             finish(System.currentTimeMillis()) // it had ended already
+        }
+    }
+
+    /** Ends a set and begins the rest, or skips the rest. */
+    fun set() = run("set") {
+        update {
+            val now = SystemClock.elapsedRealtime()
+            if (it.restUntilMs != null && it.restUntilMs > now) it.copy(restUntilMs = null) else it.copy(sets = it.sets + 1, restUntilMs = now + restSeconds * 1_000L)
         }
     }
 
@@ -248,6 +268,9 @@ class WorkoutRecorder internal constructor(
         log.onHeartRate(metrics.getData(DataType.HEART_RATE_BPM).map { point ->
             point.getTimeInstant(boot).toEpochMilli().let { Quantity(it, it, point.value) }
         })
+        log.onAscent(metrics.getData(DataType.ELEVATION_GAIN).sumOf { it.value })
+        val repetitions = metrics.getData(DataType.REP_COUNT).sumOf { it.value }
+        val speed = metrics.getData(DataType.SPEED).lastOrNull()?.value
         log.onRoute(metrics.getData(DataType.LOCATION).map { point ->
             TrackPoint(
                 point.getTimeInstant(boot).toEpochMilli(), point.value.latitude, point.value.longitude, point.value.altitude.toFloat(),
@@ -276,6 +299,9 @@ class WorkoutRecorder internal constructor(
                 heartRate = log.lastHeartRate?.takeIf { beat -> at - beat.startMs < STALE_MS }?.value?.toInt(),
                 distanceMetres = log.distanceMetres,
                 kilocalories = log.kilocalories,
+                speed = (speed ?: it.speed).takeIf { _ -> info.state == ExerciseState.ACTIVE },
+                ascentMetres = log.ascentMetres,
+                repetitions = it.repetitions + repetitions,
             )
         }
         update { state ->
@@ -307,7 +333,7 @@ class WorkoutRecorder internal constructor(
                 phase = if (long) WorkoutState.Phase.SAVED else WorkoutState.Phase.TOO_SHORT, activeMs = done.activeMs,
                 distanceMetres = done.distance.sumOf { part -> part.value }, kilocalories = done.energy.sumOf { part -> part.value },
                 heartRate = done.heartRate.takeIf { beats -> beats.isNotEmpty() }?.map { beat -> beat.value }?.average()?.toInt(),
-                zoneMs = zoneMs,
+                zoneMs = zoneMs, speed = null, restUntilMs = null, ascentMetres = done.ascentMetres,
             )
         }
     }

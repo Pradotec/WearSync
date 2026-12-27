@@ -98,11 +98,13 @@ final class Peer {
             """
         do { send(.weather, try Weather(openMeteo: Data(answer.utf8), now: now).encoded()) } catch { say("error weather") }
         send(.healthRequest, HealthBatch.request(Set(HealthKind.allCases)))
+        send(.loginCodes, LoginCodes.encode([login]))
         send(.watchReportRequest)
         say("shared")
     }
 }
 
+let login = LoginCode(uri: "otpauth://totp/Exemple:camille?secret=JBSWY3DPEHPK3PXP&issuer=Exemple")!
 let peer = Peer()
 while let line = readLine() {
     let words = line.split(separator: " ")
@@ -112,6 +114,7 @@ while let line = readLine() {
     case "approve": peer.approve()
     case "share": peer.share()
     case "rotate": peer.rotate()
+    case "login": say("login", login.code(at: Date(timeIntervalSince1970: Double(words[1]) ?? 0)))
     case "ping": peer.send(.ping, bytes(words[1]))
     default: say("error command")
     }

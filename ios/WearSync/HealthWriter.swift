@@ -207,11 +207,15 @@ final class HealthWriter {
             if !samples.isEmpty { try await builder.addSamples(samples) }
             let events = Self.events(recorded)
             if !events.isEmpty { try await builder.addWorkoutEvents(events) }
-            try await builder.addMetadata([
+            var metadata: [String: Any] = [
                 HKMetadataKeySyncIdentifier: identifier,
                 HKMetadataKeySyncVersion: 1,
                 HKMetadataKeyIndoorWorkout: recorded.isIndoor,
-            ])
+            ]
+            if recorded.ascent.isFinite, recorded.ascent > 0 {
+                metadata[HKMetadataKeyElevationAscended] = HKQuantity(unit: .meter(), doubleValue: recorded.ascent)
+            }
+            try await builder.addMetadata(metadata)
             try await builder.endCollection(at: Self.date(recorded.end))
             workout = try await builder.finishWorkout()
         }

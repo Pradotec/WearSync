@@ -43,6 +43,10 @@
     <queries>
         <package android:name="com.google.android.apps.walletnfcrel" />
         <package android:name="com.android.vending" />
+        <!-- The voice that announces kilometres. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application

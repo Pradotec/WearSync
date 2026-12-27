@@ -204,6 +204,22 @@
     <string name="check_background">Running in the background</string>
     <string name="check_background_good">Not restricted by the watch.</string>
     <string name="check_background_missing">The watch restricts WearSync: allow its battery use in the app settings.</string>
+    <string name="login_codes">Login codes</string>
+    <string name="no_login_codes">Add your accounts in WearSync on the iPhone.</string>
+    <string name="login_codes_need_lock">Set a screen lock on the watch to see your codes: without one, anyone could read them.</string>
+    <string name="seconds_left" translatable="false">%1$d s</string>
+    <string name="on_average">%1$s on average</string>
+    <string name="ascent">%1$d m climbed</string>
+    <string name="repetitions">Repetitions: %1$d</string>
+    <string name="set_done">Set done</string>
+    <string name="skip_rest">Skip the rest</string>
+    <string name="sets_done">Sets: %1$d</string>
+    <string name="resting">Rest %1$s</string>
+    <string name="rest_over">Rest is over</string>
+    <string name="rest_time">Rest between sets: %1$d s</string>
+    <string name="spoken">Spoken kilometres</string>
+    <string name="spoken_detail">With the voice of the watch, on its speaker or your earphones</string>
+    <string name="spoken_split">Kilometre %1$d. %2$d minutes %3$d.</string>
     <string name="goals">Goals</string>
     <string name="goal_steps">Steps: %1$d</string>
     <string name="goal_active">Active minutes: %1$d</string>

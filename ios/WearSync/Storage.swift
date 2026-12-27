@@ -84,6 +84,11 @@ final class Storage {
         set { if newValue.isEmpty { keychain.delete("cards") } else if let data = try? JSONEncoder().encode(newValue) { keychain.write("cards", data) } }
     }
 
+    var loginCodes: [LoginCode] {
+        get { if case .found(let data) = keychain.read("loginCodes") { (try? JSONDecoder().decode([LoginCode].self, from: data)) ?? [] } else { [] } }
+        set { if newValue.isEmpty { keychain.delete("loginCodes") } else if let data = try? JSONEncoder().encode(newValue) { keychain.write("loginCodes", data) } }
+    }
+
     var sharesWeather: Bool {
         get { defaults.bool(forKey: "sharesWeather") }
         set { defaults.set(newValue, forKey: "sharesWeather") }

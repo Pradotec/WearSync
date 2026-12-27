@@ -53,6 +53,8 @@ import com.pradotec.wearsync.protocol.HealthStatus
 import com.pradotec.wearsync.protocol.Card
 import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.HealthSummary
+import com.pradotec.wearsync.protocol.LoginCode
+import com.pradotec.wearsync.protocol.LoginCodes
 import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.KnownApp
 import com.pradotec.wearsync.protocol.LinkStatus
@@ -107,6 +109,7 @@ data class WatchState(
     val healthSummary: HealthSummary? = null,
     val weather: Weather? = null,
     val cards: List<Card> = emptyList(),
+    val loginCodes: List<LoginCode> = emptyList(),
     val mtu: Int = 0,
     val lastPacketAtMs: Long? = null,
     val agenda: Agenda = Agenda(),
@@ -238,7 +241,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val cameraFrame: StateFlow<Bitmap?> = mutableFrame
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -255,6 +258,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         }
         link.start()
         health.workouts.maxHeartRate = storage.goals.maxHeartRate
+        health.workouts.restSeconds = storage.goals.restSeconds
         health.start()
         health.setReminders(storage.reminders)
     }
@@ -320,6 +324,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     fun setGoals(goals: Goals) = handler.post {
         storage.goals = goals
         health.workouts.maxHeartRate = goals.maxHeartRate
+        health.workouts.restSeconds = goals.restSeconds
         update { it.copy(goals = goals) }
     }
 
@@ -684,6 +689,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.LOGIN_CODES -> {
+                val codes = LoginCodes.decode(message.payload)
+                storage.loginCodes = codes
+                update { it.copy(loginCodes = codes) }
+            }
             MessageType.WATCH_REPORT_REQUEST -> sendReport()
             MessageType.CARDS -> {
                 val cards = Cards.decode(message.payload)
@@ -739,7 +749,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
-                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(),
+                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(),
                 quickReplies = quickReplies(), camera = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }

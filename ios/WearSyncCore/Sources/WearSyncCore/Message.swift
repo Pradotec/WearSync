@@ -72,6 +72,7 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let weather = Self(rawValue: 0x0084)
     public static let weatherRequest = Self(rawValue: 0x0085)
     public static let cards = Self(rawValue: 0x0086)
+    public static let loginCodes = Self(rawValue: 0x0087)
     public static let cameraStatus = Self(rawValue: 0x0090)
     public static let cameraFrame = Self(rawValue: 0x0091)
     public static let cameraFrameRequest = Self(rawValue: 0x0092)

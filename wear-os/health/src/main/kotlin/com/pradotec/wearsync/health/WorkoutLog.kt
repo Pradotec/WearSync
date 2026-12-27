@@ -12,6 +12,8 @@ internal class WorkoutLog(private val begun: RecordedWorkout) {
     private val distance = Sum(begun.distance)
     private val heartRate = begun.heartRate.toMutableList()
     private val route = begun.route.toMutableList()
+    var ascentMetres = begun.ascentMetres
+        private set
     private val beats = SampleThinner(SAMPLE_MS)
     private var pausedAtMs: Long? = null
 
@@ -26,6 +28,8 @@ internal class WorkoutLog(private val begun: RecordedWorkout) {
     fun onEnergy(items: List<Quantity>) = energy.add(items)
     fun onDistance(items: List<Quantity>) = distance.add(items)
     fun onHeartRate(items: List<Quantity>) { heartRate += beats.reduce(items.filter { it.value > 0 }) }
+
+    fun onAscent(metres: Double) { if (metres > 0) ascentMetres += metres }
 
     /** Places too vague to draw a path are left out. */
     fun onRoute(points: List<TrackPoint>) = points.sortedBy { it.atMs }.forEach {
@@ -46,7 +50,7 @@ internal class WorkoutLog(private val begun: RecordedWorkout) {
         val open = pausedAtMs?.takeIf { it < endMs }?.let { Pause(it, endMs) }
         return begun.copy(
             endMs = endMs, pauses = pauses + listOfNotNull(open), energy = energy.items(), distance = distance.items(),
-            heartRate = heartRate.toList(), route = route.toList(),
+            heartRate = heartRate.toList(), route = route.toList(), ascentMetres = ascentMetres,
         )
     }
 
