@@ -12,6 +12,7 @@ import time
 import xml.etree.ElementTree as ElementTree
 
 import iphone_app
+import real_app
 from fake_iphone import FakeIphone, Notification
 
 PACKAGE = "com.pradotec.wearsync"
@@ -345,6 +346,47 @@ async def sleeping_call(phone, caller, rest):
     own = await aside(own_vibrations)
     log(f"vibration of the call: {own[-1:]}")
     assert own and "RINGTONE" in own[-1] and "ignored" not in own[-1], "the call did not vibrate"
+
+
+async def real_iphone_code(phone):
+    """The iPhone app's own code pairs with the watch, shares everything, renews its keys and comes back."""
+    app = real_app.RealApp(log)
+    await app.launch()
+    await open_home()
+    await tap("Réglages", scrolls=12)
+    await tap("Associer un autre iPhone")
+    await app.connect(phone.connection)
+    code = (await until("the iPhone shows a code", lambda: app.last("code "), 20))[5:]
+    await see(f"{code[:3]} {code[3:]}")
+    app.command("approve")
+    await tap("Oui, associer")
+    await until("both trust each other", lambda: app.last("open new"), 20)
+    app.command("share")
+    await until("the watch sent its check", lambda: app.last("got report"), 30)
+    await until("everything is written", lambda: app.outgoing.empty(), 30)
+    log(f"{app.sent} bytes to the watch")
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.AGENDA")
+    await see("Rendez-vous 0", 15)
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WEATHER")
+    await see("Ressenti 11°", 15)
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CARDS")
+    await see("Marché", 15)
+    app.command("rotate")
+    await until("the keys were renewed", lambda: app.events.count("open known") == 1, 20)
+    app.command("ping 0102")
+    await until("the watch still answers", lambda: app.last("got pong 0102"), 10)
+
+    # Out of range, then back: without any code this time.
+    await phone.disconnect()
+    await asyncio.sleep(3)
+    phone.subscribed.clear()
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 60)
+    await app.connect(phone.connection)
+    await until("they know each other again", lambda: app.events.count("open known") == 2, 30)
+    app.command("ping 0304")
+    await until("the watch answers", lambda: app.last("got pong 0304"), 10)
+    assert not (wrong := [line for line in app.events if line.startswith(("error", "failed"))]), wrong
 
 
 async def everyday_apps(phone):
@@ -818,7 +860,7 @@ async def written_messages(phone):
     await aside(screenshot, "26-written")
 
 
-PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "calls": placed_calls}
+PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "calls": placed_calls}
 
 
 async def main():

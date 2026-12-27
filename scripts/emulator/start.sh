@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Starts a Wear OS 6 emulator, as the OnePlus Watch 4 runs, and waits until it is usable.
+# Starts a Wear OS emulator and waits until it is usable: Wear OS 6, as the OnePlus Watch 4 is sold with, unless
+# WEAR_API asks for another, such as 37.2 for Wear OS 7.1.
 set -euo pipefail
-image='system-images;android-36;android-wear-signed;x86_64'
+image="system-images;android-${WEAR_API:-36};android-wear-signed;x86_64"
 export PATH=$PATH:$ANDROID_HOME/platform-tools
 sdkmanager=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
 yes | "$sdkmanager" --licenses >/dev/null || true
