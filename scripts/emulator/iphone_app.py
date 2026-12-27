@@ -113,12 +113,13 @@ def workout(batch):
         size = struct.calcsize(record)
         lists.append([struct.unpack_from(record, batch, at + 2 + i * size) for i in range(count)])
         at += 2 + count * size
+    ascent, at = struct.unpack_from(">f", batch, at)[0], at + 4
     assert at == len(batch), "unread bytes"
     pauses, energy, distance, beats, route = lists
     return {
         "activity": activity, "active": (end - start - sum(b - a for a, b in pauses)) / 1000, "pauses": len(pauses),
         "kcal": round(sum(e[2] for e in energy), 1), "metres": round(sum(d[2] for d in distance)), "heart rates": len(beats),
-        "places": len(route),
+        "places": len(route), "climbed": round(ascent),
     }
 
 
