@@ -55,7 +55,7 @@ object WatchCheck {
         sleep(facts),
         measured(facts, R.string.check_heart, HealthKind.HEART_RATE),
         measured(facts, R.string.check_steps, HealthKind.STEPS),
-        if (facts.hasGps) Verdict(R.string.check_gps, Grade.GOOD, R.string.check_gps_good) else Verdict(R.string.check_gps, Grade.MISSING, R.string.check_gps_missing),
+        if (facts.hasGps) Verdict(R.string.check_gps, Grade.GOOD, R.string.check_gps_good) else Verdict(R.string.check_gps, Grade.UNKNOWN, R.string.check_gps_missing),
         when {
             !facts.canPay -> Verdict(R.string.check_pay, Grade.MISSING, R.string.no_nfc)
             !facts.hasWallet -> Verdict(R.string.check_pay, Grade.PARTIAL, R.string.wallet_missing)

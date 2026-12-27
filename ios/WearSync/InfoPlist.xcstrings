@@ -136,6 +136,23 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync commande votre Home Assistant depuis votre montre, si vous le configurez."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync controls your Home Assistant from your watch, if you set it up."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

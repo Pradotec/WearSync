@@ -20,6 +20,13 @@
 	<string>WearSync shows the weather of your area on your watch, if you turn it on. Only a rounded position is sent.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>WearSync controls your Home Assistant from your watch, if you set it up.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>

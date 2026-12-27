@@ -53,6 +53,8 @@ import com.pradotec.wearsync.protocol.HealthStatus
 import com.pradotec.wearsync.protocol.Card
 import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.HealthSummary
+import com.pradotec.wearsync.protocol.Home
+import com.pradotec.wearsync.protocol.HomeCommand
 import com.pradotec.wearsync.protocol.LoginCode
 import com.pradotec.wearsync.protocol.LoginCodes
 import com.pradotec.wearsync.protocol.Weather
@@ -110,6 +112,8 @@ data class WatchState(
     val weather: Weather? = null,
     val cards: List<Card> = emptyList(),
     val loginCodes: List<LoginCode> = emptyList(),
+    /** In memory only: an old state would be a guess. */
+    val home: Home = Home(),
     val mtu: Int = 0,
     val lastPacketAtMs: Long? = null,
     val agenda: Agenda = Agenda(),
@@ -310,6 +314,13 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** An iPhone app that does not share it, or a locked iPhone, does not answer. */
     fun requestHealthSummary() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HEALTH_SUMMARY_REQUEST)) }
+
+    fun requestHome() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.HOME_REQUEST)) }
+
+    /** The iPhone answers with the new state, once the home has it. */
+    fun controlHome(id: String, command: HomeCommand) = handler.post {
+        if (channel.isEstablished) perform(channel.send(MessageType.HOME_COMMAND, Home.command(id, command)))
+    }
 
     /** Only an iPhone app whose user turned the weather on answers. */
     fun requestWeather() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.WEATHER_REQUEST)) }
@@ -689,6 +700,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.HOME_ITEMS -> Home.decode(message.payload).let { home -> update { it.copy(home = home) } }
             MessageType.LOGIN_CODES -> {
                 val codes = LoginCodes.decode(message.payload)
                 storage.loginCodes = codes
@@ -749,7 +761,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             it.copy(
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
-                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(),
+                favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(), home = Home(),
                 quickReplies = quickReplies(), camera = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }

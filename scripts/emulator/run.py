@@ -370,6 +370,17 @@ async def real_iphone_code(phone):
     await see("Ressenti 11°", 15)
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.CARDS")
     await see("Marché", 15)
+    # The home: what is touched reaches the iPhone, whose answer lights the button.
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HOME")
+    await see("Éteint", 15)
+    await aside(screenshot, "70-home")
+    await tap("Salon")
+    await until("the iPhone got the command", lambda: app.last("got home light.salon main"), 10)
+    await see("Allumé", 10)
+    await scroll_to("Dehors", 6)
+    await aside(screenshot, "71-home")
+    await tap("Volet, Ouvrir")
+    await until("the iPhone got the other one", lambda: app.last("got home cover.volet up"), 10)
     # The second factors: hidden without a lock, then the same as the iPhone's for the same moment.
     codes = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.LOGIN_CODES"
     await aside(shell, codes)

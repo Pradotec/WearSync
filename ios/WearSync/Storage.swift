@@ -89,6 +89,22 @@ final class Storage {
         set { if newValue.isEmpty { keychain.delete("loginCodes") } else if let data = try? JSONEncoder().encode(newValue) { keychain.write("loginCodes", data) } }
     }
 
+    var homeAddress: String? {
+        get { defaults.string(forKey: "homeAddress") }
+        set { defaults.set(newValue, forKey: "homeAddress") }
+    }
+
+    /// Opens the user's home: in the Keychain, and never sent to the watch.
+    var homeToken: String? {
+        get { if case .found(let data) = keychain.read("homeToken") { String(decoding: data, as: UTF8.self) } else { nil } }
+        set { if let newValue { keychain.write("homeToken", Data(newValue.utf8)) } else { keychain.delete("homeToken") } }
+    }
+
+    var homeItems: [String] {
+        get { decode("homeItems") ?? [] }
+        set { encode(newValue, "homeItems") }
+    }
+
     var sharesWeather: Bool {
         get { defaults.bool(forKey: "sharesWeather") }
         set { defaults.set(newValue, forKey: "sharesWeather") }

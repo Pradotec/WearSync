@@ -114,6 +114,32 @@ final class WearSyncUITests: XCTestCase {
         picture("19-cards")
     }
 
+    /// With the server of scripts/home-assistant/fake.py, at an address of the local network and without encryption.
+    func testHomeAssistant() throws {
+        guard let address = ProcessInfo.processInfo.environment["HOME_ADDRESS"] else { throw XCTSkip("no server") }
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
+        open("Réglages", in: app)
+        app.buttons["Home Assistant"].tap()
+        let field = app.textFields["homeassistant.local"], key = app.secureTextFields["Clé d’accès"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(address)
+        key.tap()
+        key.typeText("fausse")
+        app.buttons["Connecter"].tap()
+        XCTAssertTrue(app.staticTexts["Home Assistant refuse cette clé."].waitForExistence(timeout: 20))
+        picture("21-home-refused")
+        key.tap()
+        key.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "cle-de-test")
+        app.buttons["Connecter"].tap()
+        let lamp = app.buttons.containing(NSPredicate(format: "label CONTAINS 'light.salon'")).firstMatch
+        XCTAssertTrue(lamp.waitForExistence(timeout: 20))
+        lamp.tap()
+        XCTAssertTrue(app.staticTexts["Salon"].waitForExistence(timeout: 5))
+        picture("22-home-connected")
+    }
+
     /// The service may refuse GitHub's machines: either answer must be shown.
     func testWeather() {
         let app = launch()

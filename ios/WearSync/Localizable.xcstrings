@@ -34,6 +34,16 @@
         }
       }
     },
+    "Access key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé d’accès"
+          }
+        }
+      }
+    },
     "Active energy": {
       "extractionState": "manual",
       "localizations": {
@@ -72,6 +82,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter un compte"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse"
           }
         }
       }
@@ -357,12 +377,32 @@
         }
       }
     },
+    "Check the address and the key. Outside your home, the address must begin with https.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez l’adresse et la clé. Hors de chez vous, l’adresse doit commencer par https."
+          }
+        }
+      }
+    },
     "Choose a picture or screenshot": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Choisir une photo ou une capture d’écran"
+          }
+        }
+      }
+    },
+    "Choose below what the watch shows.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez ci-dessous ce que la montre affiche."
           }
         }
       }
@@ -396,6 +436,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comparez les codes"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter"
           }
         }
       }
@@ -637,6 +687,16 @@
         }
       }
     },
+    "Forget Home Assistant": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oublier Home Assistant"
+          }
+        }
+      }
+    },
     "Forget this watch?": {
       "extractionState": "manual",
       "localizations": {
@@ -735,6 +795,36 @@
         }
       }
     },
+    "Home Assistant": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant"
+          }
+        }
+      }
+    },
+    "Home Assistant refuses this key.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant refuse cette clé."
+          }
+        }
+      }
+    },
+    "In Home Assistant, open your profile > Security > Long-lived access tokens, and create one for WearSync. An address outside your home must begin with https.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans Home Assistant, ouvrez votre profil > Sécurité > Jetons d’accès longue durée, et créez-en un pour WearSync. Une adresse hors de chez vous doit commencer par https."
+          }
+        }
+      }
+    },
     "In Settings > Bluetooth, tap ⓘ next to your watch and turn on Share System Notifications.": {
       "extractionState": "manual",
       "localizations": {
@@ -774,6 +864,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clé"
+          }
+        }
+      }
+    },
+    "Key refused": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé refusée"
           }
         }
       }
@@ -949,12 +1049,12 @@
         }
       }
     },
-    "No account, no analytics. Only the weather, if you turn it on, uses the Internet.": {
+    "No account, no analytics. Only the weather and your own Home Assistant, if you turn them on, use the network.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas de compte, pas de statistiques. Seule la météo, si vous l’activez, utilise Internet."
+            "value": "Pas de compte, pas de statistiques. Seuls la météo et votre propre Home Assistant, si vous les activez, utilisent le réseau."
           }
         }
       }
@@ -1042,6 +1142,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non fourni par cette montre"
+          }
+        }
+      }
+    },
+    "Not reachable": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Injoignable"
+          }
+        }
+      }
+    },
+    "Nothing answers at this address. If iOS asked to find devices on your network, it must be allowed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne répond à cette adresse. Si iOS a demandé à chercher les appareils de votre réseau, il faut l’autoriser."
           }
         }
       }
@@ -1140,6 +1260,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activé"
+          }
+        }
+      }
+    },
+    "On the watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur la montre"
           }
         }
       }
@@ -1367,6 +1497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scanner avec l’appareil photo"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher"
           }
         }
       }
@@ -1656,6 +1796,16 @@
         }
       }
     },
+    "The key stays in this iPhone's Keychain. It goes to your Home Assistant only, never to the watch.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clé reste dans le trousseau de cet iPhone. Elle ne va qu’à votre Home Assistant, jamais à la montre."
+          }
+        }
+      }
+    },
     "The next seven days go to your watch, nowhere else. You can add and complete reminders there.": {
       "extractionState": "manual",
       "localizations": {
@@ -1707,6 +1857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La montre n’a pas pu prouver son identité. Oubliez-la et associez-la de nouveau."
+          }
+        }
+      }
+    },
+    "The watch goes through this iPhone. Locks can be locked from it, not unlocked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre passe par cet iPhone. Elle peut verrouiller une serrure, pas la déverrouiller."
           }
         }
       }
@@ -1781,6 +1941,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ils sont différents"
+          }
+        }
+      }
+    },
+    "This address does not answer like Home Assistant.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette adresse ne répond pas comme Home Assistant."
           }
         }
       }
@@ -2130,12 +2300,12 @@
         }
       }
     },
-    "Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. It is the only thing WearSync sends on the Internet, and only when this is on.": {
+    "Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. WearSync sends nothing else to a service on the Internet, and only when this is on.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre position, arrondie à environ 10 kilomètres, va à Open-Meteo, un service météo. C’est la seule chose que WearSync envoie sur Internet, et seulement si ce réglage est activé."
+            "value": "Votre position, arrondie à environ 10 kilomètres, va à Open-Meteo, un service météo. WearSync n’envoie rien d’autre à un service sur Internet, et seulement si ce réglage est activé."
           }
         }
       }
@@ -2202,6 +2372,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre montre doit afficher le même code. Si ce n’est pas le cas, quelqu’un interfère peut-être : n’associez pas."
+          }
+        }
+      }
+    },
+    "homeassistant.local": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "homeassistant.local"
           }
         }
       }

@@ -7,7 +7,7 @@
 > it installs, opens and is offered access to Apple Health; nothing else is confirmed there. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
-No account, no analytics. The watch app has no Internet permission. The iPhone app uses the Internet only for the weather,
+No account, no analytics. The watch app has no Internet permission. The iPhone app uses the network only for your own Home Assistant and the weather,
 if you turn it on.
 
 ## Features
@@ -32,6 +32,7 @@ if you turn it on.
 | Weather, on the watch and its face | written | off by default; a rounded position goes to Open-Meteo |
 | Loyalty cards and tickets, as codes on the watch | written | nine kinds of codes, also without the iPhone; not for payments |
 | Login codes (TOTP) worked out by the watch | written | only with a screen lock on the watch |
+| Home Assistant from the watch: lights, scenes, covers, heating, sensors | written | through the iPhone; tried with a real Home Assistant server; locks can be locked, not unlocked |
 | Strength sets with their rest, live pace, ascent, spoken kilometres | written | what the watch measures; a voice installed on it |
 | Heart rate on demand | written | without medical value |
 | Your own short answers | written | set in the iPhone app |

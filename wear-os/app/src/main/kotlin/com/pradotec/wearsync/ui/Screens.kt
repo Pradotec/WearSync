@@ -86,6 +86,7 @@ import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.protocol.AgendaItem
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
+import com.pradotec.wearsync.protocol.Home
 import com.pradotec.wearsync.protocol.WatchReport
 import java.time.Instant
 import java.time.LocalDate
@@ -135,6 +136,7 @@ internal object Route {
     const val CARDS = "cards"
     const val CARD = "card"
     const val LOGIN_CODES = "loginCodes"
+    const val HOME_CONTROL = "homeControl"
     const val PAST_WORKOUT = "pastWorkout"
     const val NEW_REMINDER = "newReminder"
     const val SETTINGS = "settings"
@@ -203,6 +205,7 @@ fun WatchApp(
             composable(Route.AGENDA) { AgendaScreen(state, core) { navigation.navigate(Route.NEW_REMINDER) } }
             composable(Route.CARDS) { CardsScreen(state) { navigation.navigate("${Route.CARD}/$it") } }
             composable("${Route.CARD}/{index}") { entry -> CardScreen(entry.arguments?.getString("index")?.toIntOrNull()?.let(state.cards::getOrNull)) }
+            composable(Route.HOME_CONTROL) { HomeControlScreen(state, core) }
             composable(Route.LOGIN_CODES) { LoginCodesScreen(state) }
             composable(Route.CHECK) { CheckScreen(state, core) }
             composable(Route.WEATHER) { WeatherScreen(state, core) }
@@ -305,6 +308,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
             action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }) { open(Route.AGENDA) }
             action(R.string.weather, detail = state.weather?.takeIf { it.isFresh(System.currentTimeMillis()) }?.let { { "${degrees(it.temperature)} · ${stringResource(sky(it.code))}" } }) { open(Route.WEATHER) }
             action(R.string.cards) { open(Route.CARDS) }
+            if (state.home.status != Home.Status.OFF) action(R.string.home) { open(Route.HOME_CONTROL) }
             if (state.loginCodes.isNotEmpty()) action(R.string.login_codes) { open(Route.LOGIN_CODES) }
             action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }
             action(R.string.calls) { open(Route.CALLS) }

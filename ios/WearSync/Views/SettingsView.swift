@@ -11,6 +11,7 @@ struct SettingsView: View {
             Section {
                 NavigationLink("Cards and tickets") { CardsView() }
                 NavigationLink("Login codes") { LoginCodesView() }
+                NavigationLink("Home Assistant") { HomeSettingsView() }
             }
             Section {
                 Toggle("Show on watch", isOn: Binding { model.agenda.isEnabled } set: { model.agenda.setEnabled($0) })
@@ -41,7 +42,7 @@ struct SettingsView: View {
             } header: {
                 Text("Weather")
             } footer: {
-                Text("Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. It is the only thing WearSync sends on the Internet, and only when this is on.")
+                Text("Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. WearSync sends nothing else to a service on the Internet, and only when this is on.")
             }
             Section {
                 switch permission {
@@ -74,7 +75,7 @@ struct SettingsView: View {
             Section("Privacy and security") {
                 Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")
                 Label("Health data goes between the watch and Apple Health, nowhere else.", systemImage: "heart.text.square")
-                Label("No account, no analytics. Only the weather, if you turn it on, uses the Internet.", systemImage: "network.slash")
+                Label("No account, no analytics. Only the weather and your own Home Assistant, if you turn them on, use the network.", systemImage: "network.slash")
                 Label("Messages between the apps are encrypted end to end, with new keys for every connection.", systemImage: "lock.fill")
             }
             Section {

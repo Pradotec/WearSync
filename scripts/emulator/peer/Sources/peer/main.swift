@@ -21,6 +21,11 @@ final class Peer {
     private var fragmenter = Fragmenter()
     private var reassembler = Reassembler()
     private var available = 20
+    private var lamps = try! JSONDecoder().decode([HomeItem].self, from: Data("""
+        [{"id":"light.salon","name":"Salon","kind":1,"state":"off","isOn":false,"step":1,"range":[0,1]},
+         {"id":"cover.volet","name":"Volet","kind":3,"state":"closed","isOn":false,"step":1,"range":[0,1]},
+         {"id":"sensor.dehors","name":"Dehors","kind":6,"state":"4.2 °C","isOn":false,"step":1,"range":[0,1]}]
+        """.utf8))
 
     /// As `WatchLink` does for each connection.
     func start(available: Int) {
@@ -70,6 +75,14 @@ final class Peer {
                 send(.healthAck, batch.acknowledgement)
             case .watchReport: say("got report", try WatchReport(decoding: message.payload).lines.map { "\($0.title)=\($0.grade)" }.joined(separator: ","))
             case .reminderAdd: say("got reminder", try NewReminder(decoding: message.payload).title)
+            case .homeCommand:
+                let (id, command) = try HomeCommand.decode(message.payload)
+                say("got home", id, command)
+                for index in lamps.indices where lamps[index].id == id && command == .main {
+                    lamps[index].isOn.toggle()
+                    lamps[index].state = lamps[index].isOn ? "on" : "off"
+                }
+                send(.homeItems, HomeItems.encode(.connected, lamps))
             case .pong: say("got pong", hex(message.payload))
             default: say("got", message.type.rawValue)
             }
@@ -99,6 +112,7 @@ final class Peer {
         do { send(.weather, try Weather(openMeteo: Data(answer.utf8), now: now).encoded()) } catch { say("error weather") }
         send(.healthRequest, HealthBatch.request(Set(HealthKind.allCases)))
         send(.loginCodes, LoginCodes.encode([login]))
+        send(.homeItems, HomeItems.encode(.connected, lamps))
         send(.watchReportRequest)
         say("shared")
     }
