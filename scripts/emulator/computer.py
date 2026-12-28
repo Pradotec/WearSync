@@ -11,6 +11,8 @@ from bumble.pairing import PairingConfig, PairingDelegate
 from bumble.sdp import SDP_ALL_ATTRIBUTES_RANGE, Client
 from bumble.transport import open_transport
 
+IPHONE = 0x5A020C  # the class of the fake iPhone, which is visible as well
+
 
 class Computer:
     def __init__(self, log):
@@ -37,7 +39,7 @@ class Computer:
 
         def on_result(address, class_of_device, data, rssi):
             self.log(f"the computer sees a device of class {class_of_device:#x}")
-            if not found.done():
+            if class_of_device != IPHONE and not found.done():
                 found.set_result(address)
 
         self.device.on("inquiry_result", on_result)
