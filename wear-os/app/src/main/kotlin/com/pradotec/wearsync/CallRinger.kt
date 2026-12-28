@@ -57,6 +57,12 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         onChange(null)
     }
 
+    /** Turns the screen on after [wakeInMs], and keeps the watch awake until then and a little after. */
+    fun wake(wakeInMs: Long) {
+        power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:alarm-soon").acquire(wakeInMs + WAKE_MS)
+        handler.postDelayed(::wakeScreen, wakeInMs)
+    }
+
     /** The call screen keeps it on afterwards. */
     @Suppress("DEPRECATION") // Its replacement needs an activity already on screen.
     private fun wakeScreen() = power

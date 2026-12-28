@@ -213,7 +213,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val remote = ComputerRemote(context, handler) { storage.phoneAddress }
     /** Alarms go on without an iPhone, and when the user forgets it. */
     val clock = Clock(
-        context, storage, handler, onChange = { clock -> update { it.copy(clock = clock) } }, ring = { ring, sound -> notifier.alarm(ring, sound) }, missed = { notifier.alarmMissed(it) },
+        context, storage, handler, onChange = { clock -> update { it.copy(clock = clock) } }, ring = ::ring, missed = { notifier.alarmMissed(it) },
     )
     private val separation = Separation(context, handler, notifier::phoneLeftBehind)
     private val phoneBattery = LowBattery()
@@ -221,6 +221,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     /** The ambient mode of Wear OS is a "dream" for Android. */
     private var dreaming = false
     private var dreamingSinceMs = 0L
+    private var alarm: Pair<Ring, Boolean>? = null
+    private val showAlarm = Runnable { alarm?.let { (ring, sound) -> notifier.alarm(ring, sound) } }
     private var held: List<InboxChange>? = null
     private val release = Runnable { releaseUnlessDreaming() }
     private val giveUp = Runnable { releaseHeld() }
@@ -492,6 +494,17 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         if (lists == mutable.value.lists) return
         storage.lists = lists
         update { it.copy(lists = lists) }
+    }
+
+    /** As for a call, Wear OS loses the screen of an alarm that comes before the watch is really awake. */
+    private fun ring(ring: Ring?, sound: Boolean) {
+        handler.removeCallbacks(showAlarm)
+        alarm = ring?.to(sound)
+        if (ring == null) return notifier.alarm(null, sound)
+        if (!dreaming && ringer.isScreenOn) return showAlarm.run()
+        val wakeIn = (FALL_ASLEEP_MS - if (dreaming) SystemClock.elapsedRealtime() - dreamingSinceMs else 0).coerceAtLeast(0)
+        ringer.wake(wakeIn)
+        handler.postDelayed(showAlarm, wakeIn + WAKE_UP_MS)
     }
 
     /** Inexact, which needs no permission and lets the watch group its work. */
