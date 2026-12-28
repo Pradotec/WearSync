@@ -186,11 +186,13 @@ class WeatherComplication : ComplicationDataSourceService() {
     }
 }
 
+private const val NO_TIME = "–"
+
 /** The next event or reminder of the iPhone, for any watch face. */
 class NextEventComplication : ComplicationDataSourceService() {
     override fun onComplicationRequest(request: ComplicationRequest, listener: ComplicationRequestListener) {
         val now = System.currentTimeMillis()
-        val nothing = data(request.complicationType, "–", getString(R.string.nothing_planned)) ?: return listener.onComplicationData(null)
+        val nothing = data(request.complicationType, NO_TIME, getString(R.string.nothing_planned)) ?: return listener.onComplicationData(null)
         val entries = Surfaces.schedule(core.state.value.agenda, now).mapNotNull { slot ->
             data(request.complicationType, slot.item, now)
                 ?.let { TimelineEntry(TimeInterval(Instant.ofEpochMilli(slot.fromMs), Instant.ofEpochMilli(slot.untilMs)), it) }
@@ -211,7 +213,7 @@ class NextEventComplication : ComplicationDataSourceService() {
                 .setTapAction(open(MainActivity.ACTION_AGENDA))
                 .build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(plain(title), description)
-                .setTitle(plain(time))
+                .apply { if (time != NO_TIME) setTitle(plain(time)) }
                 .setMonochromaticImage(complicationImage(R.drawable.ic_agenda))
                 .setTapAction(open(MainActivity.ACTION_AGENDA))
                 .build()

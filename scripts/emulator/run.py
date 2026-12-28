@@ -1267,13 +1267,14 @@ async def surfaces(phone):
     await asyncio.sleep(5)
     await aside(screenshot, "113-ambient")
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
-    for index, (tile, words) in enumerate((("PhoneTile", "Rien de prévu"), ("FitnessTile", "Entraînement"), ("ShortcutsTile", "Trouver"))):
+    # The one just added comes first.
+    for tile, words in (("PhoneTile", "Rien de prévu"), ("FitnessTile", "Entraînement"), ("ShortcutsTile", "Trouver")):
         log((await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {PACKAGE}/.{tile}", False)).strip()[-120:])
         await asyncio.sleep(3)
         # The one shown before would stay.
         await aside(shell, "input keyevent KEYCODE_HOME")
         await asyncio.sleep(2)
-        await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {index}", False)
+        await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0", False)
         await see(words, 20)
         await asyncio.sleep(1)
         await aside(screenshot, f"114-tile-{tile}")
