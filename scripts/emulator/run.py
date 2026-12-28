@@ -1357,8 +1357,14 @@ async def updated(phone):
     phone.subscribed.clear()
     await aside(adb, "install", "-r", apk)
     await until("the app is back by itself", lambda: alive() not in ("", before), 60)
-    # Android keeps the link to the iPhone meanwhile, and the new version takes it over.
-    await asyncio.wait_for(phone.subscribed.wait(), 60)
+    # The new version takes over the link to the iPhone if Android kept it. Otherwise iOS connects again by itself.
+    try:
+        await asyncio.wait_for(phone.subscribed.wait(), 20)
+        log("the link was kept")
+    except TimeoutError:
+        await phone.connect()
+        await asyncio.wait_for(phone.subscribed.wait(), 90)
+        log("the link was made again")
     log("ok: it knows the iPhone again, without pairing")
     await asyncio.sleep(10)
     lines = [line for line in (await aside(shell, "logcat -d -s WearSync:I", False)).splitlines() if "watch face" in line]
