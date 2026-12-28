@@ -161,6 +161,17 @@
         }
       }
     },
+    "Allow speech recognition for WearSync in iOS Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez la reconnaissance vocale pour WearSync dans les Réglages d’iOS."
+          }
+        }
+      }
+    },
     "Allow the location in Settings": {
       "localizations": {
         "fr": {
@@ -1108,6 +1119,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore de montre"
+          }
+        }
+      }
+    },
+    "No words were recognized in this note.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun mot n’a été reconnu dans cette note."
           }
         }
       }
@@ -2082,6 +2104,17 @@
         }
       }
     },
+    "This iPhone cannot write down your language without sending it to a server, which WearSync does not do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet iPhone ne sait pas transcrire votre langue sans l’envoyer à un serveur, ce que WearSync ne fait pas."
+          }
+        }
+      }
+    },
     "This is not the code of a login that changes with time.": {
       "localizations": {
         "fr": {
@@ -2413,6 +2446,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entraînements"
+          }
+        }
+      }
+    },
+    "Write it down": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcrire"
           }
         }
       }

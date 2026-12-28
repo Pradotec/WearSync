@@ -98,5 +98,8 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-54 Home Assistant | Set it up on the iPhone, choose a light, a cover and a thermostat; control them from the watch, iPhone locked; then away from home | Each acts within seconds and shows its new state; away from home, an https address is needed |
 | T-55 Route | Add a GPX file, choose it on the watch, walk it, leave it by 100 m, come back, finish; screen off | Vibrates when off the route, back on it and at the end; the arrow points the right way |
 | T-56 Voice notes | Record one near the iPhone, one far from it, one of five minutes, one interrupted by a call; listen on both devices; share one | Each arrives whole and clear, within a minute once connected; the call ends the note, which is kept |
+| T-57 Noticed outings | Turn it on in Health > Reminders; walk 15 min, then on another day run 8 min | One notification each time; it opens the workouts; none during a recorded workout |
+| T-58 VO₂ max | Record an outdoor run of 20 min | The summary shows a value only if the watch gives one, and it reaches Apple Health |
+| T-59 Computer remote | Add a Windows PC, a Mac and a television in turn; turn slides, change the sound, use the touchpad and the crown; then place a call from the watch | Every key acts once; the iPhone keeps its own keyboard and its notifications; calls still work with the computer paired |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

@@ -38,10 +38,14 @@ import Testing
         #expect(note.id == 7000 && note.durationMs == 1500)
         #expect(try Data(contentsOf: note.file) == audio)
 
+        #expect(note.text == nil)
+        try folder.keep("Acheter du pain", for: note)
+        #expect(folder.notes().first?.text == "Acheter du pain" && folder.notes().count == 1)
+
         // The watch missed the answer.
         #expect(try folder.offered(offer(7000, 25)) == .saved(id: 7000))
         try folder.delete(note)
-        #expect(folder.notes().isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: place.path).isEmpty)
     }
 
     @Test func aNoteDeletedOnTheWatchLeavesNothing() throws {

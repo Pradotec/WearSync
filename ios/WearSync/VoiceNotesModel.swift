@@ -7,6 +7,9 @@ import WearSyncCore
 final class VoiceNotesModel: NSObject {
     private(set) var notes: [VoiceNote] = []
     private(set) var playing: UInt64?
+    private(set) var transcribing: UInt64?
+    /// Why the last note was not written down.
+    var problem: String?
 
     @ObservationIgnored private let folder: VoiceNoteFolder
     @ObservationIgnored private let log: DiagnosticsLog
@@ -42,6 +45,28 @@ final class VoiceNotesModel: NSObject {
         if playing == note.id { stop() }
         try? folder.delete(note)
         refresh()
+    }
+
+    func transcribe(_ note: VoiceNote) {
+        guard transcribing == nil else { return }
+        transcribing = note.id
+        problem = nil
+        Task {
+            defer { transcribing = nil }
+            do {
+                let text = try await Transcriber.text(of: note.file)
+                // It may have been deleted meanwhile.
+                guard notes.contains(where: { $0.id == note.id }) else { return }
+                try folder.keep(text, for: note)
+                refresh()
+            } catch Transcriber.Problem.notAllowed {
+                problem = String(localized: "Allow speech recognition for WearSync in iOS Settings.")
+            } catch Transcriber.Problem.nothingHeard {
+                problem = String(localized: "No words were recognized in this note.")
+            } catch {
+                problem = String(localized: "This iPhone cannot write down your language without sending it to a server, which WearSync does not do.")
+            }
+        }
     }
 
     func play(_ note: VoiceNote) {

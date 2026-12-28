@@ -34,7 +34,10 @@ if you turn it on.
 | Login codes (TOTP) worked out by the watch | written | only with a screen lock on the watch |
 | Home Assistant from the watch: lights, scenes, covers, heating, sensors | written | through the iPhone; tried with a real Home Assistant server; locks can be locked, not unlocked |
 | GPX routes to follow during a workout | written | a line and an arrow, without a map; vibrates off the route |
-| Voice notes from the watch to the iPhone | written | also far from the iPhone, sent later; five minutes each; no transcription |
+| Voice notes from the watch to the iPhone | written | also far from the iPhone, sent later; five minutes each; written down on the iPhone on request, without a server |
+| Computer remote: slides, media keys, touchpad | written | the watch as a Bluetooth keyboard and mouse, if its maker allows it; no part for the iPhone |
+| Noticing a walk or a run, to offer to record it | written | from the steps, so not cycling; off at first |
+| VO₂ max and respiratory rate to Apple Health | written | only if the watch, or an app on it, works them out |
 | Strength sets with their rest, live pace, ascent, spoken kilometres | written | what the watch measures; a voice installed on it |
 | Heart rate on demand | written | without medical value |
 | Your own short answers | written | set in the iPhone app |

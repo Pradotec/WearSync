@@ -11,9 +11,8 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 ## Next
 
-The aim is to replace an Apple Watch as far as iOS and Wear OS allow. In this order:
+The aim is to replace an Apple Watch as far as iOS and Wear OS allow. 
 
-- **Updates of the watch app without pairing again.**
 - **Accessory Notifications**: icons, and replies in other apps, for iOS 26.5 in the EU, if Apple grants the entitlements.
 
 ## Not possible with public APIs

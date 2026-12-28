@@ -20,6 +20,8 @@
 	<string>WearSync shows the weather of your area on your watch, if you turn it on. Only a rounded position is sent.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>WearSync writes down your voice notes when you ask for it, on this iPhone only.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>WearSync controls your Home Assistant from your watch, if you set it up.</string>
 	<key>NSAppTransportSecurity</key>

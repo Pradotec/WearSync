@@ -6,6 +6,8 @@ public struct VoiceNote: Identifiable, Equatable, Sendable {
     public let id: UInt64
     public let durationMs: UInt32
     public let file: URL
+    /// What was said, once worked out on this iPhone.
+    public let text: String?
 
     public var date: Date { Date(timeIntervalSince1970: Double(id) / 1000) }
     public var duration: Duration { .milliseconds(Int(durationMs)) }
@@ -42,11 +44,20 @@ public struct VoiceNoteFolder: Sendable {
     /// The latest first.
     public func notes() -> [VoiceNote] {
         files("m4a").compactMap { file, numbers in
-            numbers.count == 2 ? VoiceNote(id: numbers[0], durationMs: UInt32(clamping: numbers[1]), file: file) : nil
+            numbers.count == 2 ? VoiceNote(id: numbers[0], durationMs: UInt32(clamping: numbers[1]), file: file, text: try? String(contentsOf: textFile(numbers[0]), encoding: .utf8)) : nil
         }.sorted { $0.id > $1.id }
     }
 
-    public func delete(_ note: VoiceNote) throws { try FileManager.default.removeItem(at: note.file) }
+    public func delete(_ note: VoiceNote) throws {
+        try FileManager.default.removeItem(at: note.file)
+        try? FileManager.default.removeItem(at: textFile(note.id))
+    }
+
+    public func keep(_ text: String, for note: VoiceNote) throws {
+        try Data(text.utf8).write(to: textFile(note.id), options: .atomic)
+    }
+
+    private func textFile(_ id: UInt64) -> URL { folder.appendingPathComponent("\(id).txt") }
 
     /// What to answer to a VOICE_NOTE.
     public func offered(_ payload: Data) throws -> Answer {
