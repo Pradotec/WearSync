@@ -54,6 +54,7 @@ struct BackupSection: View {
     @State private var isChoosing = false
     @State private var found: SettingsBackup?
     @State private var isUnreadable = false
+    @State private var isRestored = false
 
     var body: some View {
         Section {
@@ -62,13 +63,22 @@ struct BackupSection: View {
             Button("Restore my settings") { isChoosing = true }
                 .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.json]) { result in
                     guard case .success(let file) = result else { return }
+                    isRestored = false
                     found = SettingsBackupFile.read(file)
                     isUnreadable = found == nil
                 }
-                .confirmationDialog("Replace the present settings?", isPresented: Binding { found != nil } set: { if !$0 { found = nil } }, titleVisibility: .visible) {
-                    Button("Replace", role: .destructive) { if let found { model.restore(found) } }
+            // In the page itself: iOS may drop a window that opens while its list of files closes.
+            if let found {
+                Text("Replace the present settings?")
+                Button("Replace", role: .destructive) {
+                    model.restore(found)
+                    self.found = nil
+                    isRestored = true
                 }
-                .alert("This file is not a WearSync backup.", isPresented: $isUnreadable) {}
+                Button("Cancel") { self.found = nil }
+            }
+            if isRestored { Label("Settings restored", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+            if isUnreadable { Text("This file is not a WearSync backup.").foregroundStyle(.orange) }
         } header: {
             Text("Backup")
         } footer: {

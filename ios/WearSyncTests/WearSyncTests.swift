@@ -150,4 +150,30 @@ import WearSyncCore
         try Data("{}".utf8).write(to: file)
         #expect(SettingsBackupFile.read(file) == nil)
     }
+
+    /// What the button "Replace" does, up to what is kept for the next start of the app.
+    @Test func aBackupReplacesTheSettings() throws {
+        let name = "backup-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let storage = Storage(defaults: defaults, keychain: Keychain(service: name))
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            storage.cards = []
+        }
+        let model = AppModel(storage: storage)
+        let routes = model.routes
+        defer { model.routes = routes }
+        model.quickReplies = ["Ancienne"]
+        var notifications = NotificationSettings()
+        notifications.hideContent = true
+        notifications.blockedApps = ["com.example.app"]
+        let backup = SettingsBackup(
+            notifications: notifications, quickReplies: ["J'arrive", "Oui"], cards: [PassCard(name: "Pain", format: .qr, value: "42")],
+            routes: [], homeItems: ["light.salon"]
+        )
+        model.restore(backup)
+        #expect(model.backup == backup)
+        let again = AppModel(storage: storage)
+        #expect(again.quickReplies == ["J'arrive", "Oui"] && again.settings == notifications && again.cards == backup.cards && again.home.chosen == ["light.salon"])
+    }
 }
