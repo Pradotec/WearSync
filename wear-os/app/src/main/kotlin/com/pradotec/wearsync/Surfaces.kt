@@ -1,5 +1,9 @@
 package com.pradotec.wearsync
 
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.Futures
+import androidx.wear.protolayout.material3.materialScope
+import androidx.wear.protolayout.ResourceBuilders
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
@@ -300,32 +304,46 @@ class FitnessTile : Material3TileService(allowDynamicTheme = false, defaultColor
                     content = { text((getString(R.string.active_short, day.activeMinutes) + " · " + getString(R.string.hours_short, day.hours, state.goals.hours)).layoutString, maxLines = 2) },
                 )
             },
-            bottomSlot = { textEdgeButton(this@FitnessTile.open("workout", MainActivity.ACTION_WORKOUT)) { text(getString(R.string.workout).layoutString) } },
+            bottomSlot = { textEdgeButton(this@FitnessTile.open("workout", MainActivity.ACTION_WORKOUT)) { text(getString(R.string.workout_short).layoutString) } },
         )
         return single(root)
     }
 }
 
-/** What is wanted at once, without looking for it in the app. */
-class ShortcutsTile : Material3TileService(allowDynamicTheme = false, defaultColorScheme = COLORS) {
-    override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
-        val root = primaryLayout(
-            titleSlot = { text("WearSync".layoutString) },
-            mainSlot = {
-                buttonGroup {
-                    SHORTCUTS.forEach { (icon, name, action) ->
-                        buttonGroupItem {
-                            iconButton(
-                                onClick = this@ShortcutsTile.open(action, action), modifier = LayoutModifier.contentDescription(getString(name)), width = expand(), height = expand(),
-                                iconContent = { icon(imageResource(androidImageResource(icon))) },
-                            )
+/**
+ * What is wanted at once, without looking for it in the app. Its icons are given when the watch asks for them: the tiles of
+ * Wear OS 6 do not know those that come with the layout itself.
+ */
+@Suppress("DEPRECATION") // Its replacement shows nothing on Wear OS 6.
+class ShortcutsTile : TileService() {
+    override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
+        val root = materialScope(this, requestParams.deviceConfiguration, allowDynamicTheme = false, defaultColorScheme = COLORS) {
+            primaryLayout(
+                titleSlot = { text("WearSync".layoutString) },
+                mainSlot = {
+                    buttonGroup {
+                        SHORTCUTS.forEach { (icon, name, action) ->
+                            buttonGroupItem {
+                                iconButton(
+                                    onClick = open(action, action), modifier = LayoutModifier.contentDescription(getString(name)), width = expand(), height = expand(),
+                                    iconContent = { icon("$icon") },
+                                )
+                            }
                         }
                     }
-                }
-            },
-            bottomSlot = { textEdgeButton(this@ShortcutsTile.open("find", MainActivity.ACTION_FIND)) { text(getString(R.string.find_short).layoutString) } },
+                },
+                bottomSlot = { textEdgeButton(open("find", MainActivity.ACTION_FIND)) { text(getString(R.string.find_short).layoutString) } },
+            )
+        }
+        return Futures.immediateFuture(
+            TileBuilders.Tile.Builder().setResourcesVersion(BuildConfig.VERSION_NAME).setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(root)).build(),
         )
-        return single(root)
+    }
+
+    override fun onTileResourcesRequest(requestParams: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> {
+        val icons = ResourceBuilders.Resources.Builder().setVersion(BuildConfig.VERSION_NAME)
+        SHORTCUTS.forEach { (icon, _, _) -> icons.addIdToImageMapping("$icon", imageResource(androidImageResource(icon))) }
+        return Futures.immediateFuture(icons.build())
     }
 
     private companion object {

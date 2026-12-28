@@ -578,6 +578,7 @@
     <string name="undo">Annuler</string>
     <string name="forget_place_question">Oublier ce lieu ?</string>
     <string name="compass_unsure">Faites un 8 avec le poignet</string>
+    <string name="workout_short">Sport</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

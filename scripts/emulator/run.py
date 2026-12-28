@@ -1268,18 +1268,20 @@ async def surfaces(phone):
     await aside(screenshot, "113-ambient")
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     # The one just added comes first.
-    for tile, words in (("PhoneTile", "Rien de prévu"), ("FitnessTile", "Entraînement"), ("ShortcutsTile", "Trouver")):
+    for tile, words in (("PhoneTile", "Rien de prévu"), ("FitnessTile", "Sport"), ("ShortcutsTile", "Trouver")):
         log((await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {PACKAGE}/.{tile}", False)).strip()[-120:])
         await asyncio.sleep(3)
         # The one shown before would stay.
         await aside(shell, "input keyevent KEYCODE_HOME")
         await asyncio.sleep(2)
-        await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0", False)
+        await aside(shell, "am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0", False)
         await see(words, 20)
         await asyncio.sleep(1)
+        missing = await aside(shell, "logcat -d -s ProtoLayoutInflater:W", False)
+        assert "Could not get drawable" not in missing, f"{tile} has no icons"
         await aside(screenshot, f"114-tile-{tile}")
     # Every new screen opens on the watch itself.
-    for name, words in (("LISTS", "Listes"), ("WATER", "Eau"), ("FLASHLIGHT", "Lampe torche"), ("CLOCK", "Heures du monde")):
+    for name, words in (("LISTS", "Listes"), ("WATER", "Eau"), ("FLASHLIGHT", "Lampe torche"), ("CLOCK", "Chronomètre")):
         await aside(shell, app + name)
         await see(words, 10)
         await aside(screenshot, f"115-{name.lower()}")

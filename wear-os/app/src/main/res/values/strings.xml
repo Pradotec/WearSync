@@ -590,6 +590,7 @@
     <string name="undo">Undo</string>
     <string name="forget_place_question">Forget this place?</string>
     <string name="compass_unsure">Draw an 8 with your wrist</string>
+    <string name="workout_short">Work out</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>
