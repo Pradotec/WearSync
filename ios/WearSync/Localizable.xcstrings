@@ -204,6 +204,17 @@
         }
       }
     },
+    "App password": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe d’application"
+          }
+        }
+      }
+    },
     "Apple Health did not accept the last data (code %lld). The watch keeps it.": {
       "extractionState": "manual",
       "localizations": {
@@ -579,6 +590,17 @@
         }
       }
     },
+    "Create an app password": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer un mot de passe d’application"
+          }
+        }
+      }
+    },
     "Dashboard": {
       "extractionState": "manual",
       "localizations": {
@@ -805,6 +827,17 @@
         }
       }
     },
+    "Gmail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gmail"
+          }
+        }
+      }
+    },
     "Health": {
       "extractionState": "manual",
       "localizations": {
@@ -876,6 +909,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’assistant de Home Assistant est sur la montre dès que Home Assistant est connecté."
+          }
+        }
+      }
+    },
+    "IMAP server (port 993)": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveur IMAP (port 993)"
+          }
+        }
+      }
+    },
+    "If your service offers app passwords, use one. Outlook.com and Microsoft 365 do not allow this kind of access any more.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si votre service propose des mots de passe d’application, utilisez-en un. Outlook.com et Microsoft 365 n’autorisent plus ce type d’accès."
           }
         }
       }
@@ -1039,6 +1094,39 @@
         }
       }
     },
+    "Mail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mails"
+          }
+        }
+      }
+    },
+    "Mail address": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse mail"
+          }
+        }
+      }
+    },
+    "Mails go from their server to this iPhone, then to the watch, and are not kept on either. The passwords stay in this iPhone's Keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les mails vont de leur serveur à cet iPhone, puis à la montre, sans être gardés ni sur l’un ni sur l’autre. Les mots de passe restent dans le trousseau de cet iPhone."
+          }
+        }
+      }
+    },
     "Makes the watch ring until you stop it on the watch.": {
       "extractionState": "manual",
       "localizations": {
@@ -1114,13 +1202,13 @@
         }
       }
     },
-    "No account, no analytics. Only the weather, your own Home Assistant and the assistants, if you turn them on, use the network.": {
+    "No WearSync account, no analytics. Only the weather, Home Assistant, the assistants and mail use the network, if you turn them on.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ni compte, ni statistiques. Seuls la météo, votre Home Assistant et les assistants utilisent le réseau, si vous les activez."
+            "value": "Ni compte WearSync, ni statistiques. Seuls la météo, Home Assistant, les assistants et les mails utilisent le réseau, si vous les activez."
           }
         }
       }
@@ -1229,6 +1317,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Injoignable"
+          }
+        }
+      }
+    },
+    "Not your usual password: Google makes one for WearSync alone, once two-step verification is on. Work and school accounts often forbid it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas votre mot de passe habituel : Google en crée un pour WearSync seul, si la validation en deux étapes est activée. Les comptes professionnels et scolaires l’interdisent souvent."
+          }
+        }
+      }
+    },
+    "Not your usual password: Yahoo makes one for WearSync alone, under Account security > External connections.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas votre mot de passe habituel : Yahoo en crée un pour WearSync seul, dans Sécurité du compte > Connexions externes."
           }
         }
       }
@@ -1447,6 +1557,17 @@
         }
       }
     },
+    "Other": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre"
+          }
+        }
+      }
+    },
     "Paid by use on your API account: a %@ subscription does not include it. Set a spending limit there.": {
       "extractionState": "manual",
       "localizations": {
@@ -1508,6 +1629,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’association a été refusée."
+          }
+        }
+      }
+    },
+    "Password refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe refusé"
           }
         }
       }
@@ -1664,6 +1796,17 @@
         }
       }
     },
+    "SMTP server (port 465)": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveur SMTP (port 465)"
+          }
+        }
+      }
+    },
     "Scan with the camera": {
       "localizations": {
         "fr": {
@@ -1757,6 +1900,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Canal sécurisé"
+          }
+        }
+      }
+    },
+    "Service": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service"
           }
         }
       }
@@ -2033,6 +2187,28 @@
         }
       }
     },
+    "The mail server does not answer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de mail ne répond pas."
+          }
+        }
+      }
+    },
+    "The mail server does not work as expected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de mail ne fonctionne pas comme prévu."
+          }
+        }
+      }
+    },
     "The next seven days go to your watch, nowhere else. You can add and complete reminders there.": {
       "extractionState": "manual",
       "localizations": {
@@ -2040,6 +2216,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les sept prochains jours vont sur votre montre, nulle part ailleurs. Vous pouvez y ajouter et y terminer des rappels."
+          }
+        }
+      }
+    },
+    "The server refuses this address or password.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur refuse cette adresse ou ce mot de passe."
           }
         }
       }
@@ -2149,6 +2336,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "La montre les lit directement depuis iOS, même quand cette app est fermée."
+          }
+        }
+      }
+    },
+    "The watch shows the latest mails of these inboxes, where you can read, answer, archive and delete them. Notifications of your mail apps reach the watch without this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre affiche les derniers mails de ces boîtes : vous pouvez les lire, y répondre, les archiver et les supprimer. Les notifications de vos apps de mail arrivent sur la montre sans cela."
           }
         }
       }
@@ -2611,6 +2809,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Écrire vos réponses rapides"
+          }
+        }
+      }
+    },
+    "Yahoo Mail": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yahoo Mail"
           }
         }
       }

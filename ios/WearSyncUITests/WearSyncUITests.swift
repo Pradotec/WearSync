@@ -125,6 +125,16 @@ final class WearSyncUITests: XCTestCase {
         app.buttons["Notes vocales"].tap()
         XCTAssertTrue(app.navigationBars["Notes vocales"].waitForExistence(timeout: 10))
         picture("24-voice-notes")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Mails"].tap()
+        app.buttons["Ajouter un compte"].tap()
+        XCTAssertTrue(app.textFields["Adresse mail"].waitForExistence(timeout: 10))
+        picture("26-mail")
+        app.buttons["Annuler"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Assistants"].tap()
+        XCTAssertTrue(app.secureTextFields["Clé d’API"].firstMatch.waitForExistence(timeout: 10))
+        picture("27-assistants")
     }
 
     /// With the server of scripts/home-assistant/fake.py, at an address of the local network and without encryption.

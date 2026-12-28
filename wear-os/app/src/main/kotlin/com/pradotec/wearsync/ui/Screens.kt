@@ -87,6 +87,7 @@ import com.pradotec.wearsync.protocol.AgendaItem
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.SleepSource
 import com.pradotec.wearsync.protocol.Home
+import com.pradotec.wearsync.protocol.MailList
 import com.pradotec.wearsync.protocol.WatchReport
 import java.time.Instant
 import java.time.LocalDate
@@ -147,6 +148,8 @@ internal object Route {
     const val REMOTE = "remote"
     const val ASSISTANTS = "assistants"
     const val TALK = "talk"
+    const val MAILS = "mails"
+    const val MAIL = "mail"
     const val REMOTE_PAD = "remotePad"
 }
 
@@ -232,6 +235,8 @@ fun WatchApp(
             composable(Route.CALLEE) { CalleeScreen(callee, state, core) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
+            composable(Route.MAILS) { MailsScreen(state, core) { navigation.navigate("${Route.MAIL}/$it") } }
+            composable("${Route.MAIL}/{id}") { entry -> MailScreen(entry.arguments?.getString("id"), state, core) { navigation.popBackStack() } }
             composable(Route.ASSISTANTS) { AssistantsScreen(state) { navigation.navigate("${Route.TALK}/$it") } }
             composable("${Route.TALK}/{code}") { entry -> TalkScreen(entry.arguments?.getString("code")?.toIntOrNull(), state, core) }
             composable(Route.REMOTE) { RemoteScreen(core) { navigation.navigate(Route.REMOTE_PAD) } }
@@ -327,6 +332,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
             action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }) { open(Route.AGENDA) }
             action(R.string.weather, detail = state.weather?.takeIf { it.isFresh(System.currentTimeMillis()) }?.let { { "${degrees(it.temperature)} · ${stringResource(sky(it.code))}" } }) { open(Route.WEATHER) }
             action(R.string.cards) { open(Route.CARDS) }
+            if (state.mail.state != MailList.State.NOT_SET_UP) action(R.string.mail, detail = state.mail.mails.count { it.unread }.takeIf { it > 0 }?.let { unread -> { stringResource(R.string.mail_unread, unread) } }) { open(Route.MAILS) }
             if (state.assistants.isNotEmpty()) action(R.string.assistant) { open(state.assistants.singleOrNull()?.let { "${Route.TALK}/${it.code}" } ?: Route.ASSISTANTS) }
             if (state.home.status != Home.Status.OFF) action(R.string.home) { open(Route.HOME_CONTROL) }
             if (state.loginCodes.isNotEmpty()) action(R.string.login_codes) { open(Route.LOGIN_CODES) }

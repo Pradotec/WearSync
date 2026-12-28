@@ -171,6 +171,7 @@ class MainActivity : ComponentActivity() {
             ACTION_HOME -> openScreen = Route.HOME_CONTROL
             ACTION_NOTES -> openScreen = Route.NOTES
             ACTION_ASSISTANTS -> openScreen = Route.ASSISTANTS
+            ACTION_MAIL -> openScreen = Route.MAILS
             ACTION_REMOTE -> openScreen = Route.REMOTE
             ACTION_LOGIN_CODES -> openScreen = Route.LOGIN_CODES
             ACTION_CHECK -> openScreen = Route.CHECK
@@ -196,6 +197,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_WEATHER = "com.pradotec.wearsync.WEATHER"
         const val ACTION_CARDS = "com.pradotec.wearsync.CARDS"
         const val ACTION_HOME = "com.pradotec.wearsync.HOME"
+        const val ACTION_MAIL = "com.pradotec.wearsync.MAIL"
         const val ACTION_ASSISTANTS = "com.pradotec.wearsync.ASSISTANTS"
         const val ACTION_REMOTE = "com.pradotec.wearsync.REMOTE"
         const val ACTION_NOTES = "com.pradotec.wearsync.NOTES"

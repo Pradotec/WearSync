@@ -1,0 +1,21 @@
+name: Services
+
+on:
+  push:
+    branches: [main]
+    paths: [ios/WearSyncCore/**, scripts/mail/**, scripts/emulator/peer/**, .github/workflows/services.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The iPhone app's own code against a real mail server, and against the real assistants, which refuse its wrong key.
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - run: swift build --package-path scripts/emulator/peer
+      - run: python3 scripts/mail/test.py "$(swift build --package-path scripts/emulator/peer --show-bin-path)/peer"
+      - run: '"$(swift build --package-path scripts/emulator/peer --show-bin-path)/peer" assistants'

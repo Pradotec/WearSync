@@ -121,6 +121,13 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x00B0 | ASSISTANTS | to watch | count u16, then code u8 (1 Claude, 2 ChatGPT, 3 Home Assistant), name string: those the user connected |
 | 0x00B1 | ASSISTANT_ASK | to iPhone | code u8, flags u8 (1 new conversation), question string |
 | 0x00B2 | ASSISTANT_ANSWER | to watch | state u8 (1 answer, 2 key refused, 3 no credit, 4 busy, 5 unreachable, 6 declined, 7 unknown model), text string |
+| 0x00C0 | MAIL_REQUEST | to iPhone | empty |
+| 0x00C1 | MAIL_LIST | to watch | state u8 (0 not set up, 1 complete, 2 a server did not answer, 3 a password was refused), count u16, then id string, account string, sender string, subject string, date u64, flags u8 (1 unread) |
+| 0x00C2 | MAIL_OPEN | to iPhone | id string |
+| 0x00C3 | MAIL_TEXT | to watch | id string, read u8 (0 failed), text string |
+| 0x00C4 | MAIL_ACTION | to iPhone | id string, action u8 (1 archive, 2 delete, 3 mark as unread) |
+| 0x00C5 | MAIL_REPLY | to iPhone | id string, text string |
+| 0x00C6 | MAIL_DONE | to watch | id string, action u8 (as above, 4 reply), worked u8 |
 
 An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
 have an id.

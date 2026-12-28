@@ -108,6 +108,12 @@ final class Storage {
         set { encode(newValue, "homeItems") }
     }
 
+    /// With their app passwords: in the Keychain, and never sent to the watch.
+    var mailAccounts: [MailAccount] {
+        get { if case .found(let data) = keychain.read("mail") { (try? JSONDecoder().decode([MailAccount].self, from: data)) ?? [] } else { [] } }
+        set { if newValue.isEmpty { keychain.delete("mail") } else if let data = try? JSONEncoder().encode(newValue) { keychain.write("mail", data) } }
+    }
+
     /// Of a paid account: in the Keychain, and never sent to the watch.
     func assistantKey(_ assistant: Assistant) -> String? {
         if case .found(let data) = keychain.read("assistant-\(assistant.rawValue)") { String(decoding: data, as: UTF8.self) } else { nil }

@@ -67,6 +67,10 @@ import com.pradotec.wearsync.protocol.LoginCodes
 import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.KnownApp
 import com.pradotec.wearsync.protocol.LinkStatus
+import com.pradotec.wearsync.protocol.Mail
+import com.pradotec.wearsync.protocol.MailDone
+import com.pradotec.wearsync.protocol.MailList
+import com.pradotec.wearsync.protocol.MailText
 import com.pradotec.wearsync.protocol.Message
 import com.pradotec.wearsync.protocol.MessageType
 import com.pradotec.wearsync.protocol.NotificationSettings
@@ -150,6 +154,11 @@ data class WatchState(
     val notes: NotesState = NotesState(),
     val assistants: List<Assistant> = emptyList(),
     val talk: Talk? = null,
+    /** Mail stays in memory only. */
+    val mail: MailList = MailList(),
+    val mailText: MailText? = null,
+    val mailDone: MailDone? = null,
+    val mailLoading: Boolean = false,
     /** Apps that do not vibrate for now, and until when. */
     val mutedApps: Map<String, Long> = emptyMap(),
     /** Whether the iPhone added the last reminder made here. Null until it answers. */
@@ -266,6 +275,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val pairingTimer = Runnable { endPairing() }
     private val forgetReadings = Runnable { update { it.copy(contacts = it.contacts.forgotten(), recents = it.recents.forgotten()) } }
     private val ringTimer = Runnable { stopRingingPhone() }
+    private val noMail = Runnable { update { it.copy(mailLoading = false) } }
     private val noAnswer = Runnable { answered(Answer(AnswerState.UNREACHABLE, "")) }
 
     private val mutable = MutableStateFlow(WatchState())
@@ -462,6 +472,37 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     fun remoteKey(key: RemoteKey) = handler.post { remote.press(key) }
     fun click(button: MouseButton) = handler.post { remote.click(button) }
     fun movePointer(x: Int, y: Int, wheel: Int = 0) = handler.post { remote.move(x, y, wheel) }
+
+    fun refreshMail() = handler.post {
+        if (!channel.isEstablished) return@post
+        update { it.copy(mailLoading = true, mailDone = null) }
+        handler.removeCallbacks(noMail)
+        handler.postDelayed(noMail, ANSWER_MS)
+        perform(channel.send(MessageType.MAIL_REQUEST))
+    }
+
+    fun openMail(id: String) = handler.post {
+        update { it.copy(mailText = it.mailText?.takeIf { text -> text.id == id && text.text != null }, mailDone = null) }
+        when {
+            mutable.value.mailText != null -> Unit
+            channel.isEstablished -> perform(channel.send(MessageType.MAIL_OPEN, Mail.open(id)))
+            else -> update { it.copy(mailText = MailText(id, null)) }
+        }
+    }
+
+    /** What it became comes with [WatchState.mailDone]. */
+    fun actOnMail(id: String, action: Mail.Action, text: String = "") = handler.post {
+        update { it.copy(mailDone = if (channel.isEstablished) null else MailDone(id, action, false)) }
+        if (!channel.isEstablished) return@post
+        if (action == Mail.Action.REPLY) perform(channel.send(MessageType.MAIL_REPLY, Mail.reply(id, text)))
+        else perform(channel.send(MessageType.MAIL_ACTION, Mail.action(id, action)))
+    }
+
+    private fun onMailDone(done: MailDone) = update { state ->
+        val mails = state.mail.mails.filter { !done.worked || it.id != done.id || (done.action != Mail.Action.ARCHIVE && done.action != Mail.Action.DELETE) }
+            .map { if (done.worked && it.id == done.id && done.action == Mail.Action.MARK_UNREAD) it.copy(unread = true) else it }
+        state.copy(mailDone = done, mail = state.mail.copy(mails = mails))
+    }
 
     fun ask(assistant: Assistant, question: String) = handler.post {
         val before = mutable.value.talk?.takeIf { it.assistant == assistant }
@@ -808,6 +849,14 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             }
             MessageType.CAMERA_FRAME ->
                 mutableFrame.value = BitmapFactory.decodeByteArray(message.payload, 0, message.payload.size) ?: throw WireException("not a picture")
+            MessageType.MAIL_LIST -> MailList.decode(message.payload).let { mail ->
+                handler.removeCallbacks(noMail)
+                update { it.copy(mail = mail, mailLoading = false) }
+            }
+            MessageType.MAIL_TEXT -> MailText.decode(message.payload).let { text ->
+                update { state -> state.copy(mailText = text, mail = state.mail.copy(mails = state.mail.mails.map { if (it.id == text.id && text.text != null) it.copy(unread = false) else it })) }
+            }
+            MessageType.MAIL_DONE -> onMailDone(MailDone.decode(message.payload))
             MessageType.ASSISTANTS -> Assistant.decodeAll(message.payload).let { assistants -> update { it.copy(assistants = assistants) } }
             MessageType.ASSISTANT_ANSWER -> answered(Answer.decode(message.payload))
             MessageType.VOICE_NOTE_REQUEST -> NoteTransfer.request(message.payload).let { (id, offset) -> notes.onRequest(id, offset) }
@@ -848,7 +897,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
                 favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(), home = Home(), routes = emptyList(), followed = null,
-                quickReplies = quickReplies(), camera = null, assistants = emptyList(), talk = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
+                quickReplies = quickReplies(), camera = null, assistants = emptyList(), talk = null, mail = MailList(), mailText = null, mailDone = null, mailLoading = false, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }
         link.restart()

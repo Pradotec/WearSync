@@ -93,12 +93,34 @@ final class Peer {
                 let question = try AssistantMessages.Question(decoding: message.payload)
                 say("got question", question.assistant?.name ?? "?", question.isNew, question.text)
                 send(.assistantAnswer, AssistantMessages.answer(question.text.contains("demain") ? .success("Oui, il fera beau demain à Paris.") : .failure(.noCredit)))
+            case .mailRequest: sendMails()
+            case .mailOpen:
+                let id = try MailMessages.opened(message.payload)
+                say("got mail open", id)
+                send(.mailText, MailMessages.text(id, "Bonjour,\nLe colis arrive demain matin.\nCamille"))
+            case .mailAction:
+                let (id, action) = try MailMessages.action(message.payload)
+                say("got mail action", id, action.map { "\($0)" } ?? "?")
+                if let action { send(.mailDone, MailMessages.done(id, action, true)) }
+            case .mailReply:
+                let (id, text) = try MailMessages.reply(message.payload)
+                say("got mail reply", id, text)
+                send(.mailDone, MailMessages.done(id, .reply, true))
             case .pong: say("got pong", hex(message.payload))
             default: say("got", message.type.rawValue)
             }
         } catch {
             say("error message", message.type.rawValue)
         }
+    }
+
+    private func sendMails() {
+        func item(_ service: String, _ uid: UInt32, _ from: String, _ subject: String, _ isUnread: Bool) -> MailMessages.Item {
+            var account = MailAccount(name: service, address: "", password: "", imapHost: "", smtpHost: "")
+            account.id = service.lowercased()
+            return MailMessages.Item(account: account, mail: MailSummary(uid: uid, from: from, subject: subject, date: .now.addingTimeInterval(-600 * Double(uid)), isUnread: isUnread))
+        }
+        send(.mailList, MailMessages.list(.complete, [item("Gmail", 1, "Camille Roux", "Votre colis", true), item("Yahoo", 2, "La Banque", "Relevé du mois", false)]))
     }
 
     /// What the app sends once connected, with an agenda and cards long enough for many fragments.
@@ -125,6 +147,7 @@ final class Peer {
         send(.homeItems, HomeItems.encode(.connected, lamps))
         send(.routes, Routes.encode([Route(name: "Tour du lac", points: [.init(48, 2), .init(48.01, 2)])]))
         send(.assistants, AssistantMessages.list([.claude, .chatGPT, .home]))
+        sendMails()
         send(.watchReportRequest)
         say("shared")
     }
@@ -136,6 +159,10 @@ if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "home" {
     exit(0)
 }
 
+if CommandLine.arguments.count == 5, CommandLine.arguments[1] == "mail" {
+    try await testMail(CommandLine.arguments[2], UInt16(CommandLine.arguments[3])!, UInt16(CommandLine.arguments[4])!)
+    exit(0)
+}
 if CommandLine.arguments.last == "assistants" {
     // The real services, which must at least refuse a wrong key as expected.
     for assistant in [Assistant.claude, .chatGPT] {

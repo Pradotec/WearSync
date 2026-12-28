@@ -88,6 +88,13 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let assistants = Self(rawValue: 0x00B0)
     public static let assistantAsk = Self(rawValue: 0x00B1)
     public static let assistantAnswer = Self(rawValue: 0x00B2)
+    public static let mailRequest = Self(rawValue: 0x00C0)
+    public static let mailList = Self(rawValue: 0x00C1)
+    public static let mailOpen = Self(rawValue: 0x00C2)
+    public static let mailText = Self(rawValue: 0x00C3)
+    public static let mailAction = Self(rawValue: 0x00C4)
+    public static let mailReply = Self(rawValue: 0x00C5)
+    public static let mailDone = Self(rawValue: 0x00C6)
 }
 
 public struct DeviceInfo: Equatable, Sendable, Codable {

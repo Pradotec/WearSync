@@ -79,6 +79,13 @@ object MessageType {
     const val ASSISTANTS = 0x00B0
     const val ASSISTANT_ASK = 0x00B1
     const val ASSISTANT_ANSWER = 0x00B2
+    const val MAIL_REQUEST = 0x00C0
+    const val MAIL_LIST = 0x00C1
+    const val MAIL_OPEN = 0x00C2
+    const val MAIL_TEXT = 0x00C3
+    const val MAIL_ACTION = 0x00C4
+    const val MAIL_REPLY = 0x00C5
+    const val MAIL_DONE = 0x00C6
 }
 
 /** Payloads may grow at the end in later versions, so decoders ignore trailing bytes. */

@@ -437,6 +437,19 @@
     <string name="assistant_declined">It did not want to answer that.</string>
     <string name="assistant_model">This model is no longer offered. Choose another one on the iPhone.</string>
     <string name="assistant_unreachable">No answer. The iPhone must be near and have Internet access.</string>
+    <string name="mail">Mail</string>
+    <string name="mail_unread">%1$d not read</string>
+    <string name="mail_none">Add your Gmail, Yahoo or other account in the settings of WearSync on the iPhone.</string>
+    <string name="mail_loading">Loading…</string>
+    <string name="mail_unreachable">The mail server did not answer the iPhone.</string>
+    <string name="mail_refused">A password is refused. Check the account on the iPhone.</string>
+    <string name="mail_empty">No mail</string>
+    <string name="mail_no_subject">(No subject)</string>
+    <string name="mail_no_text">No text: open it on the iPhone.</string>
+    <string name="mail_failed">It did not work. Try again.</string>
+    <string name="mail_sent">Answer sent</string>
+    <string name="mail_archive">Archive</string>
+    <string name="mail_mark_unread">Mark as unread</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

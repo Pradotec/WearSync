@@ -15,6 +15,7 @@ struct SettingsView: View {
                 NavigationLink("Voice notes") { VoiceNotesView() }
                 NavigationLink("Home Assistant") { HomeSettingsView() }
                 NavigationLink("Assistants") { AssistantsView() }
+                NavigationLink("Mail") { MailView() }
             }
             Section {
                 Toggle("Show on watch", isOn: Binding { model.agenda.isEnabled } set: { model.agenda.setEnabled($0) })
@@ -78,7 +79,7 @@ struct SettingsView: View {
             Section("Privacy and security") {
                 Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")
                 Label("Health data goes between the watch and Apple Health, nowhere else.", systemImage: "heart.text.square")
-                Label("No account, no analytics. Only the weather, your own Home Assistant and the assistants, if you turn them on, use the network.", systemImage: "network.slash")
+                Label("No WearSync account, no analytics. Only the weather, Home Assistant, the assistants and mail use the network, if you turn them on.", systemImage: "network.slash")
                 Label("Messages between the apps are encrypted end to end, with new keys for every connection.", systemImage: "lock.fill")
             }
             Section {

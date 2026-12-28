@@ -20,6 +20,7 @@ final class AppModel {
     let home: HomeModel
     let voiceNotes: VoiceNotesModel
     let assistant: AssistantModel
+    let mail: MailModel
 
     private(set) var battery: BatteryStatus?
     private(set) var linkStatus: LinkStatus?
@@ -100,6 +101,7 @@ final class AppModel {
         weather = WeatherModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         home = HomeModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         assistant = AssistantModel(storage: storage, log: log, home: { [home] in home.home }) { [weak link] in link?.send($0, $1) }
+        mail = MailModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         voiceNotes = VoiceNotesModel(log: log) { [weak link] in link?.send($0, $1) }
         camera = CameraModel(log: log) { [weak link] in link?.send($0, $1) }
         link.onEstablished = { [weak self] in self?.sendEverything() }
@@ -191,6 +193,7 @@ final class AppModel {
         weather.sync()
         home.refresh()
         assistant.sync()
+        mail.sync()
     }
 
     @objc private func sendBattery() {
@@ -232,6 +235,14 @@ final class AppModel {
             case .healthStatus: health.update(try HealthStatus(decoding: message.payload))
             case .healthBatch: health.receive(try HealthBatch(decoding: message.payload), from: link.watch)
             case .assistantAsk: assistant.answer(try AssistantMessages.Question(decoding: message.payload))
+            case .mailRequest: mail.list()
+            case .mailOpen: mail.open(try MailMessages.opened(message.payload))
+            case .mailAction:
+                let (id, action) = try MailMessages.action(message.payload)
+                if let action, action != .reply { mail.perform(action, on: id) }
+            case .mailReply:
+                let (id, text) = try MailMessages.reply(message.payload)
+                if !text.isEmpty { mail.perform(.reply, on: id, reply: text) }
             case .voiceNote: try voiceNotes.offered(message.payload)
             case .voiceNotePart: try voiceNotes.received(message.payload)
             case .findStart:

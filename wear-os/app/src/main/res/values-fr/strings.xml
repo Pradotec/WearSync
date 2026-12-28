@@ -425,6 +425,19 @@
     <string name="assistant_declined">Il n’a pas voulu répondre à cela.</string>
     <string name="assistant_model">Ce modèle n’est plus proposé. Choisissez-en un autre sur l’iPhone.</string>
     <string name="assistant_unreachable">Pas de réponse. L’iPhone doit être proche et avoir accès à Internet.</string>
+    <string name="mail">Mails</string>
+    <string name="mail_unread">%1$d non lus</string>
+    <string name="mail_none">Ajoutez votre compte Gmail, Yahoo ou autre dans les réglages de WearSync sur l’iPhone.</string>
+    <string name="mail_loading">Chargement…</string>
+    <string name="mail_unreachable">Le serveur de mail n’a pas répondu à l’iPhone.</string>
+    <string name="mail_refused">Un mot de passe est refusé. Vérifiez le compte sur l’iPhone.</string>
+    <string name="mail_empty">Aucun mail</string>
+    <string name="mail_no_subject">(Sans objet)</string>
+    <string name="mail_no_text">Pas de texte : ouvrez-le sur l’iPhone.</string>
+    <string name="mail_failed">Cela n’a pas marché. Réessayez.</string>
+    <string name="mail_sent">Réponse envoyée</string>
+    <string name="mail_archive">Archiver</string>
+    <string name="mail_mark_unread">Marquer comme non lu</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>
