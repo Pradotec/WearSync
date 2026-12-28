@@ -34,6 +34,8 @@ jobs:
           - { part: clock, attempt: 1, api: '37.2' }
           - { part: surfaces, attempt: 1, api: '37.2' }
           - { part: locked, attempt: 1, api: '37.2' }
+          - { part: idle, attempt: 1, api: '37.2' }
+          - { part: updated, attempt: 1, api: '37.2' }
           # Wear OS 6, as the OnePlus Watch 4 is sold with.
           - { part: everyday, attempt: 1, api: '36' }
           - { part: announced, attempt: 1, api: '36' }
@@ -48,6 +50,8 @@ jobs:
           - { part: clock, attempt: 1, api: '36' }
           - { part: surfaces, attempt: 1, api: '36' }
           - { part: locked, attempt: 1, api: '36' }
+          - { part: idle, attempt: 1, api: '36' }
+          - { part: updated, attempt: 1, api: '36' }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

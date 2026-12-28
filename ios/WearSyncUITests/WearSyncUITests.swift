@@ -231,6 +231,20 @@ final class WearSyncUITests: XCTestCase {
         XCTAssertTrue(all.waitForNonExistence(timeout: 10))
     }
 
+    /// Up to the two system screens, where iOS itself writes and reads the file.
+    func testBackupOpensTheFiles() {
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
+        open("Réglages", in: app)
+        let save = app.buttons["Sauvegarder mes réglages"]
+        for _ in 0..<4 where !(save.exists && save.isHittable) { app.swipeUp() }
+        save.tap()
+        XCTAssertTrue(app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Enregistrer', 'Déplacer', 'Exporter', 'Save', 'Move', 'Export'}")).firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        picture("31-backup")
+        app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Cancel', 'Fermer', 'Close'}")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Restaurer mes réglages"].waitForExistence(timeout: 10))
+    }
+
     func testLargeText() {
         let app = launch("-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL")
         XCTAssertTrue(app.tabBars.buttons["Accueil"].waitForExistence(timeout: 30))

@@ -1313,7 +1313,63 @@ async def surfaces(phone):
         await aside(screenshot, f"115-{name.lower()}")
 
 
-PARTS = {"locked": locked, "surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+def app_cpu():
+    """Seconds of processor the app used since it started."""
+    fields = shell(f"cat /proc/{alive()}/stat").rsplit(")", 1)[1].split()
+    return (int(fields[11]) + int(fields[12])) / 100
+
+
+async def idle(phone):
+    """A quiet quarter of an hour on the wrist, connected: what WearSync costs when nothing happens."""
+    await watch_face()
+    await aside(shell, "dumpsys battery unplug")
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await asyncio.sleep(60)  # the first import of health data, and what follows a connection
+    await aside(shell, "dumpsys batterystats --reset", False)
+    before, process = await aside(app_cpu), await aside(alive)
+    began = time.monotonic()
+    await asyncio.sleep(600)
+    minutes = (time.monotonic() - began) / 60
+    used = await aside(app_cpu) - before
+    assert await aside(alive) == process, "the app was restarted"
+    stats = await aside(shell, f"dumpsys batterystats {PACKAGE}", False)
+    (output / "batterystats.txt").write_text(stats)
+    held = [line.strip() for line in stats.splitlines() if "Wake lock" in line or "wakeups" in line.lower() or "Sensor " in line]
+    log(f"{used:.2f} s of processor in {minutes:.0f} min; {held[:12]}")
+    assert used < 6, "the app works while nothing happens"
+    message = await phone.post(Notification("com.apple.MobileSMS", "Hugo Petit", "Toujours là ?"))
+    await until("a message still arrives at once", lambda: is_posted("Hugo Petit"), 10)
+    await phone.remove(message)
+
+
+async def updated(phone):
+    """A new version is installed over the app: everything stays, and the watch face as well."""
+    app = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}."
+    await aside(shell, app + "FACE")
+    await tap("Utiliser ce cadran")
+    await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui)")
+    await see("sur votre montre", 40)
+    await aside(shell, app + "TIMER")
+    await tap("3 min", exact=True)
+    started = time.monotonic()
+    await see("sur 03:00", 10)
+    before = await aside(alive)
+    phone.subscribed.clear()
+    await aside(adb, "install", "-r", apk)
+    await until("the app is back by itself", lambda: alive() not in ("", before), 60)
+    await phone.connect()
+    await asyncio.wait_for(phone.subscribed.wait(), 90)
+    log("ok: it knows the iPhone again, without pairing")
+    await asyncio.sleep(10)
+    lines = [line for line in (await aside(shell, "logcat -d -s WearSync:I", False)).splitlines() if "watch face" in line]
+    log(f"watch face: {lines}")
+    assert not lines, "the face was not updated"
+    await aside(shell, app + "FACE")
+    await see("sur votre montre", 30)
+    await until("the timer survived", lambda: is_posted("Minuteur terminé"), 200)
+    log(f"it rang after {time.monotonic() - started:.0f} s instead of 180")
+
+PARTS = {"idle": idle, "updated": updated, "locked": locked, "surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():
