@@ -255,9 +255,15 @@ final class WearSyncUITests: XCTestCase {
         if !file.waitForExistence(timeout: 10), place.exists { place.tap() }
         picture("32-restore")
         XCTAssertTrue(file.waitForExistence(timeout: 30), app.debugDescription)
-        file.tap()
+        // Its icon, not its name. A tap may be lost while the simulator is still busy.
+        let icon = app.cells.matching(NSPredicate(format: "label BEGINSWITH 'WearSync.json'")).firstMatch
         let replace = app.buttons["Remplacer"]
-        XCTAssertTrue(replace.waitForExistence(timeout: 20))
+        for _ in 0..<4 where !replace.exists && icon.exists {
+            icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            if replace.waitForExistence(timeout: 8) { break }
+        }
+        picture("33-after-choosing")
+        XCTAssertTrue(replace.waitForExistence(timeout: 10), app.debugDescription)
         picture("33-replace")
         replace.tap()
         XCTAssertTrue(replace.waitForNonExistence(timeout: 10))
