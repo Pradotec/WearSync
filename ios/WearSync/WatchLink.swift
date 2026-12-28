@@ -246,6 +246,10 @@ final class WatchLink: NSObject {
             switch event {
             case .transmit(let packet):
                 guard let peripheral else { continue }
+                guard packet.count <= Packet.maxSize else {
+                    log.add("a message was too long to be sent")
+                    continue
+                }
                 // The "without response" limit is ATT_MTU - 3. The "with response" one is 512, which
                 // would make iOS use long writes that the watch refuses.
                 let limit = peripheral.maximumWriteValueLength(for: .withoutResponse)
@@ -280,6 +284,11 @@ final class WatchLink: NSObject {
             try? await Task.sleep(for: Self.keyLifetime)
             guard !Task.isCancelled, let self, state == .ready else { return }
             perform(channel?.start() ?? [])
+            // Messages wait meanwhile. If an answer was lost, only a new connection gets them moving again.
+            try? await Task.sleep(for: .seconds(30))
+            guard !Task.isCancelled, state == .ready, channel?.isEstablished == false, let peripheral else { return }
+            log.add("new keys were not agreed on")
+            central?.cancelPeripheralConnection(peripheral)
         }
     }
 

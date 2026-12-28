@@ -268,7 +268,11 @@ class HealthSync(
     }
 
     private suspend fun import() {
-        queue.prune(System.currentTimeMillis() - RETENTION_MS).let { if (it > 0) log("health: $it old batches dropped") }
+        val now = System.currentTimeMillis()
+        // A watch without its date, once it gets it, must not take everything for a month old.
+        if (now - (queue.state(LAST_IMPORT) ?: now) !in 0..JUMP_MS) queue.restamp(now)
+        queue.setState(LAST_IMPORT, now)
+        queue.prune(now - RETENTION_MS).let { if (it > 0) log("health: $it old batches dropped") }
         queue.windows().filter { it.endMs < System.currentTimeMillis() - WINDOW_MS }.forEach { queue.removeWindow(it.startMs) }
         closeSums(force = false)
         importer.import(importer.permitted())
@@ -358,6 +362,8 @@ class HealthSync(
         private const val WINDOW_MS = 3L * 24 * 3_600_000
         private const val ASLEEP_SINCE = "asleepSince"
         private const val LAST_SEEN = "lastSeen"
+        private const val LAST_IMPORT = "lastImport"
+        private const val JUMP_MS = 2L * 24 * 3_600_000
         internal const val SESSIONS_FOUND = "sessionsFound"
 
         private val SUMMED: Map<HealthKind, DeltaDataType<out Number, out IntervalDataPoint<out Number>>> = mapOf(

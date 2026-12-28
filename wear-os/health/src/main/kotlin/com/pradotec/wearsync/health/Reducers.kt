@@ -11,11 +11,15 @@ import com.pradotec.wearsync.protocol.SleepStage
  * measured: they never average, interpolate or fill gaps.
  */
 internal class SampleThinner(private val intervalMs: Long = 60_000) {
+    private companion object { const val BACK = 60 }
+
     private var lastSlot = Long.MIN_VALUE
 
     /** Keeps the first real sample of each interval. */
     fun reduce(samples: List<Quantity>): List<Quantity> = samples.sortedBy { it.startMs }.filter {
         val slot = it.startMs / intervalMs
+        // The clock of the watch was put back.
+        if (slot < lastSlot - BACK) lastSlot = Long.MIN_VALUE
         (slot > lastSlot).also { keep -> if (keep) lastSlot = slot }
     }
 }

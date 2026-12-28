@@ -56,11 +56,16 @@ object Surfaces {
     /** Steps by the hundred: each refresh costs energy. */
     fun content(state: WatchState) = Content(state.phoneBattery, state.phoneCharging, state.agenda, state.day.steps / 100, state.goals.steps, state.weather)
 
-    fun refresh(context: Context) {
-        TileService.getUpdater(context).requestUpdate(PhoneTile::class.java)
-        for (source in listOf(PhoneBatteryComplication::class.java, NextEventComplication::class.java, StepsComplication::class.java, WeatherComplication::class.java)) {
-            ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, source)).requestUpdateAll()
-        }
+    /** Only what shows something that changed: each refresh costs energy. */
+    fun refresh(context: Context, before: Content?, now: Content) {
+        val battery = before?.battery != now.battery || before?.charging != now.charging
+        val agenda = before?.agenda != now.agenda
+        if (battery || agenda) TileService.getUpdater(context).requestUpdate(PhoneTile::class.java)
+        val sources = listOf(
+            PhoneBatteryComplication::class.java to battery, NextEventComplication::class.java to agenda,
+            StepsComplication::class.java to (before?.steps != now.steps || before.goal != now.goal), WeatherComplication::class.java to (before?.weather != now.weather),
+        )
+        sources.filter { it.second }.forEach { (source, _) -> ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, source)).requestUpdateAll() }
     }
 
     /** What to announce, and when: each item until it began, then the next one, then nothing. */

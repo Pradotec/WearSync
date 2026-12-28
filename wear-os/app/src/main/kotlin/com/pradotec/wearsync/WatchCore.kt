@@ -272,6 +272,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private var running = false
     private var battery: BatteryStatus? = null
     private var pluggedIn = false
+    private val appsTimer = Runnable { sendKnownApps() }
+    private var sentApps: List<KnownApp>? = null
     private val pairingTimer = Runnable { endPairing() }
     private val forgetReadings = Runnable { update { it.copy(contacts = it.contacts.forgotten(), recents = it.recents.forgotten()) } }
     private val ringTimer = Runnable { stopRingingPhone() }
@@ -287,7 +289,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val cameraFrame: StateFlow<Bitmap?> = mutableFrame
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, routes = storage.routes, followed = storage.followedRoute, reminders = storage.reminders, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, routes = storage.routes, followed = storage.followedRoute, reminders = storage.reminders, mutedApps = storage.mutedApps, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
     }
 
     val notificationsAllowed get() = notifier.allowed
@@ -419,6 +421,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     /** Its notifications still arrive, without vibrating. Calls always ring. Null brings the vibrations back. */
     fun mute(appId: String, untilMs: Long?) = handler.post {
         update { it.copy(mutedApps = if (untilMs == null) it.mutedApps - appId else it.mutedApps + (appId to untilMs)) }
+        storage.mutedApps = mutable.value.mutedApps
     }
 
     private fun quietened(change: InboxChange): InboxChange {
@@ -751,14 +754,20 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         // The name comes right after an app's first notification. Reposting at once would silence the
         // first one before Android has vibrated, and a call before its screen has opened.
         if (renamed.isNotEmpty()) handler.postDelayed({
-            val shown = renamed.mapNotNull(inbox::find).filter { !it.notification.isCall }
-            notifier.apply(shown.map { InboxChange.Post(it, alert = false) }, storage.settings)
+            // Android drops what an app posts faster than a few times a second.
+            renamed.forEachIndexed { index, id ->
+                handler.postDelayed({
+                    inbox.find(id)?.takeIf { !it.notification.isCall }?.let { notifier.apply(listOf(InboxChange.Post(it, alert = false)), storage.settings) }
+                }, index * REPOST_MS)
+            }
         }, RENAME_MS)
-        sendKnownApps()
+        // Names come one by one after each connection: once they have all come is enough.
+        handler.removeCallbacks(appsTimer)
+        handler.postDelayed(appsTimer, RENAME_MS)
     }
 
-    override fun onBacklogDrained() {
-        show(inbox.backlogDrained())
+    override fun onBacklogDrained(complete: Boolean) {
+        show(inbox.backlogDrained(complete))
         sendStatus()
     }
 
@@ -779,6 +788,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 LinkLog.add("secure channel established (new=${event.newlyPaired})")
                 if (event.newlyPaired) {
                     storage.trustedPeer = event.peerKey
+                    sentApps = null
                     endPairing()
                 }
                 update { it.copy(appConnected = true, paired = true, pairingCode = null) }
@@ -814,29 +824,29 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             MessageType.REMINDER_ADDED -> ByteReader(message.payload).u8().let { added -> update { it.copy(reminderAdded = added == 1) } }
             MessageType.HEALTH_SUMMARY -> {
                 val summary = HealthSummary.decode(message.payload)
-                storage.healthSummary = summary
+                if (summary != mutable.value.healthSummary) storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
             MessageType.HOME_ITEMS -> Home.decode(message.payload).let { home -> update { it.copy(home = home) } }
             MessageType.ROUTES -> {
                 val routes = Route.decodeAll(message.payload)
-                storage.routes = routes
+                if (routes != mutable.value.routes) storage.routes = routes
                 update { it.copy(routes = routes) }
             }
             MessageType.LOGIN_CODES -> {
                 val codes = LoginCodes.decode(message.payload)
-                storage.loginCodes = codes
+                if (codes != mutable.value.loginCodes) storage.loginCodes = codes
                 update { it.copy(loginCodes = codes) }
             }
             MessageType.WATCH_REPORT_REQUEST -> sendReport()
             MessageType.CARDS -> {
                 val cards = Cards.decode(message.payload)
-                storage.cards = cards
+                if (cards != mutable.value.cards) storage.cards = cards
                 update { it.copy(cards = cards) }
             }
             MessageType.WEATHER -> {
                 val weather = Weather.decode(message.payload)
-                storage.weather = weather
+                if (weather != mutable.value.weather) storage.weather = weather
                 update { it.copy(weather = weather) }
             }
             MessageType.QUICK_REPLIES -> {
@@ -866,6 +876,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         }
     } catch (_: WireException) {
         LinkLog.add("message ${message.type} malformed")
+    } catch (e: RuntimeException) { // notifications must go on whatever a message does
+        LinkLog.add("message ${message.type} failed: ${e.javaClass.simpleName}")
     }
 
     private fun setAgenda(agenda: Agenda) {
@@ -875,6 +887,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     }
 
     private fun applySettings(settings: NotificationSettings) {
+        if (settings == mutable.value.settings) return
         storage.settings = settings
         update { it.copy(settings = settings) }
         show(inbox.applyFilter(::isBlocked))
@@ -920,6 +933,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private fun sendKnownApps() {
         if (!channel.isEstablished) return
         val apps = inbox.knownApps.map { (id, name) -> KnownApp(id, name) }.sortedBy { it.id }.take(MAX_KNOWN_APPS)
+        if (apps == sentApps) return
+        sentApps = apps
         perform(channel.send(MessageType.NOTIFICATION_APPS, KnownApp.encodeAll(apps)))
     }
 
@@ -1027,7 +1042,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         )
     }
 
-    private fun packetSeen() = update { it.copy(lastPacketAtMs = System.currentTimeMillis()) }
+    /** Only for Diagnostics: the screens must not be drawn again for each packet. */
+    private fun packetSeen() {
+        val now = System.currentTimeMillis()
+        if (now - (mutable.value.lastPacketAtMs ?: 0) !in 0..PACKET_MS) update { it.copy(lastPacketAtMs = now) }
+    }
 
     private fun update(change: (WatchState) -> WatchState) {
         mutable.value = change(mutable.value)
@@ -1041,6 +1060,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val ANSWER_CHECK_MS = 3_000L
         const val MEDIA_REGISTRATION_MS = 4_000L
         const val RENAME_MS = 3_000L
+        const val REPOST_MS = 250L
+        const val PACKET_MS = 5_000L
         const val WAKE_UP_MS = 1_000L
         const val CLOSING_MS = 800L
         const val STILL_DREAMING_MS = 5_000L

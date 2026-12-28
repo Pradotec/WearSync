@@ -71,6 +71,23 @@ import Testing
         }
     }
 
+    @Test func hostileTextsAreCut() {
+        let family = String(repeating: "👨‍👩‍👧‍👦", count: 9_000), marks = "e" + String(repeating: "\u{301}", count: 70_000)
+        for text in [family, marks, String(repeating: "é", count: 65_536), ""] {
+            let mail = MailSummary(uid: 1, from: text, subject: text, date: .now, isUnread: true)
+            let account = MailAccount(name: text, address: "a", password: "a", imapHost: "", smtpHost: "")
+            let list = MailMessages.list(.complete, Array(repeating: MailMessages.Item(account: account, mail: mail), count: 40))
+            #expect(list.count < 60_000)
+            #expect(MailMessages.text("a", text).count < 20_000 && AssistantMessages.answer(.success(text)).count < 20_000)
+            var writer = ByteWriter()
+            writer.string(text)
+            #expect(writer.data.count <= 65_537)
+            var reader = ByteReader(writer.data)
+            #expect((try? reader.string()).map(text.hasPrefix) != false || !text.isEmpty)
+        }
+        #expect("aé".cut(toBytes: 2) == "a" && "aé".cut(toBytes: 3) == "aé")
+    }
+
     @Test func packetsSurviveABadLink() throws {
         var dice = Dice(state: 3)
         var fragmenter = Fragmenter()

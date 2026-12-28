@@ -115,6 +115,17 @@ class Storage(context: Context) : Vault {
         emptyList()
     }
 
+    /** App identifiers, and until when they do not vibrate. */
+    var mutedApps: Map<String, Long>
+        get() = try {
+            read(MUTED)?.let(::ByteReader)?.run { List(u16()) { string() to u64() }.toMap() }.orEmpty().filterValues { it > System.currentTimeMillis() }
+        } catch (_: WireException) {
+            emptyMap()
+        }
+        set(value) = write(MUTED, value.takeIf { it.isNotEmpty() }?.let { apps ->
+            ByteWriter().u16(apps.size).apply { apps.forEach { (app, untilMs) -> string(app).u64(untilMs) } }.toByteArray()
+        })
+
     var weather: Weather?
         get() = try {
             read(WEATHER)?.let(Weather::decode)
@@ -179,6 +190,7 @@ class Storage(context: Context) : Vault {
         favourites = emptyList()
         healthSummary = null
         weather = null
+        mutedApps = emptyMap()
         cards = emptyList()
         loginCodes = emptyList()
         routes = emptyList()
@@ -190,7 +202,13 @@ class Storage(context: Context) : Vault {
     }
 
     private fun write(name: String, value: ByteArray?) {
-        val stored = value?.let { Base64.encodeToString(seal(it), Base64.NO_WRAP) }
+        val stored = try {
+            value?.let { Base64.encodeToString(seal(it), Base64.NO_WRAP) }
+        } catch (e: GeneralSecurityException) { // rather an old value than no app
+            return LinkLog.add("not stored: ${e.javaClass.simpleName}")
+        } catch (e: ProviderException) {
+            return LinkLog.add("not stored: ${e.javaClass.simpleName}")
+        }
         preferences.edit(commit = true) { putString(name, stored) }
     }
 
@@ -248,6 +266,7 @@ class Storage(context: Context) : Vault {
         const val AGENDA = "agenda"
         const val HEALTH_SUMMARY = "healthSummary"
         const val WEATHER = "weather"
+        const val MUTED = "muted"
         const val CARDS = "cards"
         const val LOGIN_CODES = "loginCodes"
         const val ROUTES = "routes"

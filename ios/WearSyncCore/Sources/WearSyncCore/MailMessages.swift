@@ -24,9 +24,9 @@ public enum MailMessages {
         writer.u16(items.count)
         for item in items {
             writer.string(item.id)
-            writer.string(String(item.account.prefix(40)))
-            writer.string(String(item.mail.from.prefix(80)))
-            writer.string(String(item.mail.subject.prefix(200)))
+            writer.string(item.account.cut(toBytes: 80))
+            writer.string(item.mail.from.cut(toBytes: 160))
+            writer.string(item.mail.subject.cut(toBytes: 400))
             writer.u64(UInt64(max(0, item.mail.date.timeIntervalSince1970 * 1000)))
             writer.u8(item.mail.isUnread ? 1 : 0)
         }
@@ -38,7 +38,7 @@ public enum MailMessages {
         var writer = ByteWriter()
         writer.string(id)
         writer.u8(text == nil ? 0 : 1)
-        writer.string(String((text ?? "").prefix(8_000)))
+        writer.string((text ?? "").cut(toBytes: 16_000))
         return writer.data
     }
 

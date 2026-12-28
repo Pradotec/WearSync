@@ -62,7 +62,7 @@ class LoadTest {
         override fun onNotification(notification: AncsNotification, updated: Boolean) { onWatch[notification.uid] = notification.title + notification.message }
         override fun onRemoved(uid: Long) { onWatch.remove(uid) }
         override fun onAppName(appId: String, name: String) = Unit
-        override fun onBacklogDrained() = Unit
+        override fun onBacklogDrained(complete: Boolean) = Unit
     }
 
     private fun storm(loss: Int): Phone {
@@ -114,5 +114,31 @@ class LoadTest {
         }
         assertEquals(0, inbox.active.size)
         assertTrue("${inbox.history.size}", inbox.history.size <= 50)
+    }
+
+    @Test fun `a notification taken away on the watch does not come back, and one that changes all the time stays calm`() {
+        var now = 0L
+        val inbox = NotificationInbox(clock = { now })
+        fun notification(uid: Long, message: String, old: Boolean = false) =
+            AncsNotification(uid, Category.OTHER, "app", "Match", "", message, "d", silent = false, important = false, preExisting = old, positiveLabel = null, negativeLabel = null)
+        val id = (inbox.post(notification(1, "0-0")) { false }.single() as InboxChange.Post).item.id
+        inbox.dismiss(id)
+        inbox.linkLost()
+        assertEquals(emptyList<InboxChange>(), inbox.post(notification(9, "0-0", old = true)) { false })
+
+        val alerts = (1..600).count { second ->
+            now = second * 1_000L
+            (inbox.post(notification(2, "score $second")) { false }.single() as InboxChange.Post).alert
+        }
+        assertTrue("$alerts vibrations in ten minutes", alerts in 5..21)
+    }
+
+    @Test fun `what could not be read is not taken for cleared`() {
+        val inbox = NotificationInbox()
+        inbox.post(AncsNotification(1, Category.OTHER, "app", "t", "", "m", "d", silent = false, important = false, preExisting = false, positiveLabel = null, negativeLabel = null)) { false }
+        inbox.linkLost()
+        assertEquals(emptyList<InboxChange>(), inbox.backlogDrained(complete = false))
+        assertEquals(1, inbox.active.size)
+        assertEquals(1, inbox.backlogDrained(complete = true).size)
     }
 }

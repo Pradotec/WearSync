@@ -67,7 +67,7 @@ public enum AssistantMessages {
         switch result {
         case .success(let text):
             writer.u8(1)
-            writer.string(String(text.prefix(6_000)))
+            writer.string(text.cut(toBytes: 12_000))
         case .failure(let failure):
             writer.u8(failure.rawValue)
             writer.string("")

@@ -23,7 +23,7 @@ private class FakePhone : AncsSession.Listener {
     override fun onNotification(notification: AncsNotification, updated: Boolean) { posted += notification to updated }
     override fun onRemoved(uid: Long) { removed += uid }
     override fun onAppName(appId: String, name: String) { names[appId] = name }
-    override fun onBacklogDrained() { drained++ }
+    override fun onBacklogDrained(complete: Boolean) { drained++ }
 
     fun event(kind: Int, uid: Int, flags: Int = 0, category: Int = 4) =
         session.onNotificationSource(byteArrayOf(kind.toByte(), flags.toByte(), category.toByte(), 1, uid.toByte(), 0, 0, 0))

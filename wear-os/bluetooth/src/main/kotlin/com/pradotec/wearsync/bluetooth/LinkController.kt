@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Handler
+import android.os.PowerManager
 import com.pradotec.wearsync.bluetooth.LinkStateMachine.Effect
 import com.pradotec.wearsync.bluetooth.LinkStateMachine.Event
 import com.pradotec.wearsync.media.RemoteCommand
@@ -50,7 +51,13 @@ class LinkController(private val context: Context, private val handler: Handler,
     private var client: IphoneClient? = null
     private var device: BluetoothDevice? = null
     private var appDevice: BluetoothDevice? = null
-    private val timer = Runnable { submit(Event.TimerFired) }
+    // The handler's clock stops while the watch sleeps: without this, one failure at night could last until the morning.
+    private val awake = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:link").apply { setReferenceCounted(false) }
+    private val timer = Runnable {
+        if (awake.isHeld) awake.release() // the next step takes it again
+        submit(Event.TimerFired)
+    }
     private var receiverRegistered = false
 
     val state get() = machine.state
@@ -146,8 +153,12 @@ class LinkController(private val context: Context, private val handler: Handler,
             is Effect.StartTimer -> {
                 handler.removeCallbacks(timer)
                 handler.postDelayed(timer, effect.delayMs)
+                if (effect.delayMs <= AWAKE_MS) awake.acquire(effect.delayMs + 2_000) else if (awake.isHeld) awake.release()
             }
-            Effect.StopTimer -> handler.removeCallbacks(timer)
+            Effect.StopTimer -> {
+                handler.removeCallbacks(timer)
+                if (awake.isHeld) awake.release()
+            }
         }
     }
 
@@ -292,6 +303,9 @@ class LinkController(private val context: Context, private val handler: Handler,
     }
 
     companion object {
+        /** Longer waits are not worth the energy. */
+        private const val AWAKE_MS = 65_000L
+
         val PERMISSIONS = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
     }
 }

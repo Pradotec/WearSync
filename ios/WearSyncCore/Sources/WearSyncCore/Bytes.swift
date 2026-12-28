@@ -16,16 +16,25 @@ struct ByteWriter {
     mutating func u64(_ value: UInt64) { append(value) }
     mutating func raw(_ value: Data) { data.append(value) }
 
-    /// u16 byte length, then UTF-8.
+    /// u16 byte length, then UTF-8. Cut if need be: a text from elsewhere must never stop the app.
     mutating func string(_ value: String) {
-        let bytes = Data(value.utf8)
-        precondition(bytes.count <= 0xFFFF, "string too long")
+        let bytes = Data(value.cut(toBytes: 0xFFFF).utf8)
         u16(bytes.count)
         raw(bytes)
     }
 
     private mutating func append<T: FixedWidthInteger>(_ value: T) {
         withUnsafeBytes(of: value.bigEndian) { data.append(contentsOf: $0) }
+    }
+}
+
+extension String {
+    /// In bytes, because a single visible character may take thousands of them.
+    func cut(toBytes count: Int) -> String {
+        guard utf8.count > count else { return self }
+        var end = utf8.index(startIndex, offsetBy: count)
+        while end.samePosition(in: unicodeScalars) == nil { end = utf8.index(before: end) }
+        return String(unicodeScalars[..<end])
     }
 }
 

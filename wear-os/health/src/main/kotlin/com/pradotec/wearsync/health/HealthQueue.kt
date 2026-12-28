@@ -106,6 +106,11 @@ internal class HealthQueue(context: Context, private val vault: Vault) : SQLiteO
         operator fun contains(item: Quantity) = (item.startMs + item.endMs) / 2 in startMs..endMs
     }
 
+    /** After a jump of the watch's clock, the age of what waits is unknown: it counts from now. */
+    fun restamp(nowMs: Long) {
+        writableDatabase.update("batch", ContentValues().apply { put("created", nowMs) }, null, null)
+    }
+
     fun prune(olderThanMs: Long): Int = writableDatabase.delete("batch", "created < ?", arrayOf(olderThanMs.toString()))
 
     fun clear() = transaction { listOf("batch", "imported", "state").forEach { delete(it, null, null) } }

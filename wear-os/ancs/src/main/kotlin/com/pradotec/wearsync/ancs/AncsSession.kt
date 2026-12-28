@@ -18,7 +18,7 @@ class AncsNotification(
     val negativeLabel: String?,
 ) {
     /** Identifies the same notification across connections, where UIDs change. */
-    val fingerprint: String get() = listOf(appId, date, title, subtitle, message).joinToString("\u0000")
+    val fingerprint: String = listOf(appId, date, title, subtitle, message).joinToString("\u0000")
 
     /** A call, whether iOS says so or the app's text does. */
     val isCall: Boolean = category == Category.INCOMING_CALL || CallDetector.announcesCall(appId, title, subtitle, message)
@@ -42,8 +42,8 @@ class AncsSession(private val listener: Listener) {
         fun onNotification(notification: AncsNotification, updated: Boolean)
         fun onRemoved(uid: Long)
         fun onAppName(appId: String, name: String)
-        /** The replayed backlog has been read: anything not seen again is gone from the iPhone. */
-        fun onBacklogDrained()
+        /** The replayed backlog has been read: if it is [complete], anything not seen again is gone from the iPhone. */
+        fun onBacklogDrained(complete: Boolean)
     }
 
     private class InFlight(val request: Request, val token: Int, val attempt: Int, val brief: Boolean) {
@@ -60,6 +60,7 @@ class AncsSession(private val listener: Listener) {
     private var token = 0
     private var announced = mutableSetOf<Long>()
     private var drained = false
+    private var unread = 0
     private var replayWindowElapsed = false
 
     /** Names are asked once per connection, so a renamed or updated app is picked up later. */
@@ -79,6 +80,7 @@ class AncsSession(private val listener: Listener) {
         token++
         announced = mutableSetOf()
         drained = false
+        unread = 0
         replayWindowElapsed = false
         requestedApps.clear()
     }
@@ -186,6 +188,7 @@ class AncsSession(private val listener: Listener) {
                 if (request is Request.Notification && !request.event.preExisting) fresh.addLast(request) else backlog.addLast(request)
             }
             request is Request.Notification && !request.event.preExisting -> deliver(current, emptyMap())
+            request is Request.Notification -> unread++
         }
         finish(current)
     }
@@ -211,7 +214,7 @@ class AncsSession(private val listener: Listener) {
         if (force) replayWindowElapsed = true
         if (!replayWindowElapsed || drained || pendingRequests > 0) return
         drained = true
-        listener.onBacklogDrained()
+        listener.onBacklogDrained(complete = unread == 0)
     }
 
     private fun Request.concerns(uid: Long) = this is Request.Notification && event.uid == uid

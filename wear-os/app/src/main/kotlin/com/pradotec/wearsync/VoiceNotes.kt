@@ -199,7 +199,8 @@ class VoiceNotes(
     fun onRequest(id: Long, offset: Long) = onFiles {
         val audio = outgoing?.takeIf { it.first == id }?.second ?: folder.audio(id)?.also { outgoing = id to it }
         // Deleted here meanwhile: another one, then.
-        if (audio == null) offer() else Transfer.part(id, offset, audio)?.let { reply(MessageType.VOICE_NOTE_PART, it) }
+        val part = audio?.let { Transfer.part(id, offset, it) }
+        if (part == null) offer() else reply(MessageType.VOICE_NOTE_PART, part)
     }
 
     fun onSaved(id: Long) = onFiles {

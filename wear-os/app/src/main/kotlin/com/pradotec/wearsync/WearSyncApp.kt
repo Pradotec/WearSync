@@ -56,7 +56,11 @@ class LinkService : Service() {
     }
 
     private fun refreshSurfaces() = scope.launch {
-        core.state.map(Surfaces::content).distinctUntilChanged().collect { Surfaces.refresh(this@LinkService) }
+        var before: Surfaces.Content? = null
+        core.state.map(Surfaces::content).distinctUntilChanged().collect {
+            Surfaces.refresh(this@LinkService, before, it)
+            before = it
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY

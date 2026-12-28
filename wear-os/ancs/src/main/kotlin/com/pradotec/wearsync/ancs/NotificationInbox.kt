@@ -32,6 +32,12 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
     private val past = ArrayDeque<InboxItem>()
     private var nextId = 1
 
+    /** Taken away on the watch alone: iOS announces them again after each connection. */
+    private val dismissed = LinkedHashSet<String>()
+
+    /** The last two times each item vibrated. */
+    private val alertedAtMs = mutableMapOf<Int, Pair<Long?, Long>>()
+
     /** A first replay lists what the user already knows; later ones also bring what the watch missed. */
     private var replayed = false
     private var alertedForReplay = false
@@ -47,6 +53,7 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
         if (notification.appId.isNotEmpty()) names.putIfAbsent(notification.appId, fallbackName(notification.appId))
         if (isBlocked(notification.appId)) return remove(notification.uid, keepHistory = false)
 
+        if (notification.preExisting && notification.fingerprint in dismissed) return emptyList()
         val sameUid = idByUid[notification.uid]
         val id = sameUid
             ?: items.values.firstOrNull { !it.live && it.notification.fingerprint == notification.fingerprint }?.id
@@ -65,8 +72,11 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
         val missed = notification.preExisting && replayed && previous == null && !alertedForReplay
         // A call may already ring when the watch connects. An old announcement by an app is not one.
         val rings = notification.category == Category.INCOMING_CALL || (notification.isCall && !notification.preExisting)
-        val alert = changed && (rings || (!notification.silent && (!notification.preExisting || missed)))
+        // Scores and downloads change all the time: twice a minute is enough.
+        val again = previous != null && alertedAtMs[item.id]?.first?.let { clock() - it < CALM_MS } == true
+        val alert = changed && (rings || (!notification.silent && !again && (!notification.preExisting || missed)))
         if (alert && missed) alertedForReplay = true
+        if (alert) alertedAtMs[item.id] = alertedAtMs[item.id]?.second to clock()
         return listOf(InboxChange.Post(item, alert))
     }
 
@@ -76,6 +86,9 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
     fun dismiss(id: Int): List<InboxChange> {
         val item = items.remove(id) ?: return emptyList()
         idByUid.remove(item.notification.uid)
+        alertedAtMs.remove(id)
+        dismissed += item.notification.fingerprint
+        if (dismissed.size > MAX_DISMISSED) dismissed.remove(dismissed.first())
         remember(item)
         return listOf(InboxChange.Cancel(id))
     }
@@ -104,10 +117,12 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
     }
 
     /** After a reconnection's replay: whatever was not replayed was cleared on the iPhone meanwhile. */
-    fun backlogDrained(): List<InboxChange> {
+    fun backlogDrained(complete: Boolean = true): List<InboxChange> {
         replayed = true
+        if (!complete) return emptyList() // some could not be read: they may well be there still
         return items.values.filter { !it.live }.map {
             items.remove(it.id)
+            alertedAtMs.remove(it.id)
             remember(it)
             InboxChange.Cancel(it.id)
         }
@@ -127,12 +142,15 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
         idByUid.clear()
         past.clear()
         names.clear()
+        dismissed.clear()
+        alertedAtMs.clear()
         replayed = false
         return cancelled
     }
 
     private fun remove(uid: Long, keepHistory: Boolean): List<InboxChange> {
         val item = idByUid.remove(uid)?.let(items::remove) ?: return emptyList()
+        alertedAtMs.remove(item.id)
         if (keepHistory) remember(item)
         return listOf(InboxChange.Cancel(item.id))
     }
@@ -144,6 +162,8 @@ class NotificationInbox(private val historyLimit: Int = 50, private val clock: (
     }
 
     private companion object {
+        const val CALM_MS = 60_000L
+        const val MAX_DISMISSED = 200
         val NEWEST_FIRST = compareByDescending<InboxItem> { it.receivedAtMs }.thenByDescending { it.id }
 
         /** Apple's identifiers do not say it, and a call must not show "Mobilephone". */
