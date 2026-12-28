@@ -17,6 +17,9 @@ final class Storage {
     private let defaults: UserDefaults
     private let keychain: Keychain
 
+    /// Until the first unlock after a restart of the iPhone, once there is something to read.
+    static var isLocked: Bool { Keychain(service: "com.pradotec.wearsync").isLocked("identity") }
+
     init(defaults: UserDefaults = .standard, keychain: Keychain = Keychain(service: "com.pradotec.wearsync")) {
         self.defaults = defaults
         self.keychain = keychain
@@ -149,6 +152,10 @@ struct Keychain {
         case errSecItemNotFound: return .missing
         default: return .unavailable
         }
+    }
+
+    func isLocked(_ account: String) -> Bool {
+        SecItemCopyMatching(query(account).merging([kSecReturnData: true]) { $1 } as CFDictionary, nil) == errSecInteractionNotAllowed
     }
 
     /// Readable in the background after the first unlock, never synced or restored on another device.

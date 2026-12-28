@@ -38,14 +38,21 @@ class LinkService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(Notifier.LINK_ID, core.linkNotification(getString(R.string.starting)), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        if (!show(getString(R.string.starting))) return stopSelf()
         core.start()
         scope.launch {
-            core.state.map { describe(it.link) }.distinctUntilChanged().collect {
-                startForeground(Notifier.LINK_ID, core.linkNotification(it), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-            }
+            core.state.map { describe(it.link) }.distinctUntilChanged().collect(::show)
         }
         refreshSurfaces()
+    }
+
+    /** Android refuses once Bluetooth is no longer permitted, and some restarts in the background. */
+    private fun show(text: String): Boolean = try {
+        startForeground(Notifier.LINK_ID, core.linkNotification(text), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        true
+    } catch (e: RuntimeException) {
+        LinkLog.add("link service refused: ${e.javaClass.simpleName}")
+        false
     }
 
     private fun refreshSurfaces() = scope.launch {

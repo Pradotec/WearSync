@@ -77,6 +77,7 @@ class HealthSync(
                 queue.setWindow(HealthQueue.Window(startMs, Long.MAX_VALUE, heartRate, distance))
             }
             override fun onVo2Max(items: List<Quantity>) = run("workout") { store(HealthKind.VO2_MAX, items) }
+            override fun onNothingToRecover() = run("workout") { queue.windows().filter { it.endMs == Long.MAX_VALUE }.forEach { queue.removeWindow(it.startMs) } }
             override fun onDiscarded(startMs: Long) = run("workout") { queue.removeWindow(startMs) }
             override fun onFinished(workout: RecordedWorkout, splits: List<Split>, zoneMs: List<Long>) = run("workout") {
                 queue.windows().firstOrNull { it.startMs == workout.startMs }?.let { queue.setWindow(it.copy(endMs = workout.endMs)) }
@@ -258,7 +259,7 @@ class HealthSync(
         val permitted = importer.permitted()
         status = HealthStatus(
             available = supported.keys + connect + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() }) + listOfNotNull(HealthKind.SLEEP.takeIf { knowsSleep }),
-            permitted = allowed.keys + permitted + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() && isGranted(HEART_RATE_PERMISSION) }) + listOfNotNull(HealthKind.SLEEP.takeIf { maySleep }),
+            permitted = allowed.keys + permitted + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() && isGranted(VO2_MAX_PERMISSION) }) + listOfNotNull(HealthKind.SLEEP.takeIf { maySleep }),
             sleep = if (maySleep) SleepSource.SYSTEM_STATE else SleepSource.NONE,
             pending = 0,
         )
@@ -294,14 +295,14 @@ class HealthSync(
         if (value == day) return
         if (value.date != day.date) setHistory(history.with(day))
         day = value
-        dayFile.writeBytes(vault.seal(value.encode()))
+        dayFile.replaceWith(vault.seal(value.encode()))
         onDay(value)
     }
 
     private fun setHistory(value: History) {
         if (value == history) return
         history = value
-        historyFile.writeBytes(vault.seal(value.encode()))
+        historyFile.replaceWith(vault.seal(value.encode()))
         onHistory(value)
     }
 
@@ -368,6 +369,9 @@ class HealthSync(
 
         val HEART_RATE_PERMISSION =
             if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE" else Manifest.permission.BODY_SENSORS
+
+        val VO2_MAX_PERMISSION =
+            if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_VO2_MAX" else Manifest.permission.BODY_SENSORS
 
         /** Asked first. */
         val PERMISSIONS: List<String> = buildList {

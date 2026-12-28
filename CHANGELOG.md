@@ -1,4 +1,4 @@
-# WearSync 0.23.0
+# WearSync 0.24.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,21 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.24.0 / New in 0.24.0
+
+- La montre devient la télécommande d'un ordinateur ou d'un téléviseur : diapositives, musique, pavé tactile, si elle
+  l'autorise / The watch controls a computer or a television: slides, music, touchpad, if it allows it.
+- Elle remarque une marche ou une course et propose de l'enregistrer (à activer) / It notices a walk or a run and offers to
+  record it (off at first).
+- VO2 max et fréquence respiratoire vers Apple Santé, si la montre les mesure / VO2 max and respiratory rate to Apple
+  Health, if the watch measures them.
+- Transcription des notes vocales sur l'iPhone, sans serveur / Voice notes written down on the iPhone, without a server.
+- Corrigé après une relecture : la montre devenait muette au-delà de 50 notifications en attente ; un fichier coupé par une
+  batterie vide bloquait l'app ; un enregistrement refusé par Santé retenait les suivants ; l'iPhone oubliait la montre
+  s'il lançait l'app avant son premier déverrouillage / Fixed after a review: the watch went silent beyond 50 waiting
+  notifications; a file cut short by an empty battery blocked the app; data refused by Health held back the next ones; the
+  iPhone forgot the watch if it started the app before its first unlock.
 
 ## Nouveau dans la 0.23.0 / New in 0.23.0
 

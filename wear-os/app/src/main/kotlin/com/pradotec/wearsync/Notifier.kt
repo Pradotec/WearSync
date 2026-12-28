@@ -107,12 +107,21 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         if (!allowed || (!alert && shown[item.id] == content)) return
         // Android drops an app's notifications beyond 50: keep room for new ones over the old backlog.
         if (!alert && item.id !in shown && shown.size >= MAX_QUIET) return
+        if (alert && item.id !in shown && shown.size >= MAX_QUIET) dropOldest()
         shown[item.id] = content
         if (alert && notification.isCall) makeRoom() else if (alert) alertedAtMs[item.id] = SystemClock.elapsedRealtime()
         manager.notify(item.id, build(item, alert, settings, sent = null))
         if (alert && notification.isCall && Settings.canDrawOverlays(context)) openCallScreen()
         if (notification.isCall) grouped.remove(item.id) else grouped.add(item.id)
         summarize()
+    }
+
+    /** It stays on the list of the app. Without this, Android would silently refuse the new one, even a call. */
+    private fun dropOldest() {
+        val oldest = shown.keys.firstOrNull { it in grouped } ?: return
+        shown.remove(oldest)
+        grouped.remove(oldest)
+        manager.cancel(oldest)
     }
 
     /** Wear OS shows a call over the watch face only. Android lets an app that may cover others open its own screen. */

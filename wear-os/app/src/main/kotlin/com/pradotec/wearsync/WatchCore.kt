@@ -67,6 +67,7 @@ import com.pradotec.wearsync.protocol.LinkStatus
 import com.pradotec.wearsync.protocol.Message
 import com.pradotec.wearsync.protocol.MessageType
 import com.pradotec.wearsync.protocol.NotificationSettings
+import com.pradotec.wearsync.protocol.Packet
 import com.pradotec.wearsync.protocol.QuickReplies
 import com.pradotec.wearsync.protocol.Reassembler
 import com.pradotec.wearsync.protocol.SecureChannel
@@ -689,7 +690,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     private fun perform(events: List<ChannelEvent>): Unit = events.forEach { event ->
         when (event) {
-            is ChannelEvent.Transmit -> link.send { max -> fragmenter.split(event.packet, max) }
+            is ChannelEvent.Transmit -> if (event.packet.size <= Packet.MAX_SIZE) link.send { max -> fragmenter.split(event.packet, max) } else {
+                LinkLog.add("a message was too long to be sent")
+            }
             is ChannelEvent.ApprovalNeeded -> update { it.copy(pairingCode = event.code) }
             is ChannelEvent.Received -> onMessage(event.message)
             is ChannelEvent.Failed -> {

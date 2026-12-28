@@ -210,6 +210,7 @@ final class AppModel {
                 checkWatchBattery()
                 agenda.syncIfStale()
                 summary.syncIfStale()
+                health.resumeIfStuck()
             case .reminderDone: agenda.complete(try Agenda.completedReminder(message.payload))
             case .reminderAdd: agenda.add(try NewReminder(decoding: message.payload))
             case .healthSummaryRequest: summary.sync()

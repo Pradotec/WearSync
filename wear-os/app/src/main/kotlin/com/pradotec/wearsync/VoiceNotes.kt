@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.SystemClock
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.Vault
+import com.pradotec.wearsync.health.replaceWith
 import com.pradotec.wearsync.protocol.MessageType
 import java.io.File
 import java.io.IOException
@@ -37,9 +38,7 @@ class NoteFolder(private val folder: File, private val vault: Vault) {
 
     fun add(id: Long, durationMs: Long, audio: ByteArray) {
         folder.mkdirs()
-        val unfinished = File(folder, "unfinished")
-        unfinished.writeBytes(vault.seal(audio))
-        if (!unfinished.renameTo(File(folder, "$id-$durationMs.$WAITING"))) throw IOException("not renamed")
+        File(folder, "$id-$durationMs.$WAITING").replaceWith(vault.seal(audio))
         list().drop(MAX_NOTES).filter { it.copied }.forEach { delete(it.id) }
     }
 
@@ -188,7 +187,10 @@ class VoiceNotes(
 
     fun delete(id: Long) {
         if (state.playing == id) stopPlaying()
-        onFiles { folder.delete(id) }
+        onFiles {
+            folder.delete(id)
+            if (outgoing?.first == id) outgoing = null
+        }
     }
 
     /** When the iPhone app is there, or a note is ready. */
@@ -216,10 +218,11 @@ class VoiceNotes(
         }
     }
 
-    /** One at a time, the oldest first. */
+    /** One at a time, the oldest first. One that cannot be read any more must not hold back the others. */
     private fun offer() {
-        val note = folder.list().lastOrNull { !it.copied } ?: return
-        val audio = outgoing?.takeIf { it.first == note.id }?.second ?: folder.audio(note.id) ?: return
+        val (note, audio) = folder.list().filter { !it.copied }.asReversed().firstNotNullOfOrNull { note ->
+            (outgoing?.takeIf { it.first == note.id }?.second ?: folder.audio(note.id))?.let { note to it }
+        } ?: return
         outgoing = note.id to audio
         reply(MessageType.VOICE_NOTE, Transfer.offer(note.id, note.durationMs, audio.size))
     }
@@ -233,7 +236,7 @@ class VoiceNotes(
         val failed = try {
             action()
             false
-        } catch (e: IOException) {
+        } catch (e: Exception) { // a full storage, or the Keystore
             LinkLog.add("voice note file: ${e.javaClass.simpleName}")
             true
         }

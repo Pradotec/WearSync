@@ -96,7 +96,7 @@ class MediaControls(private val context: Context, private val handler: Handler, 
     }
 
     private companion object {
-        const val ID = 1_000_000_003
+        const val ID = 1_000_000_006
         const val CHANNEL = "music"
         /** As many as iOS has. */
         const val VOLUME_STEPS = 16

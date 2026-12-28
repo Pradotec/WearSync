@@ -8,12 +8,25 @@ import com.pradotec.wearsync.protocol.HealthBatch
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.Quantity
 import com.pradotec.wearsync.protocol.WireException
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 
 /** Encrypts what is written to disk. */
 interface Vault {
     fun seal(plain: ByteArray): ByteArray
     /** Null when the key was lost. */
     fun open(sealed: ByteArray): ByteArray?
+}
+
+/** The old contents or the new ones, whatever happens to the watch meanwhile. */
+fun File.replaceWith(bytes: ByteArray) {
+    val next = File(parentFile, "$name.new")
+    FileOutputStream(next).use {
+        it.write(bytes)
+        it.fd.sync()
+    }
+    if (!next.renameTo(this)) throw IOException("not renamed")
 }
 
 /**
@@ -49,7 +62,7 @@ internal class HealthQueue(context: Context, private val vault: Vault) : SQLiteO
             val entry = readableDatabase.rawQuery("SELECT id, data FROM batch WHERE kind IN (${codes(kinds)}) ORDER BY id LIMIT 1", null)
                 .use { if (it.moveToFirst()) Entry(it.getLong(0), it.getBlob(1)) else null } ?: return null
             val data = vault.open(entry.data)
-            if (data != null && isValid(data)) return Entry(entry.id, data)
+            if (data != null && data.size <= MAX_BYTES && isValid(data)) return Entry(entry.id, data)
             remove(entry.id) // unreadable for ever: it must not block the others
         }
     }
@@ -99,6 +112,8 @@ internal class HealthQueue(context: Context, private val vault: Vault) : SQLiteO
 
     private companion object {
         const val WINDOW = "workout-"
+        /** What fits in one packet of the protocol, with room for its envelope. */
+        const val MAX_BYTES = 65_000
     }
 
     private fun isValid(data: ByteArray) = try {

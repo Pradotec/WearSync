@@ -65,8 +65,9 @@ class WorkoutService : Service() {
                     if (guidance.stage != stage) guide(guidance, stage)
                     stage = guidance.stage
                 }
-                if (wasRunning && it?.running != true) {
-                    core.followRoute(null) // it was for this workout
+                // It may have failed, or been recovered and saved, before anything was seen here.
+                if (it?.running != true && (wasRunning || it != null)) {
+                    if (wasRunning) core.followRoute(null) // it was for this workout
                     stopSelf()
                 }
             }

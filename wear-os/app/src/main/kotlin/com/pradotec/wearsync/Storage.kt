@@ -27,6 +27,7 @@ import com.pradotec.wearsync.protocol.Route
 import com.pradotec.wearsync.protocol.WireException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -205,12 +206,16 @@ class Storage(context: Context) : Vault {
     }
 
     override fun open(sealed: ByteArray): ByteArray? {
+        if (sealed.size <= IV_SIZE) return null
         return try {
             Cipher.getInstance(TRANSFORMATION).run {
                 init(Cipher.DECRYPT_MODE, masterKey(), GCMParameterSpec(128, sealed, 0, IV_SIZE))
                 doFinal(sealed, IV_SIZE, sealed.size - IV_SIZE)
             }
         } catch (e: GeneralSecurityException) {
+            LinkLog.add("stored value unreadable: ${e.javaClass.simpleName}")
+            null
+        } catch (e: ProviderException) { // the Keystore itself failed
             LinkLog.add("stored value unreadable: ${e.javaClass.simpleName}")
             null
         }

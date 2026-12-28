@@ -514,6 +514,17 @@ async def everyday_apps(phone):
             await phone.remove(identifier)
         await until("it is gone", lambda: not is_posted(sample.title), 10)
 
+    # Someone who never clears anything: Android keeps 50 notifications of an app, and refuses the next ones.
+    pile = [await phone.post(Notification("com.apple.MobileSMS", f"Message {number}", "Rien d’urgent")) for number in range(60)]
+    await until("the last of 60 messages is posted", lambda: is_posted("Message 59"), 60)
+    assert not await aside(is_posted, "Message 0"), "the oldest did not make room"
+    call = await phone.post(Notification("com.apple.mobilephone", "Élodie Martin", "Appel entrant", category=1, positive="Répondre", negative="Refuser"))
+    await until("a call still gets through", lambda: is_posted("Élodie Martin"), 15)
+    await phone.remove(call)
+    for identifier in pile:
+        await phone.remove(identifier)
+    await until("all are gone", lambda: not is_posted("Message "), 30)
+
 
 async def announced_calls(phone):
     """Received calls, at rest and over other apps."""
@@ -1013,6 +1024,7 @@ async def outing(phone):
     await tap("Rappels de santé")
     await tap("Remarquer mes sorties", scrolls=12)
     await aside(screenshot, "80-outings")
+    await aside(shell, f"pm grant {PACKAGE} android.permission.health.READ_VO2_MAX", False)
     for action in ("USE_SYNTHETIC_PROVIDERS", "synthetic.user.START_RUNNING"):
         await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False)
     await open_home()

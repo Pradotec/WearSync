@@ -111,6 +111,8 @@ class WorkoutRecorder internal constructor(
         fun onStarted(startMs: Long, heartRate: Boolean, distance: Boolean)
         fun onFinished(workout: RecordedWorkout, splits: List<Split>, zoneMs: List<Long>)
         fun onDiscarded(startMs: Long)
+        /** No workout is under way: what an interrupted one left open would silence the passive measurements for ever. */
+        fun onNothingToRecover()
         fun onVo2Max(items: List<Quantity>)
     }
 
@@ -171,10 +173,10 @@ class WorkoutRecorder internal constructor(
             if (choice.activity in WITH_DISTANCE) add(DataType.SPEED)
             if (!choice.indoor) add(DataType.ELEVATION_GAIN)
             if (choice.activity == WorkoutActivity.STRENGTH) add(DataType.REP_COUNT)
-            if (choice.activity in WITH_DISTANCE && granted(HealthSync.HEART_RATE_PERMISSION)) add(DataType.VO2_MAX)
+            if (choice.activity in WITH_DISTANCE && granted(HealthSync.VO2_MAX_PERMISSION)) add(DataType.VO2_MAX)
         }
         val able = capabilities.getExerciseTypeCapabilities(choice.type)
-        val types = wanted intersect able.supportedDataTypes
+        var types = wanted intersect able.supportedDataTypes
         // Wakes the app at each boundary: with the screen off, measurements may otherwise wait for minutes.
         val milestones = if (DataType.DISTANCE in types && able.supportedMilestones[DataType.DISTANCE_TOTAL]?.contains(ComparisonType.GREATER_THAN_OR_EQUAL) == true) {
             val metres = splitMetres(choice.activity).toDouble()
@@ -187,15 +189,23 @@ class WorkoutRecorder internal constructor(
         workout = log
         splits = Splits(splitMetres(choice.activity), fromStart = true)
         register()
+        suspend fun request() = client.startExerciseAsync(
+            ExerciseConfig.builder(choice.type)
+                .setDataTypes(types)
+                .setIsAutoPauseAndResumeEnabled(false)
+                .setIsGpsEnabled(DataType.LOCATION in types)
+                .setExerciseGoals(milestones)
+                .build(),
+        ).await()
         try {
-            client.startExerciseAsync(
-                ExerciseConfig.builder(choice.type)
-                    .setDataTypes(types)
-                    .setIsAutoPauseAndResumeEnabled(false)
-                    .setIsGpsEnabled(DataType.LOCATION in types)
-                    .setExerciseGoals(milestones)
-                    .build(),
-            ).await()
+            try {
+                request()
+            } catch (e: SecurityException) {
+                // The permission of each measurement depends on the version. The workout itself matters more than the extras.
+                this.log("workout: refused with ${types.joinToString { it.name }}")
+                types = types intersect ESSENTIAL
+                request()
+            }
         } catch (e: Exception) {
             workout = null
             throw e
@@ -242,7 +252,8 @@ class WorkoutRecorder internal constructor(
 
     /** After a restart of the app: goes on with its workout, or keeps what was recorded of it. */
     fun recover() = run("recovery") {
-        if (workout != null || !checkpoint.exists()) return@run
+        if (workout != null) return@run
+        if (!checkpoint.exists()) return@run listener.onNothingToRecover()
         val saved = try {
             vault.open(checkpoint.readBytes())?.let(RecordedWorkout::decode)
         } catch (_: WireException) {
@@ -250,7 +261,7 @@ class WorkoutRecorder internal constructor(
         }
         if (saved == null) {
             checkpoint.delete()
-            return@run
+            return@run listener.onNothingToRecover()
         }
         workout = WorkoutLog(saved)
         splits = Splits(splitMetres(saved.activity), fromStart = false)
@@ -355,7 +366,7 @@ class WorkoutRecorder internal constructor(
 
     private fun save() {
         lastSaveMs = SystemClock.elapsedRealtime()
-        workout?.let { checkpoint.writeBytes(vault.seal(it.build(System.currentTimeMillis()).encode())) }
+        workout?.let { checkpoint.replaceWith(vault.seal(it.build(System.currentTimeMillis()).encode())) }
     }
 
     private fun finish(endMs: Long) {
@@ -399,6 +410,7 @@ class WorkoutRecorder internal constructor(
     companion object {
         /** Activities whose distance has a place in Apple Health. */
         private val WITH_DISTANCE = setOf(WorkoutActivity.RUNNING, WorkoutActivity.WALKING, WorkoutActivity.HIKING, WorkoutActivity.CYCLING)
+        private val ESSENTIAL = setOf<DataType<*, *>>(DataType.HEART_RATE_BPM, DataType.CALORIES, DataType.DISTANCE, DataType.LOCATION)
         private fun splitMetres(activity: WorkoutActivity) = if (activity == WorkoutActivity.CYCLING) 5_000 else 1_000
         private const val SAVE_MS = 60_000L
         private const val MIN_MS = 60_000L

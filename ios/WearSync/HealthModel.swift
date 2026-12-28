@@ -22,6 +22,8 @@ final class HealthModel {
     @ObservationIgnored private let log: DiagnosticsLog
     @ObservationIgnored private let send: (MessageType, Data) -> Void
     @ObservationIgnored private var saving = false
+    @ObservationIgnored private var lastResume = Date.distantPast
+    private static let patience: TimeInterval = 600
 
     init(log: DiagnosticsLog, send: @escaping (MessageType, Data) -> Void) {
         self.log = log
@@ -47,9 +49,17 @@ final class HealthModel {
 
     /// Asks the watch for everything it kept. Harmless when it has nothing, or is away.
     @objc func resume() {
+        lastResume = .now
         refreshAuthorization()
         send(.healthRequest, HealthBatch.request(authorized))
         Task { await refreshSummary() }
+    }
+
+    /// The watch waits for an answer to each batch. One that could not be saved, or was lost, must not stop the others
+    /// until someone opens the app.
+    func resumeIfStuck() {
+        guard problem != nil || (status?.pending ?? 0) > 0, Date.now.timeIntervalSince(lastResume) > Self.patience else { return }
+        resume()
     }
 
     func receive(_ batch: HealthBatch, from watch: SavedWatch?) {

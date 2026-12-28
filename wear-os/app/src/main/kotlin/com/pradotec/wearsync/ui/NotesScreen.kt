@@ -72,12 +72,19 @@ internal fun NotesScreen(state: WatchState, core: WatchCore, open: (Long) -> Uni
 
 @Composable
 internal fun NoteScreen(recorded: VoiceNote?, state: WatchState, core: WatchCore, close: () -> Unit) {
+    val view = LocalView.current
+    val playing = recorded != null && state.notes.playing == recorded.id
     LifecycleStartEffect(Unit) { onStopOrDispose { core.stopPlayingNote() } }
+    // Android stops the screen, and so the note, when nobody touches it.
+    DisposableEffect(view, playing) {
+        view.keepScreenOn = playing
+        onDispose { view.keepScreenOn = false }
+    }
     ListScreen(R.string.voice_note) {
         if (recorded == null) return@ListScreen
         note { date(recorded) }
         note { detail(recorded) }
-        if (state.notes.playing == recorded.id) action(R.string.stop, primary = true) { core.stopPlayingNote() }
+        if (playing) action(R.string.stop, primary = true) { core.stopPlayingNote() }
         else action(R.string.listen, primary = true) { core.playNote(recorded.id) }
         action(R.string.delete) {
             core.deleteNote(recorded.id)

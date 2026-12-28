@@ -43,4 +43,10 @@ class NoteFolderTest {
         assertNull(folder.audio(0))
         assertNull(folder.audio(1))
     }
+
+    @Test fun `a note cut short by an empty battery is not a note`() {
+        folder.add(100, 1, byteArrayOf(1))
+        place.root.resolve("notes/200-1.waiting.new").writeBytes(ByteArray(0))
+        assertEquals(listOf(100L), folder.list().map { it.id })
+    }
 }

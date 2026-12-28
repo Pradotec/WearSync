@@ -42,7 +42,7 @@ internal class HealthConnectImporter(private val context: Context, private val q
         for (kind in kinds) when (kind) {
             HealthKind.SLEEP -> {
                 val records = new(SleepSessionRecord::class)
-                store(records) { chunk -> HealthBatch.Sleep(chunk.mapNotNull(::sleep)) }
+                store(records, SLEEP_BATCH) { chunk -> HealthBatch.Sleep(chunk.mapNotNull(::sleep)) }
                 if (records.isNotEmpty()) queue.setState(HealthSync.SESSIONS_FOUND, 1)
             }
             HealthKind.WORKOUT -> store(new(ExerciseSessionRecord::class)) { records -> HealthBatch.Workouts(records.map(::workout)) }
@@ -77,14 +77,16 @@ internal class HealthConnectImporter(private val context: Context, private val q
         return found
     }
 
-    private fun <T : Record> store(records: List<T>, convert: (List<T>) -> HealthBatch) =
-        records.chunked(BATCH).forEach { chunk -> queue.add(convert(chunk), chunk.associate { it.metadata.id to it.version }) }
+    private fun <T : Record> store(records: List<T>, size: Int = BATCH, convert: (List<T>) -> HealthBatch) =
+        records.chunked(size).forEach { chunk -> queue.add(convert(chunk), chunk.associate { it.metadata.id to it.version }) }
 
     private fun client() = HealthConnectClient.getOrCreate(context)
 
     companion object {
         private val WINDOW = Duration.ofDays(14)
         private const val BATCH = 50
+        /** A night may have a stage every thirty seconds, and a batch must fit in one packet. */
+        private const val SLEEP_BATCH = 2
 
         val TYPES = mapOf(
             HealthKind.SLEEP to SleepSessionRecord::class,
