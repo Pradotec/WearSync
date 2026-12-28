@@ -30,7 +30,7 @@
     <string name="same_code">Does the iPhone show this code?</string>
     <string name="yes_pair">Yes, pair</string>
     <string name="no">No</string>
-    <string name="pair_with_app">On the iPhone, open WearSync, then Devices, and choose this watch. When Bluetooth asks, accept on both within 30 seconds.</string>
+    <string name="pair_with_app">On the iPhone, open WearSync, tap “Pair your watch”, then choose this watch. When Bluetooth asks, accept on both within 30 seconds.</string>
     <string name="pair_without_app">On the iPhone, open Settings > Bluetooth and tap this watch. If it is not listed, connect to it once with a Bluetooth app such as nRF Connect. When Bluetooth asks, accept on both within 30 seconds.</string>
     <string name="no_iphone_app">No iPhone app</string>
     <string name="without_app_limits">Notifications and calls only, without Health.</string>
@@ -169,7 +169,7 @@
     <string name="no_nfc">This watch cannot pay: it has no NFC for it.</string>
     <string name="check">Does this watch suit me?</string>
     <string name="check_intro">What WearSync has really seen on this watch.</string>
-    <string name="check_shared">Also in WearSync on the iPhone, under Devices.</string>
+    <string name="check_shared">Also in WearSync on the iPhone: tap your watch on the Dashboard.</string>
     <string name="check_pair_first">Pair the iPhone first.</string>
     <string name="check_bluetooth">Bluetooth</string>
     <string name="check_bluetooth_good">The iPhone can find this watch.</string>
@@ -571,6 +571,15 @@
     <string name="watch_face_use">Use this face</string>
     <string name="watch_face_again">Install again</string>
     <string name="watch_face_failed">The watch did not accept it.</string>
+    <string name="intervals">Intervals</string>
+    <string name="interval_rounds">Rounds: %1$d</string>
+    <string name="interval_effort">Effort: %1$d s</string>
+    <string name="interval_recovery">Recovery: %1$d s</string>
+    <string name="effort">Effort %1$d of %2$d</string>
+    <string name="recovery">Recovery</string>
+    <string name="intervals_done">Intervals done</string>
+    <string name="average_month">%1$s steps a day over 30 days</string>
+    <string name="average_quarter">%1$s steps a day over 90 days</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

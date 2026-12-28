@@ -20,6 +20,9 @@ The Kotlin and Swift protocols must produce identical bytes.
 The unit tests do **not** cover the radio, iOS's ANCS server, Wear OS's background behaviour, real sensors, or saving to a
 real Apple Health. Only the plan below does.
 
+`ScreensTest` draws every screen of the watch in French, with much and with nothing in it, into `wear-os/app/build/screens`. The
+fuzz and load tests feed hundreds of thousands of damaged messages to the decoders, and thousands of notifications to the inbox.
+
 ### In an emulated watch
 
 `.github/workflows/emulator.yml` runs the release APK in the Wear OS 6 emulator (API 36), against a fake iPhone written
@@ -103,5 +106,12 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-59 Computer remote | Add a Windows PC, a Mac and a television in turn; turn slides, change the sound, use the touchpad and the crown; then place a call from the watch | Every key acts once; the iPhone keeps its own keyboard and its notifications; calls still work with the computer paired |
 | T-60 Assistants | With a real key each, ask Claude and ChatGPT a question, then "and tomorrow?"; iPhone locked in a pocket; ask Home Assistant to turn a lamp off | An answer within 15 s that follows the conversation; the lamp goes off |
 | T-61 Mail | Add a Gmail and a Yahoo account; read, answer, archive and delete a mail of each from the watch, iPhone locked | The same in the services' own apps; the answer reaches its sender once |
+| T-62 Timers and alarms | A timer of 5 min with the screen off; an alarm at night on the charger; one missed; one after restarting the watch; change the time zone | Each rings on time, vibrates, shows its screen; 9 min and + 1 min work |
+| T-63 Watch face | Settings > Watch face; change its colours; a day of wear | Right values; legible in the ambient mode; note the battery used |
+| T-64 Quiet and Focus | Turn it on by hand, then with a Focus filter of iOS; receive a message and a call | The message does not vibrate, the call does; ends with the Focus |
+| T-65 Lists | Tick two items near the iPhone, two far from it | Gone from Reminders, the last two once connected |
+| T-66 Water, breathing, intervals | Add a glass; breathe for a minute; run 4 x 30 s, screen off | In Apple Health once; a vibration at each change |
+| T-67 Compass and place | Compare the north with another compass; keep a place, walk 300 m away, come back | Within 15 degrees; the arrow and the distance lead back |
+| T-68 Shortcuts | Show a text, start a timer from Shortcuts, with WearSync closed | On the watch within seconds, or a clear message |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

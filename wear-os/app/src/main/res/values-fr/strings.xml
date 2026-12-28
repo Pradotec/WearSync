@@ -29,7 +29,7 @@
     <string name="same_code">L’iPhone affiche-t-il ce code ?</string>
     <string name="yes_pair">Oui, associer</string>
     <string name="no">Non</string>
-    <string name="pair_with_app">Sur l’iPhone, ouvrez WearSync, puis Appareils, et choisissez cette montre. Quand le Bluetooth le demande, acceptez sur les deux dans les 30 secondes.</string>
+    <string name="pair_with_app">Sur l’iPhone, ouvrez WearSync, touchez « Associer votre montre », puis choisissez cette montre. Quand le Bluetooth le demande, acceptez sur les deux dans les 30 secondes.</string>
     <string name="pair_without_app">Sur l’iPhone, ouvrez Réglages > Bluetooth et touchez cette montre. Si elle n’y est pas, connectez-vous-y une fois avec une app Bluetooth comme nRF Connect. Quand le Bluetooth le demande, acceptez sur les deux dans les 30 secondes.</string>
     <string name="no_iphone_app">Sans l’app iPhone</string>
     <string name="without_app_limits">Notifications, appels et musique seulement, sans Santé.</string>
@@ -167,7 +167,7 @@
     <string name="no_nfc">Cette montre ne peut pas payer : elle n’a pas le NFC nécessaire.</string>
     <string name="check">Bilan de la montre</string>
     <string name="check_intro">Ce que WearSync a vraiment constaté sur cette montre.</string>
-    <string name="check_shared">Aussi dans WearSync sur l’iPhone, onglet Appareils.</string>
+    <string name="check_shared">Aussi dans WearSync sur l’iPhone, dans Accueil, en touchant votre montre.</string>
     <string name="check_pair_first">Associez d’abord l’iPhone.</string>
     <string name="check_bluetooth">Bluetooth</string>
     <string name="check_bluetooth_good">L’iPhone peut trouver cette montre.</string>
@@ -559,6 +559,15 @@
     <string name="watch_face_use">Utiliser ce cadran</string>
     <string name="watch_face_again">Réinstaller</string>
     <string name="watch_face_failed">La montre ne l’a pas accepté.</string>
+    <string name="intervals">Fractionné</string>
+    <string name="interval_rounds">Répétitions : %1$d</string>
+    <string name="interval_effort">Effort : %1$d s</string>
+    <string name="interval_recovery">Récupération : %1$d s</string>
+    <string name="effort">Effort %1$d sur %2$d</string>
+    <string name="recovery">Récupération</string>
+    <string name="intervals_done">Fractionné terminé</string>
+    <string name="average_month">%1$s pas par jour sur 30 jours</string>
+    <string name="average_quarter">%1$s pas par jour sur 90 jours</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

@@ -64,6 +64,7 @@ import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.health.DayActivity
 import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.History
+import com.pradotec.wearsync.health.Intervals
 import com.pradotec.wearsync.health.HeartZones
 import com.pradotec.wearsync.health.Split
 import com.pradotec.wearsync.health.WorkoutChoice
@@ -144,6 +145,11 @@ internal fun HistoryScreen(state: WatchState, open: (Long) -> Unit) {
         line(style = { MaterialTheme.typography.labelMedium }) { chosen.format(formatter) }
         val day = days[chosen]
         note { if (day == null) stringResource(R.string.not_measured) else stringResource(R.string.day_figures, day.steps, day.activeMinutes) }
+        // The longer one says more only once there is more than a month.
+        val longer = state.activityHistory.days.any { it.date < today.minusDays(30) }
+        listOfNotNull(30 to R.string.average_month, (90 to R.string.average_quarter).takeIf { longer }).forEach { (count, name) ->
+            state.activityHistory.averageSteps(today, count)?.let { steps -> note { stringResource(name, NumberFormat.getIntegerInstance().format(steps)) } }
+        }
         if (state.activityHistory.workouts.isNotEmpty()) header(R.string.last_workouts)
         items(state.activityHistory.workouts) { workout ->
             val context = LocalContext.current
@@ -215,6 +221,13 @@ private fun TransformingLazyColumnScope.goals(goals: Goals, core: WatchCore, has
     header(R.string.workouts)
     toggle(goals.spoken, R.string.spoken, if (hasVoice) R.string.spoken_detail else R.string.no_voice, hasVoice) { core.setGoals(goals.copy(spoken = it)) }
     goal(R.string.rest_time, goals.restSeconds, 30..300 step 15) { core.setGoals(goals.copy(restSeconds = it)) }
+    header(R.string.intervals)
+    val plan = goals.intervals
+    goal(R.string.interval_rounds, plan.rounds, 0..20 step 1) { core.setGoals(goals.copy(intervals = plan.copy(rounds = it))) }
+    if (plan.rounds > 0) {
+        goal(R.string.interval_effort, plan.effortSeconds, 15..600 step 15) { core.setGoals(goals.copy(intervals = plan.copy(effortSeconds = it))) }
+        goal(R.string.interval_recovery, plan.recoverySeconds, 15..600 step 15) { core.setGoals(goals.copy(intervals = plan.copy(recoverySeconds = it))) }
+    }
     header(R.string.heart_zones)
     if (goals.maxHeartRate == 0) {
         action(R.string.set_max_heart_rate) { core.setGoals(goals.copy(maxHeartRate = 185)) }
@@ -241,7 +254,7 @@ internal fun WorkoutScreen(goals: Goals, watch: WatchState, core: WatchCore, rou
             if (watch.routes.isNotEmpty()) action(R.string.route, detail = { watch.followed?.name ?: stringResource(R.string.no_route) }) { routes() }
             items(WorkoutChoice.entries) { Entry(stringResource(label(it)), icon = R.drawable.ic_dumbbell) { start(it) } }
         }
-        workout.running -> LiveWorkout(workout, goals.maxHeartRate, watch.followed, core)
+        workout.running -> LiveWorkout(workout, goals.maxHeartRate, watch.followed, core, goals.intervals)
         else -> ListScreen(title(workout.activity)) {
             when (workout.phase) {
                 WorkoutState.Phase.SAVED -> {
@@ -261,7 +274,7 @@ internal fun WorkoutScreen(goals: Goals, watch: WatchState, core: WatchCore, rou
 }
 
 @Composable
-internal fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, route: Way?, core: WatchCore) {
+internal fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, route: Way?, core: WatchCore, intervals: Intervals = Intervals()) {
     val now by produceState(SystemClock.elapsedRealtime(), workout) {
         while (true) {
             value = SystemClock.elapsedRealtime()
@@ -281,6 +294,9 @@ internal fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, route: Way?, 
             }
         }
         workout.guidance?.let { figure(if (it.stage == Guidance.Stage.OFF) Orange else Color.Unspecified) { guidanceText(it) } }
+        if (workout.activity != WorkoutActivity.STRENGTH) intervals.at(activeMs)?.let { part ->
+            figure(if (part.effort) Orange else Green) { (if (part.effort) stringResource(R.string.effort, part.round, intervals.rounds) else stringResource(R.string.recovery)) + " · " + duration(part.leftMs) }
+        }
         item { Live(bare(), workout, maxHeartRate) }
         if (workout.activity == WorkoutActivity.STRENGTH && workout.phase == WorkoutState.Phase.ACTIVE) {
             val rest = workout.restUntilMs?.minus(now)?.takeIf { it > 0 }

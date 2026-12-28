@@ -79,6 +79,7 @@ internal fun MailScreen(id: String?, state: WatchState, core: WatchCore, close: 
     LaunchedEffect(done) { done?.let { haptics.performHapticFeedback(if (it.worked) HapticFeedbackType.Confirm else HapticFeedbackType.Reject) } }
     if (mail == null) return
     val answer = rememberTextInput(stringResource(R.string.reply), state.quickReplies) { core.actOnMail(mail.id, Mail.Action.REPLY, it) }
+    val voice = rememberVoice()
     ListScreen(mail.from) {
         item { Text(mail.subject.ifBlank { stringResource(R.string.mail_no_subject) }, bare().padding(horizontal = 10.dp), style = MaterialTheme.typography.titleSmall) }
         item { Text(mail.account + " · " + ago(mail.dateMs), bare().padding(horizontal = 10.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -92,6 +93,7 @@ internal fun MailScreen(id: String?, state: WatchState, core: WatchCore, close: 
         }
         done?.let { note(if (!it.worked) R.string.mail_failed else if (it.action == Mail.Action.REPLY) R.string.mail_sent else R.string.reminder_done) }
         action(R.string.reply, primary = true, icon = R.drawable.ic_reply, onClick = answer)
+        text?.text?.takeIf { it.isNotBlank() && voice != null }?.let { words -> action(R.string.read_aloud, icon = R.drawable.ic_play) { voice?.say(words.take(3_500)) } }
         action(R.string.mail_archive, icon = R.drawable.ic_archive) { core.actOnMail(mail.id, Mail.Action.ARCHIVE) }
         action(R.string.mail_mark_unread, icon = R.drawable.ic_mail) { core.actOnMail(mail.id, Mail.Action.MARK_UNREAD) }
         action(R.string.delete, icon = R.drawable.ic_delete, danger = true) { asking = true }

@@ -11,11 +11,11 @@ class HistoryTest {
     private val today = LocalDate.of(2026, 12, 24)
 
     @Test
-    fun `keeps the last seven measured days, each once`() {
+    fun `keeps the last ninety measured days, each once`() {
         var history = History()
-        for (ago in 9L downTo 0L) history = history.with(DayActivity(today.minusDays(ago), steps = if (ago == 3L) 0 else 1_000 + ago))
+        for (ago in 99L downTo 0L) history = history.with(DayActivity(today.minusDays(ago), steps = if (ago == 3L) 0 else 1_000 + ago))
         history = history.with(DayActivity(today, steps = 5_000, activeMs = 150_000))
-        assertEquals(listOf(0L, 1, 2, 4, 5, 6, 7).map(today::minusDays), history.days.map { it.date })
+        assertEquals(((0L..90L) - 3L).map(today::minusDays), history.days.map { it.date })
         assertEquals(DaySummary(today, 5_000, 2, 0), history.days.first())
     }
 

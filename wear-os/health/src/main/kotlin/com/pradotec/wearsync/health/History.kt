@@ -28,8 +28,12 @@ data class History(val days: List<DaySummary> = emptyList(), val workouts: List<
     fun with(day: DayActivity): History {
         if (day.steps == 0L && day.activeMs == 0L) return this
         val summary = DaySummary(day.date, day.steps, day.activeMinutes, day.hours)
-        return copy(days = (days.filter { it.date != day.date } + summary).sortedByDescending { it.date }.take(DAYS))
+        return copy(days = (days.filter { it.date != day.date } + summary).sortedByDescending { it.date }.take(KEPT))
     }
+
+    /** Mean of the days measured in the [count] days before [today], which is not over; null with less than three. */
+    fun averageSteps(today: LocalDate, count: Int): Long? =
+        days.filter { it.date < today && it.date >= today.minusDays(count.toLong()) }.takeIf { it.size >= 3 }?.map { it.steps }?.average()?.toLong()
 
     fun with(workout: RecordedWorkout, splits: List<Split> = emptyList(), zoneMs: List<Long> = emptyList()): History {
         val summary = WorkoutSummary(
@@ -55,7 +59,9 @@ data class History(val days: List<DaySummary> = emptyList(), val workouts: List<
     }.toByteArray()
 
     companion object {
+        /** Shown day by day. */
         const val DAYS = 7
+        private const val KEPT = 90
         private const val WORKOUTS = 20
         private const val SPLITS = 200
 

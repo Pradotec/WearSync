@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.core.content.edit
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.Goals
+import com.pradotec.wearsync.health.Intervals
 import com.pradotec.wearsync.health.ReminderSettings
 import com.pradotec.wearsync.health.Vault
 import com.pradotec.wearsync.messages.NumberKind
@@ -229,9 +230,10 @@ class Storage(context: Context) : Vault {
                 preferences.getInt(GOAL_STEPS, it.steps), preferences.getInt(GOAL_ACTIVE, it.activeMinutes),
                 preferences.getInt(GOAL_HOURS, it.hours), preferences.getInt(MAX_HEART_RATE, it.maxHeartRate),
                 preferences.getInt(REST_SECONDS, it.restSeconds), preferences.getBoolean(SPOKEN, it.spoken),
+                Intervals(preferences.getInt(ROUNDS, 0), preferences.getInt(EFFORT, 60), preferences.getInt(RECOVERY, 60)),
             )
         }
-        set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours).putInt(MAX_HEART_RATE, value.maxHeartRate).putInt(REST_SECONDS, value.restSeconds).putBoolean(SPOKEN, value.spoken) }
+        set(value) = preferences.edit { putInt(GOAL_STEPS, value.steps).putInt(GOAL_ACTIVE, value.activeMinutes).putInt(GOAL_HOURS, value.hours).putInt(MAX_HEART_RATE, value.maxHeartRate).putInt(REST_SECONDS, value.restSeconds).putBoolean(SPOKEN, value.spoken).putInt(ROUNDS, value.intervals.rounds).putInt(EFFORT, value.intervals.effortSeconds).putInt(RECOVERY, value.intervals.recoverySeconds) }
 
     fun forgetPhone() {
         agenda = Agenda()
@@ -344,5 +346,8 @@ class Storage(context: Context) : Vault {
         const val MAX_HEART_RATE = "maxHeartRate"
         const val REST_SECONDS = "restSeconds"
         const val SPOKEN = "spoken"
+        const val ROUNDS = "rounds"
+        const val EFFORT = "effort"
+        const val RECOVERY = "recovery"
     }
 }

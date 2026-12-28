@@ -1,4 +1,4 @@
-# WearSync 0.25.0
+# WearSync 0.26.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,30 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.26.0 / New in 0.26.0
+
+- Les deux apps sont redessinées : accueil de la montre sans défilement, icônes, vibrations au toucher, anneaux et
+  graphiques plus grands ; onglet Fonctions et page de bienvenue sur l'iPhone / Both apps are redrawn: a watch home without
+  scrolling, icons, touch vibrations, larger rings and charts; a Features tab and a welcome page on the iPhone.
+- Horloge : minuteurs, réveils, chronomètre, heures du monde, sans l'iPhone / Clock: timers, alarms, stopwatch, world
+  clocks, without the iPhone.
+- Un cadran WearSync, installé depuis la montre à partir de Wear OS 6, deux tuiles et de nouveaux raccourcis de cadran /
+  A WearSync watch face, installed from the watch from Wear OS 6, two tiles and new shortcuts for watch faces.
+- Silence : la montre ne vibre plus pour les notifications, à la main ou avec une Concentration de l'iPhone / Quiet: the
+  watch stops vibrating for notifications, by hand or with a Focus of the iPhone.
+- Les listes de l'app Rappels, à cocher même loin de l'iPhone / The lists of the Reminders app, ticked even far from the
+  iPhone.
+- Eau et minutes de respiration vers Apple Santé, fractionné, moyennes sur 30 et 90 jours / Water and breathing minutes to
+  Apple Health, intervals, averages over 30 and 90 days.
+- Météo : pluie des deux prochaines heures, soleil, vent, UV / Weather: rain in the next two hours, sun, wind, UV.
+- Boussole et lieu mémorisé, lampe torche, calculatrice, lecture à voix haute, tout effacer / Compass and a remembered
+  place, flashlight, calculator, reading aloud, clear all.
+- Raccourcis d'iOS : afficher un texte sur la montre, y lancer un minuteur, la mettre en silence / iOS Shortcuts: show a text
+  on the watch, start a timer there, make it quiet.
+- La montre prévient si son heure diffère de celle de l'iPhone / The watch warns when its time differs from the iPhone's.
+- Corrigé après une relecture : nuits coupées en deux, notifications effacées qui revenaient, sauts d'horloge / Fixed after a
+  review: nights cut in two, cleared notifications that came back, clock jumps.
 
 ## Nouveau dans la 0.25.0 / New in 0.25.0
 

@@ -19,7 +19,9 @@ import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.health.Split
+import com.pradotec.wearsync.health.WorkoutState
 import com.pradotec.wearsync.protocol.Guidance
+import com.pradotec.wearsync.protocol.WorkoutActivity
 import com.pradotec.wearsync.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +37,7 @@ class WorkoutService : Service() {
     private val coach by lazy { Coach(this) }
     private val wakeLock by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:rest") }
     private var restEnd: Job? = null
+    private var intervals: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,6 +55,7 @@ class WorkoutService : Service() {
             var splits = 0
             var resting: Long? = null
             var stage: Guidance.Stage? = null
+            var active: Boolean? = null
             core.health.workouts.state.collect {
                 if (it?.running == true) wasRunning = true
                 val reached = it?.splits.orEmpty()
@@ -61,6 +65,10 @@ class WorkoutService : Service() {
                     rest(resting)
                 }
                 splits = reached.size
+                if (it?.activity != WorkoutActivity.STRENGTH && (it?.phase == WorkoutState.Phase.ACTIVE) != active) {
+                    active = it?.phase == WorkoutState.Phase.ACTIVE
+                    followIntervals(active == true)
+                }
                 it?.guidance?.let { guidance ->
                     if (guidance.stage != stage) guide(guidance, stage)
                     stage = guidance.stage
@@ -98,6 +106,40 @@ class WorkoutService : Service() {
             delay(left)
             show(getString(R.string.rest_over))
             if (core.state.value.goals.spoken) coach.say(getString(R.string.rest_over))
+        }
+    }
+
+    /** Tells when each effort and each recovery begins. The time of the workout decides, so a pause holds them too. */
+    private fun followIntervals(active: Boolean) {
+        intervals?.cancel()
+        val plan = core.state.value.goals.intervals
+        if (!active || plan.rounds == 0) return
+        intervals = scope.launch {
+            val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:intervals")
+            try {
+                var last: Pair<Int, Boolean>? = null
+                while (true) {
+                    val workout = core.health.workouts.state.value ?: return@launch
+                    val part = plan.at(workout.activeMsAt(SystemClock.elapsedRealtime()))
+                    val now = part?.let { it.round to it.effort }
+                    if (now != last) {
+                        val text = when {
+                            part == null -> getString(R.string.intervals_done)
+                            part.effort -> getString(R.string.effort, part.round, plan.rounds)
+                            else -> getString(R.string.recovery)
+                        }
+                        LinkLog.add("workout: interval ${part?.round ?: "done"} ${part?.effort ?: ""}")
+                        show(text)
+                        if (core.state.value.goals.spoken) coach.say(text)
+                    }
+                    last = now
+                    if (part == null) return@launch
+                    lock.acquire(part.leftMs + 5_000)
+                    delay(part.leftMs + 20)
+                }
+            } finally {
+                if (lock.isHeld) lock.release()
+            }
         }
     }
 

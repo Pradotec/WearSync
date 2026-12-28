@@ -89,6 +89,8 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0050 | NOTIFICATION_SETTINGS | to watch | flags u8 (1 enabled, 2 hide content, 4 dismiss on iPhone), vibration u8, count u16, blocked bundle identifiers |
 | 0x0051 | NOTIFICATION_APPS | to iPhone | count u16, then identifier string, name string |
 | 0x0052 | QUICK_REPLIES | to watch | count u16, then strings: the user's short answers, or none to use the watch's own |
+| 0x0053 | QUIET | to watch | quiet u8: notifications do not vibrate; calls do |
+| 0x0054 | CLOCK | to watch | time u64, offset from UTC in seconds i32, to compare with the watch's |
 | 0x0060 | LINK_STATUS | to iPhone | notifications u8 (0 unknown, 1 active, 2 unavailable, 3 not allowed on watch), received u32, MTU u16 |
 | 0x0061 | WATCH_REPORT | to iPhone | count u8, then grade u8 (0 unknown, 1 good, 2 partial, 3 missing), title string, text string |
 | 0x0062 | WATCH_REPORT_REQUEST | to watch | empty |
@@ -110,6 +112,7 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0089 | HOME_COMMAND | to iPhone | command u8 (1 main, 2 up, 3 down, 4 stop), id string |
 | 0x008A | HOME_REQUEST | to iPhone | empty |
 | 0x008B | ROUTES | to watch | count u16, then name string, count of points u16, and for each point latitude i32 and longitude i32 in millionths of a degree. Replaces those of the watch |
+| 0x008C | LISTS | to watch | count u8, then name string, count u16, and for each reminder id string, title string. Replaces those of the watch; one is completed with REMINDER_DONE, now or at the next connection |
 | 0x0090 | CAMERA_STATUS | to watch | state u8 (0 unavailable, 1 open, 2 busy), flags u8 (1 front camera), last photo u8 (0 none, 1 saved, 2 failed) |
 | 0x0091 | CAMERA_FRAME | to watch | a small JPEG of what the camera sees |
 | 0x0092 | CAMERA_FRAME_REQUEST | to iPhone | empty |
@@ -128,6 +131,8 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x00C4 | MAIL_ACTION | to iPhone | id string, action u8 (1 archive, 2 delete, 3 mark as unread) |
 | 0x00C5 | MAIL_REPLY | to iPhone | id string, text string |
 | 0x00C6 | MAIL_DONE | to watch | id string, action u8 (as above, 4 reply), worked u8 |
+| 0x00D0 | SHOW_TEXT | to watch | title string, text string: a notification that vibrates |
+| 0x00D1 | TIMER_START | to watch | seconds u32 |
 
 An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
 have an id.
@@ -164,6 +169,10 @@ the WMO (table 4677), chances of rain in percent, 0xFF when unknown.
 Hours: count u8, then start u64, temperature i16, code u8 with 0x80 added at night, rain u8. Days: count u8, then noon u64, code u8, lowest i16,
 highest i16, rain u8.
 
+Since version 0.26, the day under way follows: sunrise u64 and sunset u64 (0 when unknown), wind and gusts u8 in km/h, highest
+UV index u8 in tenths (0xFF when unknown), then a count u8 and the rain of each of the next quarters of an hour, u8 in tenths of
+a millimetre.
+
 ## Health batches
 
 `kind u8 | count u16 | records`. The bit of a kind in a mask is `1 << (kind - 1)`.
@@ -177,6 +186,8 @@ highest i16, rain u8.
 | 7 oxygen saturation | 0 to 1 | same |
 | 11 VO2 max | millilitres per kilogram and minute | same |
 | 12 respiratory rate | breaths per minute | same |
+| 13 mindfulness | minutes | same |
+| 14 water | millilitres | same |
 | 8 sleep | | id string, version u64, detailed u8, count u16, then stage u8 (0 asleep, 1 awake, 2 light, 3 deep, 4 REM), start u64, end u64 |
 | 9 workout | | id string, version u64, activity u8, start u64, end u64 |
 | 10 workout recorded by WearSync | | see below, one per batch |

@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.25.0.apk
+   adb install -r WearSync-WearOS-0.26.0.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.
@@ -123,7 +123,7 @@ WearBridge's authors tested this method on a OnePlus Watch 2; WearSync has not t
 ## Pairing with the iPhone app
 
 1. On the watch: WearSync > Pair iPhone.
-2. On the iPhone: Devices > Search for watches > choose the watch.
+2. On the iPhone: Dashboard > Pair your watch > Search for watches > choose the watch.
 3. Accept the Bluetooth pairing on both within 30 seconds (the watch shows its own dialog), and allow the iPhone to share notifications.
 4. Compare the six digits. Accept on both only if they are the same.
 5. On the iPhone: Health > Connect to Apple Health > turn on all categories.
@@ -178,14 +178,14 @@ is a common estimate, not a medical value.
 
 ## Calendar, watch face and left-behind alert
 
-- iPhone: WearSync > Settings > Calendar and reminders > Show on watch, then allow full access to both.
+- iPhone: WearSync > Features > Calendar and lists > Show on watch, then allow full access to both.
 - Watch: hold the watch face > customise > choose a slot > WearSync > iPhone battery or Next event, if the face has
   free slots. For the tile, swipe left from the watch face as far as "add", then WearSync.
 - Watch: WearSync > Settings > iPhone left behind.
 
 ## Cards, tickets and payments
 
-- Loyalty cards and tickets: WearSync on the iPhone > Settings > Cards and tickets. Scan a card, choose the screenshot of
+- Loyalty cards and tickets: WearSync on the iPhone > Features > Cards and tickets. Scan a card, choose the screenshot of
   a ticket, or type its number. The watch shows the code full screen, also without the iPhone.
 - Payments belong to the watch's own Google Wallet, which WearSync only opens. According to
   [Google](https://support.google.com/wallet/answer/12059876), adding a card takes a step on the phone, and Google Wallet

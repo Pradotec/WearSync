@@ -40,6 +40,10 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.pradotec.wearsync.Coach
 import com.pradotec.wearsync.R
 
 // What every screen is made of.
@@ -200,3 +204,12 @@ internal fun Confirm(visible: Boolean, @StringRes question: Int, @StringRes deta
 /** Content of a button that is centred although the row is not. */
 @Composable
 internal fun RowScope.Middle(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+
+/** The voice of the watch, silent again when the screen closes. Null when it has none. */
+@Composable
+internal fun rememberVoice(): Coach? {
+    val context = LocalContext.current
+    val voice = remember { if (Coach.hasVoice(context)) Coach(context) else null }
+    DisposableEffect(voice) { onDispose { voice?.stop() } }
+    return voice
+}

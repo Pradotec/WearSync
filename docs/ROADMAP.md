@@ -13,6 +13,7 @@ Nothing counts as working before its test in [TESTING.md](TESTING.md) passes.
 
 The aim is to replace an Apple Watch as far as iOS and Wear OS allow. 
 
+- **A widget and a Live Activity** on the iPhone: they need a second signed bundle, which makes signing by hand harder.
 - **Accessory Notifications**: icons, and replies in other apps, for iOS 26.5 in the EU, if Apple grants the entitlements.
 
 ## Not possible with public APIs
@@ -29,7 +30,7 @@ The aim is to replace an Apple Watch as far as iOS and Wear OS allow.
 | Emergency calls from WearSync | Android reserves them for the system | the iPhone, or the watch's own phone app |
 | Siri, unlocking the iPhone or a Mac, Apple Pay | reserved for the Apple Watch | the watch's own assistant and wallet, if they work without Android |
 | Message history, groups and photos | iOS gives an accessory no access | the text of notifications |
-| Focus modes in step with the iPhone | no API | set them on each device |
+| Do Not Disturb of the watch in step with the iPhone | no API for either | a Focus can make WearSync quiet: iOS Settings > Focus > Add Filter |
 | Fall detection, automatic emergency calls, certified ECG | safety features that need certification: WearSync will not imitate them | keep a device made for it |
 | Swimming | the water mode has no public API | the watch's own app |
 | Filling Apple's Exercise and Stand rings | reserved for the Apple Watch, as far as is known | WearSync's own rings; workouts and their active energy go to Apple Health |

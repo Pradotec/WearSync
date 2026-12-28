@@ -20,6 +20,7 @@ import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
 import com.pradotec.wearsync.health.DayActivity
+import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.media.NowPlaying
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.AgendaItem
@@ -161,6 +162,8 @@ class ScreensTest {
         picture("reminders", 2) { RemindersScreen(full, core) }
         val run = WorkoutState(WorkoutActivity.RUNNING, false, WorkoutState.Phase.ACTIVE, 1_845_000, android.os.SystemClock.elapsedRealtime(), 148, 5_230.0, 402.0, speed = 2.9)
         picture("workout", 1) { LiveWorkout(run, 185, null, core) }
+        picture("intervals") { LiveWorkout(run, 185, null, core, com.pradotec.wearsync.health.Intervals(20, 60, 60)) }
+        picture("goals", 3) { GoalsScreen(Goals(intervals = com.pradotec.wearsync.health.Intervals(8)), core) }
         picture("workout-paused") { LiveWorkout(run.copy(phase = WorkoutState.Phase.PAUSED), 0, null, core) }
         picture("strength") { LiveWorkout(WorkoutState(WorkoutActivity.STRENGTH, true, WorkoutState.Phase.ACTIVE, 600_000, android.os.SystemClock.elapsedRealtime(), 112, kilocalories = 80.0, sets = 3), 0, null, core) }
         picture("camera") { CameraScreen(full.copy(camera = CameraStatus(CameraStatus.State.OPEN, false, CameraStatus.Photo.SAVED)), core) }

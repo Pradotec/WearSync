@@ -10,7 +10,7 @@ import java.time.ZoneId
 /** What to reach every day. [maxHeartRate] draws the heart zones of workouts, and is 0 until the wearer sets it. */
 data class Goals(val steps: Int = 8_000, val activeMinutes: Int = 30, val hours: Int = 10, val maxHeartRate: Int = 0,
     /** Between two sets, and whether each kilometre is spoken. */
-    val restSeconds: Int = 90, val spoken: Boolean = false,
+    val restSeconds: Int = 90, val spoken: Boolean = false, val intervals: Intervals = Intervals(),
 )
 
 /**

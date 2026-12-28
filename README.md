@@ -3,7 +3,7 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.25.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
+> Version 0.26.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
 > it installs, opens and is offered access to Apple Health; nothing else is confirmed there. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
@@ -27,8 +27,8 @@ assistants and your mail servers, and only for those you turn on.
 | Adding reminders from the watch | written | with the calendar turned on in the iPhone app |
 | Low battery warnings, both ways | written | on the iPhone, only if turned on |
 | The week and the last workouts on the watch | written | from its own measurements, encrypted on the watch |
-| Siri and Shortcuts on the iPhone | written | ring the watch, get its battery level |
-| Muting an app from the watch | written | an hour or the day; calls still ring |
+| Siri and Shortcuts on the iPhone | written | ring the watch, get its battery level, show a text, start a timer, quiet |
+| Muting an app from the watch | written | an hour, the day or always; calls still ring |
 | Weather, on the watch and its face | written | off by default; a rounded position goes to Open-Meteo |
 | Loyalty cards and tickets, as codes on the watch | written | nine kinds of codes, also without the iPhone; not for payments |
 | Login codes (TOTP) worked out by the watch | written | only with a screen lock on the watch |
@@ -53,9 +53,16 @@ assistants and your mail servers, and only for those you turn on.
 | Find my iPhone, find my watch | written | not after a force-quit of the iPhone app |
 | Replying to Messages, by voice, keyboard or short answers | written | to one person at a time, if iOS accepts the watch as a car; no other app |
 | Calendar and reminders on the watch | written | next 7 days, needs the iPhone app; reminders can be completed on the watch |
-| Watch face data and a tile | written | iPhone battery and next event, on faces with free slots |
+| Watch face data and three tiles | written | iPhone battery, next event, steps, weather, notifications, shortcuts |
 | Alert when the iPhone is left behind | written | off by default |
-| Icons | not started | [roadmap](docs/ROADMAP.md) |
+| Timers, alarms, stopwatch, world clocks | written | on the watch, without the iPhone |
+| WearSync's own watch face | written | installed from the watch app, from Wear OS 6; colours and contents can be changed |
+| Quiet mode, by hand or with a Focus | written | notifications without vibration; calls and alarms go on |
+| Lists of the Reminders app | written | ticked on the watch, also far from the iPhone |
+| Water and breathing minutes to Apple Health | written | |
+| Intervals, averages over 30 and 90 days | written | from the watch's own measurements |
+| Compass, a remembered place, flashlight, calculator | written | the compass needs its sensor |
+| Icons of iPhone apps | not started | [roadmap](docs/ROADMAP.md) |
 
 "Written" means implemented and tested as far as possible without the devices.
 

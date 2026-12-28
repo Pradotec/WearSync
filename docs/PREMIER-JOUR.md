@@ -24,7 +24,7 @@ OnePlus Watch 4.
 
 1. Installer l'app sur la montre : [INSTALLATION.md](INSTALLATION.md#watch).
 2. L'ouvrir, accepter les autorisations, toucher « Associer l'iPhone ».
-3. Sur l'iPhone, WearSync > Appareils, choisir la montre, accepter sur les deux dans les 30 secondes.
+3. Sur l'iPhone, WearSync > Accueil > Associer votre montre, choisir la montre, accepter sur les deux dans les 30 secondes.
 4. Autoriser « Partager les notifications système » quand iOS le demande.
 
 ## 3. Les essais, dans cet ordre
@@ -41,7 +41,7 @@ OnePlus Watch 4.
 
 ## 4. Décider
 
-Sur la montre, WearSync > Réglages > **Bilan de la montre**. Le même bilan est sur l'iPhone, dans Appareils, où il peut se
+Sur la montre, WearSync > Réglages > **Bilan de la montre**. Le même bilan est sur l'iPhone, dans Accueil > votre montre, où il peut se
 partager. Il ne contient ni nom, ni numéro, ni adresse.
 
 - **La renvoyer** si le Bluetooth ou les notifications ont un ✕, ou si le sommeil en a un et qu'il est indispensable.

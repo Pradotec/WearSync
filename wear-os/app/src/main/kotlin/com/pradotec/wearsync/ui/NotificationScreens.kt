@@ -101,6 +101,7 @@ internal fun NotificationScreen(item: InboxItem?, state: WatchState, core: Watch
     val haptics = LocalHapticFeedback.current
     val reply = state.reply?.takeIf { it.itemId == item.id }
     val answer = rememberTextInput(stringResource(R.string.reply), state.quickReplies) { core.reply(item.id, notification.title, it) }
+    val voice = rememberVoice()
     val act = { positive: Boolean ->
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         core.act(item.id, positive)
@@ -124,6 +125,7 @@ internal fun NotificationScreen(item: InboxItem?, state: WatchState, core: Watch
             notification.positiveLabel?.let { action({ it }) { act(true) } }
             notification.negativeLabel?.let { action({ it }) { act(false) } }
         }
+        if (voice != null && !notification.isCall) action(R.string.read_aloud, icon = R.drawable.ic_play) { voice.say(listOf(notification.title, notification.subtitle, notification.message).filter(String::isNotBlank).joinToString(". ")) }
         if (!notification.isCall) {
             val until = state.mutedApps[notification.appId]?.takeIf { it > System.currentTimeMillis() }
             if (until != null) {
