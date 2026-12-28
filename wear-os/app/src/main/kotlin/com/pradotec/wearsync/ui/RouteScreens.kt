@@ -36,8 +36,8 @@ internal fun RoutesScreen(state: WatchState, core: WatchCore, done: () -> Unit) 
             core.followRoute(route.takeIf { it != state.followed })
             done()
         }
-        if (route == state.followed) Button(click, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.route_chosen)) }) { Text(route.name) }
-        else FilledTonalButton(click, Modifier.fillMaxWidth()) { Text(route.name) }
+        val chosen = route == state.followed
+        Entry(route.name, if (chosen) stringResource(R.string.route_chosen) else null, primary = chosen, onClick = click)
     }
     note(R.string.routes_detail)
 }

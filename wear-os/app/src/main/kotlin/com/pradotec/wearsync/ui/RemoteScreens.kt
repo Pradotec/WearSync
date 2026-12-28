@@ -61,10 +61,10 @@ internal fun RemoteScreen(core: WatchCore, openPad: () -> Unit) {
     ListScreen(remote.host?.takeIf { remote.status == RemoteState.Status.CONNECTED } ?: stringResource(R.string.computer)) {
         when (remote.status) {
             RemoteState.Status.CLOSED, RemoteState.Status.STARTING -> note(R.string.starting)
-            RemoteState.Status.UNSUPPORTED -> note(R.string.remote_unsupported)
+            RemoteState.Status.UNSUPPORTED -> empty(R.drawable.ic_computer, null, R.string.remote_unsupported)
             RemoteState.Status.CONNECTING -> note { stringResource(R.string.remote_connecting, remote.host.orEmpty()) }
             RemoteState.Status.READY -> {
-                remote.computers.forEach { (address, name) -> action({ name }, primary = true) { core.connectComputer(address) } }
+                remote.computers.forEach { (address, name) -> action({ name }, primary = true, icon = R.drawable.ic_computer) { core.connectComputer(address) } }
                 action(R.string.remote_visible, primary = remote.computers.isEmpty()) {
                     try {
                         visible.launch(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, VISIBLE_S))
@@ -79,24 +79,27 @@ internal fun RemoteScreen(core: WatchCore, openPad: () -> Unit) {
             RemoteState.Status.CONNECTED -> {
                 action(R.string.remote_pad, primary = true, onClick = openPad)
                 note(R.string.remote_slides)
-                keys(core, Key("◀", R.string.previous, RemoteKey.LEFT), Key("▶", R.string.next, RemoteKey.RIGHT))
-                keys(core, Key("F5", R.string.remote_start_slides, RemoteKey.F5), Key("Esc", R.string.remote_escape, RemoteKey.ESCAPE))
+                keys(core, Key(R.drawable.ic_left, R.string.previous, RemoteKey.LEFT), Key(R.drawable.ic_right, R.string.next, RemoteKey.RIGHT))
+                keys(core, Key(R.drawable.ic_play, R.string.remote_start_slides, RemoteKey.F5), Key(R.drawable.ic_stop, R.string.remote_escape, RemoteKey.ESCAPE))
                 note(R.string.music)
-                keys(core, Key("⏮", R.string.remote_previous_track, RemoteKey.PREVIOUS_TRACK), Key("⏯", R.string.remote_play, RemoteKey.PLAY_PAUSE), Key("⏭", R.string.remote_next_track, RemoteKey.NEXT_TRACK))
-                keys(core, Key("−", R.string.volume_down, RemoteKey.QUIETER), Key("🔇", R.string.remote_mute, RemoteKey.MUTE), Key("+", R.string.volume_up, RemoteKey.LOUDER))
-                action(R.string.remote_disconnect) { core.disconnectComputer() }
+                keys(core, Key(R.drawable.ic_previous, R.string.remote_previous_track, RemoteKey.PREVIOUS_TRACK), Key(R.drawable.ic_play_pause, R.string.remote_play, RemoteKey.PLAY_PAUSE), Key(R.drawable.ic_next, R.string.remote_next_track, RemoteKey.NEXT_TRACK))
+                keys(core, Key(R.drawable.ic_minus, R.string.volume_down, RemoteKey.QUIETER), Key(R.drawable.ic_mute, R.string.remote_mute, RemoteKey.MUTE), Key(R.drawable.ic_plus, R.string.volume_up, RemoteKey.LOUDER))
+                action(R.string.remote_disconnect, icon = R.drawable.ic_power) { core.disconnectComputer() }
             }
         }
     }
 }
 
-private class Key(val symbol: String, val name: Int, val key: RemoteKey)
+private class Key(val icon: Int, val name: Int, val key: RemoteKey)
 
 private fun TransformingLazyColumnScope.keys(core: WatchCore, vararg keys: Key) = item {
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+    val haptics = LocalHapticFeedback.current
+    Row(bare().padding(vertical = 2.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
         keys.forEach { key ->
-            val name = stringResource(key.name)
-            FilledTonalIconButton({ core.remoteKey(key.key) }, Modifier.semantics { contentDescription = name }) { Text(key.symbol) }
+            Round(key.icon, stringResource(key.name), size = if (keys.size == 2) 64 else 54) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                core.remoteKey(key.key)
+            }
         }
     }
 }

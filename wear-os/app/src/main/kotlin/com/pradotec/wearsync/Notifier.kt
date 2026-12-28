@@ -431,8 +431,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     private fun monogram(name: String, appId: String): Bitmap {
         val size = 96
         val bitmap = createBitmap(size, size)
-        val hue = (appId.hashCode() and 0xFFFF) % 360f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.HSVToColor(floatArrayOf(hue, 0.6f, 0.75f)) }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = appColor(appId) }
         Canvas(bitmap).apply {
             drawCircle(size / 2f, size / 2f, size / 2f, paint)
             paint.apply { color = Color.WHITE; textSize = 52f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
@@ -443,6 +442,9 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
     }
 
     companion object {
+        /** Always the same for an app. */
+        fun appColor(appId: String): Int = Color.HSVToColor(floatArrayOf((appId.hashCode() and 0xFFFF) % 360f, 0.6f, 0.75f))
+
         const val LINK_ID = 1_000_000_001
         private const val FIND_ID = 1_000_000_002
         const val WORKOUT_ID = 1_000_000_007

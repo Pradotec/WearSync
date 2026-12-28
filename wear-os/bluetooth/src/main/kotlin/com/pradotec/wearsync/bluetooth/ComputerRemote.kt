@@ -180,7 +180,8 @@ class ComputerRemote(private val context: Context, private val handler: Handler,
 
     private companion object {
         const val ANSWER_MS = 8_000L
-        const val LEAVE_MS = 60_000L
+        /** Longer than the two minutes during which computers see the watch, whose screen turns off meanwhile. */
+        const val LEAVE_MS = 150_000L
         val SCREENS = setOf(
             BluetoothClass.Device.AUDIO_VIDEO_SET_TOP_BOX, BluetoothClass.Device.AUDIO_VIDEO_VIDEO_MONITOR,
             BluetoothClass.Device.AUDIO_VIDEO_VIDEO_DISPLAY_AND_LOUDSPEAKER,

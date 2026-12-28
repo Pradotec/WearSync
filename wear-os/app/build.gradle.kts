@@ -10,6 +10,12 @@ val (major, minor, patch) = appVersion.split('.').map(String::toInt)
 
 val keystore: String? = System.getenv("WEARSYNC_KEYSTORE")
 
+val androidJar: Configuration by configurations.creating { isTransitive = false }
+val androidForTests by tasks.registering(Copy::class) {
+    from(androidJar)
+    into(layout.buildDirectory.dir("robolectric"))
+}
+
 android {
     namespace = "com.pradotec.wearsync"
     compileSdk = 36
@@ -52,6 +58,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        // Gradle fetches and keeps the Android that Robolectric runs on, rather than each test run by itself.
+        all { test ->
+            test.dependsOn(androidForTests)
+            test.systemProperty("robolectric.offline", "true")
+            test.systemProperty("robolectric.dependency.dir", androidForTests.get().destinationDir.path)
+            test.maxHeapSize = "2g"
+        }
+    }
+
     lint {
         warningsAsErrors = false
         abortOnError = true
@@ -66,6 +83,7 @@ kotlin.compilerOptions {
 }
 
 dependencies {
+    androidJar(libs.robolectric.android)
     implementation(project(":bluetooth"))
     implementation(project(":health"))
     implementation(libs.coroutines.android)
@@ -84,4 +102,9 @@ dependencies {
     implementation(libs.wear.ongoing)
     implementation(libs.zxing.core)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    debugImplementation(platform(libs.compose.bom))
+    debugImplementation(libs.compose.ui.test.manifest)
 }

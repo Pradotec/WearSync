@@ -1,5 +1,29 @@
 package com.pradotec.wearsync.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.FilledIconButton
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.Text
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -52,33 +76,43 @@ internal fun CameraScreen(state: WatchState, core: WatchCore) {
             }
         }
     }
-    ListScreen(R.string.camera) {
+    if (!state.appConnected || !open) return ListScreen(R.string.camera) {
         when {
-            !state.appConnected -> note(R.string.camera_needs_app)
-            status == null -> note(R.string.camera_waiting)
-            !open -> {
-                note(R.string.camera_unavailable)
+            !state.appConnected -> empty(R.drawable.ic_camera, null, R.string.camera_needs_app)
+            status == null -> waiting { stringResource(R.string.camera_waiting) }
+            else -> {
+                empty(R.drawable.ic_camera, null, R.string.camera_unavailable)
                 action(R.string.try_again, primary = true) { core.camera(CameraAction.OPEN) }
             }
-            else -> {
-                frame?.let { picture ->
-                    item {
-                        Image(
-                            picture.asImageBitmap(), stringResource(R.string.camera_preview),
-                            Modifier.fillMaxWidth().heightIn(max = 130.dp).clip(MaterialTheme.shapes.large), contentScale = ContentScale.Fit,
-                        )
-                    }
+        }
+    }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(status.photo) {
+        if (status.photo != CameraStatus.Photo.NONE) haptics.performHapticFeedback(if (status.photo == CameraStatus.Photo.SAVED) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
+    }
+    // The picture fills the round screen, with the buttons over it.
+    ScreenScaffold {
+        Box(Modifier.fillMaxSize(), Alignment.Center) {
+            frame?.let { Image(it.asImageBitmap(), stringResource(R.string.camera_preview), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: CircularProgressIndicator(Modifier.size(40.dp))
+            val result = when (status.photo) {
+                CameraStatus.Photo.SAVED -> R.string.photo_saved
+                CameraStatus.Photo.FAILED -> R.string.photo_failed
+                CameraStatus.Photo.NONE -> null
+            }
+            if (result != null) Text(
+                stringResource(result), Modifier.align(Alignment.Center).padding(horizontal = 26.dp).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
+            )
+            if (status.state == CameraStatus.State.OPEN) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                val dark = IconButtonDefaults.filledIconButtonColors(Color.Black.copy(alpha = 0.6f), Color.White)
+                val later = stringResource(R.string.take_photo_later)
+                val now = stringResource(R.string.take_photo)
+                val other = stringResource(R.string.switch_camera)
+                FilledIconButton({ core.camera(CameraAction.TAKE_PHOTO, delaySeconds = 3) }, Modifier.size(46.dp).semantics { contentDescription = later }, colors = dark) { Text("3 s") }
+                FilledIconButton({ core.camera(CameraAction.TAKE_PHOTO) }, Modifier.size(60.dp).border(3.dp, Color.Black.copy(alpha = 0.5f), CircleShape).semantics { contentDescription = now }, colors = IconButtonDefaults.filledIconButtonColors(Color.White, Color.Black)) {
+                    Icon(painterResource(R.drawable.ic_camera), null, Modifier.size(28.dp))
                 }
-                when (status.photo) {
-                    CameraStatus.Photo.SAVED -> note(R.string.photo_saved)
-                    CameraStatus.Photo.FAILED -> note(R.string.photo_failed)
-                    CameraStatus.Photo.NONE -> Unit
-                }
-                if (status.state == CameraStatus.State.OPEN) {
-                    action(R.string.take_photo, primary = true) { core.camera(CameraAction.TAKE_PHOTO) }
-                    action(R.string.take_photo_later) { core.camera(CameraAction.TAKE_PHOTO, delaySeconds = 3) }
-                    action(R.string.switch_camera) { core.camera(CameraAction.SWITCH) }
-                }
+                FilledIconButton({ core.camera(CameraAction.SWITCH) }, Modifier.size(46.dp).semantics { contentDescription = other }, colors = dark) { Icon(painterResource(R.drawable.ic_flip), null, Modifier.size(22.dp)) }
             }
         }
     }

@@ -95,21 +95,6 @@ import java.time.ZoneId
 import java.util.Date
 import kotlinx.coroutines.delay
 
-private val ElectricBlue = Color(0xFF1E90FF)
-
-@Composable
-fun WearSyncTheme(content: @Composable () -> Unit) = MaterialTheme(
-    colorScheme = ColorScheme(
-        primary = ElectricBlue,
-        onPrimary = Color(0xFF00111F),
-        primaryContainer = Color(0xFF0B3A66),
-        onPrimaryContainer = Color(0xFFD5EAFF),
-        surfaceContainer = Color(0xFF141A24),
-        background = Color.Black,
-    ),
-    content = content,
-)
-
 internal object Route {
     const val HOME = "home"
     const val NOTIFICATIONS = "notifications"
@@ -145,6 +130,8 @@ internal object Route {
     const val DIAGNOSTICS = "diagnostics"
     const val NOTES = "notes"
     const val NOTE = "note"
+    const val FITNESS = "fitness"
+    const val TOOLS = "tools"
     const val REMOTE = "remote"
     const val ASSISTANTS = "assistants"
     const val TALK = "talk"
@@ -195,10 +182,11 @@ fun WatchApp(
     AppScaffold {
         SwipeDismissableNavHost(navigation, startDestination = Route.HOME) {
             composable(Route.HOME) {
-                HomeScreen(state, core, missingPermissions.isNotEmpty(), onRequestPermissions, navigation::navigate)
+                val workout by core.health.workouts.state.collectAsStateWithLifecycle()
+                HomeScreen(state, workout, core, missingPermissions.isNotEmpty(), onRequestPermissions, navigation::navigate)
             }
             composable(Route.NOTIFICATIONS) {
-                NotificationsScreen(state) { navigation.navigate("${Route.NOTIFICATION}/$it") }
+                NotificationsScreen(state, core) { navigation.navigate("${Route.NOTIFICATION}/$it") }
             }
             composable("${Route.NOTIFICATION}/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.toIntOrNull()
@@ -239,6 +227,8 @@ fun WatchApp(
             composable("${Route.MAIL}/{id}") { entry -> MailScreen(entry.arguments?.getString("id"), state, core) { navigation.popBackStack() } }
             composable(Route.ASSISTANTS) { AssistantsScreen(state) { navigation.navigate("${Route.TALK}/$it") } }
             composable("${Route.TALK}/{code}") { entry -> TalkScreen(entry.arguments?.getString("code")?.toIntOrNull(), state, core) }
+            composable(Route.FITNESS) { FitnessScreen(navigation::navigate) }
+            composable(Route.TOOLS) { ToolsScreen(state, core, navigation::navigate) }
             composable(Route.REMOTE) { RemoteScreen(core) { navigation.navigate(Route.REMOTE_PAD) } }
             composable(Route.REMOTE_PAD) { RemotePadScreen(core) { navigation.popBackStack() } }
             composable(Route.NOTES) { NotesScreen(state, core) { navigation.navigate("${Route.NOTE}/$it") } }
@@ -248,131 +238,6 @@ fun WatchApp(
             }
         }
     }
-}
-
-@Composable
-internal fun ListScreen(@StringRes title: Int, content: TransformingLazyColumnScope.() -> Unit) = ListScreen(stringResource(title), content)
-
-@Composable
-internal fun ListScreen(title: String, content: TransformingLazyColumnScope.() -> Unit) {
-    val list = rememberTransformingLazyColumnState()
-    ScreenScaffold(scrollState = list) { padding ->
-        TransformingLazyColumn(state = list, contentPadding = padding) {
-            item { ListHeader { Text(title) } }
-            content()
-        }
-    }
-}
-
-internal fun TransformingLazyColumnScope.note(@StringRes text: Int) = note { stringResource(text) }
-
-internal fun TransformingLazyColumnScope.note(text: @Composable () -> String) = item {
-    Text(
-        text(),
-        modifier = Modifier.fillMaxWidth(),
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-internal fun TransformingLazyColumnScope.action(
-    @StringRes label: Int,
-    detail: (@Composable () -> String)? = null,
-    primary: Boolean = false,
-    onClick: () -> Unit,
-) = action({ stringResource(label) }, detail, primary, onClick)
-
-internal fun TransformingLazyColumnScope.action(
-    label: @Composable () -> String,
-    detail: (@Composable () -> String)? = null,
-    primary: Boolean = false,
-    onClick: () -> Unit,
-) = item {
-    // Centred: the round edge cuts the beginning of a label at the bottom of the screen.
-    val secondary: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = detail?.let { { CentredText(it()) } }
-    if (primary) {
-        Button(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { CentredText(label()) }
-    } else {
-        FilledTonalButton(onClick, Modifier.fillMaxWidth(), secondaryLabel = secondary) { CentredText(label()) }
-    }
-}
-
-@Composable
-private fun CentredText(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-
-@Composable
-private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: Boolean, onRequestPermissions: () -> Unit, open: (String) -> Unit) =
-    ListScreen("WearSync") {
-        item {
-            Text(
-                stringResource(status(state)),
-                Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (state.link == LinkStateMachine.State.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        state.phoneBattery?.let { level ->
-            note { stringResource(if (state.phoneCharging) R.string.phone_charging else R.string.phone_battery, level) }
-        }
-        if (permissionsMissing) {
-            note(R.string.needs_access)
-            action(R.string.allow, primary = true, onClick = onRequestPermissions)
-        } else {
-            help(state)?.let { note(it) }
-        }
-        // Notifications may be refused: the rest works without them.
-        if (!state.paired && state.problem != LinkProblem.PERMISSION_MISSING) action(R.string.pair_iphone, primary = !permissionsMissing) {
-            core.startPairing(Pairing.WITH_APP)
-            open(Route.PAIRING)
-        }
-        if (state.paired) {
-            action(R.string.notifications, detail = { stringResource(R.string.on_iphone, state.notifications.size) }) { open(Route.NOTIFICATIONS) }
-            action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }) { open(Route.AGENDA) }
-            action(R.string.weather, detail = state.weather?.takeIf { it.isFresh(System.currentTimeMillis()) }?.let { { "${degrees(it.temperature)} · ${stringResource(sky(it.code))}" } }) { open(Route.WEATHER) }
-            action(R.string.cards) { open(Route.CARDS) }
-            if (state.mail.state != MailList.State.NOT_SET_UP) action(R.string.mail, detail = state.mail.mails.count { it.unread }.takeIf { it > 0 }?.let { unread -> { stringResource(R.string.mail_unread, unread) } }) { open(Route.MAILS) }
-            if (state.assistants.isNotEmpty()) action(R.string.assistant) { open(state.assistants.singleOrNull()?.let { "${Route.TALK}/${it.code}" } ?: Route.ASSISTANTS) }
-            if (state.home.status != Home.Status.OFF) action(R.string.home) { open(Route.HOME_CONTROL) }
-            if (state.loginCodes.isNotEmpty()) action(R.string.login_codes) { open(Route.LOGIN_CODES) }
-            action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }
-            action(R.string.calls) { open(Route.CALLS) }
-            action(R.string.new_message) { open(Route.CONTACTS) }
-            if (state.appConnected) {
-                action(R.string.camera) { open(Route.CAMERA) }
-                action(if (state.ringingPhone) R.string.stop_ringing else R.string.find_iphone) { core.ringPhone(!state.ringingPhone) }
-            }
-        }
-        action(R.string.activity, detail = { stringResource(R.string.steps_today, state.day.on(LocalDate.now()).steps) }) { open(Route.ACTIVITY) }
-        action(R.string.workout) { open(Route.WORKOUT) }
-        action(R.string.health) { open(Route.HEALTH) }
-        action(R.string.voice_notes) { open(Route.NOTES) }
-        action(R.string.computer) { open(Route.REMOTE) }
-        action(R.string.settings) { open(Route.SETTINGS) }
-    }
-
-@StringRes
-private fun status(state: WatchState): Int = when (state.link) {
-    LinkStateMachine.State.READY -> R.string.connected
-    LinkStateMachine.State.LIMITED -> R.string.connected_limited
-    LinkStateMachine.State.STOPPED -> R.string.not_running
-    LinkStateMachine.State.UNAVAILABLE -> R.string.bluetooth_unavailable
-    LinkStateMachine.State.ADVERTISING -> if (state.paired) R.string.looking else R.string.not_paired
-    LinkStateMachine.State.RECOVERING -> R.string.retrying
-    else -> R.string.connecting
-}
-
-@StringRes
-private fun help(state: WatchState): Int? = when (state.problem) {
-    LinkProblem.BLUETOOTH_OFF -> R.string.help_bluetooth_off
-    LinkProblem.PERMISSION_MISSING -> R.string.help_permission
-    LinkProblem.ADVERTISING_UNSUPPORTED -> R.string.help_advertising
-    LinkProblem.BONDING_FAILED -> R.string.help_bonding
-    LinkProblem.BOND_LOST -> R.string.help_bond_lost
-    LinkProblem.NOTIFICATIONS_NOT_SHARED -> R.string.help_not_shared
-    LinkProblem.SETUP_FAILED -> R.string.help_setup
-    null -> null
 }
 
 @Composable
@@ -418,64 +283,6 @@ private fun PairingScreen(state: WatchState, core: WatchCore, close: () -> Unit)
         } else {
             note(R.string.pairing_closed)
             action(R.string.start_again, primary = true) { core.startPairing(Pairing.WITH_APP) }
-        }
-    }
-}
-
-@Composable
-private fun NotificationsScreen(state: WatchState, open: (Int) -> Unit) = ListScreen(R.string.notifications) {
-    if (state.notifications.isEmpty()) note(R.string.no_notifications)
-    items(state.notifications, key = { it.id }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
-    if (state.history.isNotEmpty()) {
-        item { ListHeader { Text(stringResource(R.string.earlier)) } }
-        items(state.history, key = { "past-${it.id}" }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
-    }
-}
-
-@Composable
-private fun NotificationCard(item: InboxItem, hidden: Boolean, onClick: () -> Unit) = Card(onClick, Modifier.fillMaxWidth()) {
-    Text(item.appName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-    if (!hidden) {
-        Text(item.notification.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(item.notification.message, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-    Text(time(item.receivedAtMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun NotificationScreen(item: InboxItem?, state: WatchState, core: WatchCore, openRecents: () -> Unit, close: () -> Unit) {
-    if (item == null) return ListScreen(R.string.notification) { note(R.string.gone) }
-    val notification = item.notification
-    val context = LocalContext.current
-    val reply = state.reply?.takeIf { it.itemId == item.id }
-    val answer = rememberTextInput(stringResource(R.string.reply), state.quickReplies) { core.reply(item.id, notification.title, it) }
-    ListScreen(item.appName) {
-        item { Text(notification.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium) }
-        if (notification.subtitle.isNotBlank()) {
-            item { Text(notification.subtitle, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall) }
-        }
-        item { Text(notification.message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium) }
-        note { time(item.receivedAtMs) }
-        if (Messaging.canReply(notification.appId, notification.title, notification.subtitle)) {
-            if (reply != null) {
-                note { reply.text }
-                note(reply.result?.let(Notifier::describe) ?: R.string.reply_sending)
-            }
-            if (reply == null || reply.result != null) action(R.string.reply, primary = true, onClick = answer)
-        }
-        // The history gives the exact number, where a name could belong to several people.
-        if (notification.category == Category.MISSED_CALL && notification.appId == HandsFree.PHONE_APP) action(R.string.call_back, primary = true, onClick = openRecents)
-        if (item.live) {
-            notification.positiveLabel?.let { action({ it }, primary = true) { core.act(item.id, positive = true); close() } }
-            notification.negativeLabel?.let { action({ it }) { core.act(item.id, positive = false); close() } }
-        }
-        val muted = state.mutedApps[notification.appId]?.takeIf { it > System.currentTimeMillis() }
-        if (muted != null) {
-            note { stringResource(R.string.muted_until, item.appName, DateUtils.formatDateTime(context, muted, DateUtils.FORMAT_SHOW_TIME)) }
-            action(R.string.unmute) { core.mute(notification.appId, null) }
-        } else if (!notification.isCall) {
-            action(R.string.mute_hour, detail = { item.appName }) { core.mute(notification.appId, System.currentTimeMillis() + 3_600_000) }
-            action(R.string.mute_today, detail = { item.appName }) { core.mute(notification.appId, startOfDay(System.currentTimeMillis() + 86_400_000)) }
         }
     }
 }
@@ -546,7 +353,7 @@ private fun HealthSyncScreen(state: WatchState, missing: List<String>, onRequest
             in health.available -> R.string.health_denied
             else -> R.string.health_absent
         }
-        Text(stringResource(R.string.health_line, stringResource(label(kind)), stringResource(text)), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.health_line, stringResource(label(kind)), stringResource(text)), bare().padding(horizontal = 10.dp), style = MaterialTheme.typography.bodySmall)
     }
     if (health.pending == 0) note(R.string.nothing_pending) else note { stringResource(R.string.health_pending, health.pending) }
 }
@@ -574,88 +381,6 @@ private fun label(kind: HealthKind): Int = when (kind) {
 }
 
 @Composable
-fun CallScreen(item: InboxItem, core: WatchCore) {
-    val call = item.notification
-    ScreenScaffold {
-        // Everything fits without scrolling, away from the round edge, unless the text is very large.
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 26.dp),
-            Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-            Alignment.CenterHorizontally,
-        ) {
-            Text(item.appName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
-            Text(
-                call.title.ifBlank { stringResource(R.string.incoming_call) },
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            if (call.message.isNotBlank()) {
-                Text(call.message, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
-            }
-            // iOS names the actions it offers, which some apps do not have.
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(6.dp)) {
-                call.negativeLabel?.let {
-                    val colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
-                    CallButton(it, colors) { core.act(item.id, positive = false) }
-                }
-                call.positiveLabel?.let { CallButton(it, ButtonDefaults.buttonColors()) { core.act(item.id, positive = true) } }
-            }
-            CompactButton({ core.silenceCall() }, colors = ButtonDefaults.filledTonalButtonColors()) { Text(stringResource(R.string.silence)) }
-        }
-    }
-}
-
-@Composable
-private fun RowScope.CallButton(label: String, colors: ButtonColors, onClick: () -> Unit) =
-    Button(onClick, Modifier.weight(1f), colors = colors, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) {
-        Text(label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
-    }
-
-@Composable
-fun OngoingCallScreen(caller: String, core: WatchCore) = ListScreen(R.string.call) {
-    item { Text(caller, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge) }
-    note(R.string.call_no_sound)
-    action(R.string.end_call, primary = true) { core.endCall() }
-}
-
-@Composable
-private fun MusicScreen(state: WatchState, core: WatchCore) {
-    val media = state.media
-    ListScreen(media.app.ifBlank { stringResource(R.string.music) }) {
-        if (state.link != LinkStateMachine.State.READY) return@ListScreen note(R.string.not_connected)
-        if (media.isEmpty) note(R.string.start_music) else {
-            item {
-                Text(
-                    media.title,
-                    Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            if (media.artist.isNotBlank()) note { media.artist }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-                MediaButton(media, core, RemoteCommand.PREVIOUS, R.drawable.ic_previous, R.string.previous)
-                if (media.playing) MediaButton(media, core, RemoteCommand.PAUSE, R.drawable.ic_pause, R.string.pause)
-                else MediaButton(media, core, RemoteCommand.PLAY, R.drawable.ic_play, R.string.play)
-                MediaButton(media, core, RemoteCommand.NEXT, R.drawable.ic_next, R.string.next)
-            }
-        }
-        if (media.commands != null && media.accepts(RemoteCommand.VOLUME_UP)) {
-            action(R.string.volume_up, detail = media.volume?.let { volume -> { "${(volume * 100).toInt()}%" } }) { core.media(RemoteCommand.VOLUME_UP) }
-            action(R.string.volume_down) { core.media(RemoteCommand.VOLUME_DOWN) }
-        }
-    }
-}
-
-private fun nextTitle(state: WatchState) = state.agenda.next(System.currentTimeMillis())?.title?.ifBlank { null }
-
-@Composable
 private fun AgendaScreen(state: WatchState, core: WatchCore, add: () -> Unit) {
     val context = LocalContext.current
     val now by produceState(System.currentTimeMillis()) {
@@ -667,17 +392,17 @@ private fun AgendaScreen(state: WatchState, core: WatchCore, add: () -> Unit) {
     // What began before today is still going on, or still to do.
     val days = state.agenda.current(now).groupBy { startOfDay(maxOf(it.startMs, now)) }.toSortedMap()
     ListScreen(R.string.agenda) {
-        if (days.isEmpty()) note(if (state.phone == null) R.string.agenda_needs_app else R.string.nothing_planned)
-        if (state.appConnected) action(R.string.add_reminder, onClick = add)
+        if (days.isEmpty()) empty(R.drawable.ic_calendar, R.string.nothing_planned) { if (state.phone == null) stringResource(R.string.agenda_needs_app) else stringResource(R.string.agenda_week) }
+        if (state.appConnected) action(R.string.add_reminder, icon = R.drawable.ic_plus, onClick = add)
         days.forEach { (day, items) ->
-            item { ListHeader { Text(DateUtils.formatDateTime(context, day, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)) } }
-            items(items) { AgendaCard(it, now, if (it.reminder && state.appConnected) ({ core.completeReminder(it.id) }) else null) }
+            header(DateUtils.formatDateTime(context, day, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL))
+            items(items) { AgendaCard(bare(), it, now, if (it.reminder && state.appConnected) ({ core.completeReminder(it.id) }) else null) }
         }
     }
 }
 
 @Composable
-private fun AgendaCard(item: AgendaItem, now: Long, complete: (() -> Unit)?) {
+private fun AgendaCard(modifier: Modifier, item: AgendaItem, now: Long, complete: (() -> Unit)?) {
     val context = LocalContext.current
     // Without a time, a reminder is for the whole day.
     val late = if (item.allDay) LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() else now
@@ -687,11 +412,11 @@ private fun AgendaCard(item: AgendaItem, now: Long, complete: (() -> Unit)?) {
         item.reminder -> DateFormat.getTimeFormat(context).format(item.startMs)
         else -> DateUtils.formatDateRange(context, item.startMs, item.endMs, DateUtils.FORMAT_SHOW_TIME)
     }
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(14.dp)) {
-        Text(hours, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+    Column(modifier.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large).padding(14.dp)) {
+        Text(hours, style = MaterialTheme.typography.labelSmall, color = if (item.reminder && item.startMs < late) Orange else MaterialTheme.colorScheme.primaryDim)
         Text(item.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         if (item.location.isNotBlank()) Text(item.location, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (complete != null) CompactButton(complete) { Text(stringResource(R.string.done)) }
+        if (complete != null) CompactButton(complete, colors = ButtonDefaults.filledTonalButtonColors()) { Text(stringResource(R.string.reminder_done)) }
     }
 }
 
@@ -699,39 +424,24 @@ private fun startOfDay(atMs: Long): Long =
     Instant.ofEpochMilli(atMs).atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 @Composable
-private fun MediaButton(media: NowPlaying, core: WatchCore, command: RemoteCommand, icon: Int, @StringRes label: Int) =
-    FilledTonalIconButton({ core.media(command) }, enabled = media.accepts(command)) { Icon(painterResource(icon), stringResource(label)) }
-
-@Composable
-private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) = ListScreen(R.string.settings) {
-    note(R.string.settings_on_iphone)
-    action(if (state.paired) R.string.pair_another else R.string.pair_iphone) {
-        core.startPairing(Pairing.WITH_APP)
-        open(Route.PAIRING)
-    }
-    if (state.paired) {
-        action(R.string.reconnect) { core.reconnect() }
-        item {
-            Button(
-                { core.forgetPhone() },
-                Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.forget_iphone)) }
+private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    ListScreen(R.string.settings) {
+        toggle(state.separationAlert, R.string.separation_alert, R.string.separation_detail, change = core::setSeparationAlert)
+        toggle(state.batteryAlert, R.string.battery_alert, R.string.battery_alert_detail, change = core::setBatteryAlert)
+        action(R.string.check) { open(Route.CHECK) }
+        header("iPhone")
+        if (state.paired) action(R.string.reconnect) { core.reconnect() }
+        action(if (state.paired) R.string.pair_another else R.string.pair_iphone) {
+            core.startPairing(Pairing.WITH_APP)
+            open(Route.PAIRING)
         }
+        if (state.paired) action(R.string.forget_iphone, danger = true) { asking = true }
+        note(R.string.settings_on_iphone)
+        action(R.string.diagnostics) { open(Route.DIAGNOSTICS) }
+        note { "WearSync ${BuildConfig.VERSION_NAME}" }
     }
-    item {
-        SwitchButton(state.separationAlert, core::setSeparationAlert, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.separation_detail)) }) {
-            Text(stringResource(R.string.separation_alert))
-        }
-    }
-    item {
-        SwitchButton(state.batteryAlert, core::setBatteryAlert, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(R.string.battery_alert_detail)) }) {
-            Text(stringResource(R.string.battery_alert))
-        }
-    }
-    action(R.string.check) { open(Route.CHECK) }
-    action(R.string.diagnostics) { open(Route.DIAGNOSTICS) }
-    note { "WearSync ${BuildConfig.VERSION_NAME}" }
+    Confirm(asking, R.string.forget_question, R.string.forget_detail, { asking = false }) { core.forgetPhone() }
 }
 
 /** Again each time something changes. */
@@ -748,7 +458,7 @@ private fun CheckScreen(state: WatchState, core: WatchCore) {
                 WatchReport.Grade.MISSING -> "✕" to MaterialTheme.colorScheme.error
                 WatchReport.Grade.UNKNOWN -> "?" to MaterialTheme.colorScheme.onSurfaceVariant
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(bare().padding(horizontal = 12.dp, vertical = 5.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("$symbol ${stringResource(verdict.title)}", color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(verdict.text), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
             }
@@ -776,9 +486,9 @@ private fun DiagnosticsScreen(state: WatchState) {
         "Extended advertising" to "${adapter?.isLeExtendedAdvertisingSupported}",
     )
     ListScreen(R.string.diagnostics) {
-        items(facts) { (name, value) -> Text("$name: $value", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall) }
-        item { ListHeader { Text(stringResource(R.string.events)) } }
-        items(log.reversed()) { Text("${time(it.atMs)} ${it.text}", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyExtraSmall) }
+        items(facts) { (name, value) -> Text("$name: $value", bare().padding(horizontal = 10.dp), style = MaterialTheme.typography.bodySmall) }
+        header(R.string.events)
+        items(log.reversed()) { Text("${time(it.atMs)} ${it.text}", bare().padding(horizontal = 10.dp), style = MaterialTheme.typography.bodyExtraSmall) }
     }
 }
 

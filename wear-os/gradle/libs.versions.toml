@@ -20,6 +20,10 @@ junit = "4.13.2"
 zxing = "3.5.3"
 
 [libraries]
+robolectric = { module = "org.robolectric:robolectric", version = "4.16" }
+robolectric-android = { module = "org.robolectric:android-all-instrumented", version = "16-robolectric-13921718-i7" }
+compose-ui-test = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 health-services = { module = "androidx.health:health-services-client", version.ref = "healthServices" }
 health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }

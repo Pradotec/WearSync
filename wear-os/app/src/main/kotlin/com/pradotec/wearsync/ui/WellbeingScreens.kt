@@ -66,10 +66,6 @@ internal fun RemindersScreen(state: WatchState, core: WatchCore) {
     }
 }
 
-private fun TransformingLazyColumnScope.toggle(checked: Boolean, label: Int, detail: Int, change: (Boolean) -> Unit) = item {
-    SwitchButton(checked, change, Modifier.fillMaxWidth(), secondaryLabel = { Text(stringResource(detail)) }) { Text(stringResource(label)) }
-}
-
 private fun TransformingLazyColumnScope.slider(value: Int, label: Int, range: IntProgression, change: (Int) -> Unit) {
     note { stringResource(label, value) }
     item { Slider(value = value, onValueChange = change, valueProgression = range, modifier = Modifier.fillMaxWidth(), segmented = false) }
@@ -112,7 +108,7 @@ internal fun BreatheScreen() {
     }
     ListScreen(if (done) R.string.breathe_done else R.string.breathe) {
         items(listOf(1, 3, 5)) { choice ->
-            FilledTonalButton({ minutes = choice }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.breathe_minutes, choice)) }
+            Entry(stringResource(R.string.breathe_minutes, choice)) { minutes = choice }
         }
     }
 }

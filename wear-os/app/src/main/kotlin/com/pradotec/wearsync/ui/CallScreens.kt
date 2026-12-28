@@ -20,6 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -28,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.CompactButton
@@ -80,9 +83,9 @@ internal fun CallsScreen(state: WatchState, allowed: Boolean, core: WatchCore, o
                         choose(Callee(favourite.name, listOf(favourite.phone)))
                     }
                 }
-                action(R.string.recent_calls) { open(Route.RECENTS) }
-                action(R.string.contacts) { open(Route.CONTACTS) }
-                action(R.string.keypad) { open(Route.KEYPAD) }
+                action(R.string.recent_calls, icon = R.drawable.ic_call_line) { open(Route.RECENTS) }
+                action(R.string.contacts, icon = R.drawable.ic_message) { open(Route.CONTACTS) }
+                action(R.string.keypad, icon = R.drawable.ic_tools) { open(Route.KEYPAD) }
                 note(R.string.calls_ready)
             }
         }
@@ -102,7 +105,7 @@ internal fun ContactsScreen(contacts: Reading<Contact>, core: WatchCore, choose:
             if (search.isNotEmpty()) action(R.string.show_all) { search = "" }
             val words = plain(search).split(' ')
             val found = all.filter { contact -> plain(contact.name).let { name -> words.all(name::contains) } }
-            if (found.isEmpty()) note(R.string.no_contact)
+            if (found.isEmpty()) empty(R.drawable.ic_message, null, R.string.no_contact)
             items(found) { contact -> CallRow(contact.name, null) { choose(Callee(contact.name, contact.numbers)) } }
         }
     }
@@ -141,13 +144,13 @@ internal fun CalleeScreen(callee: Callee?, state: WatchState, core: WatchCore) {
     ListScreen(callee.name.ifBlank { callee.numbers.first().number }) {
         state.callProblem?.let { note(describe(it)) }
         for (phone in callee.numbers) {
-            action(R.string.call_action, detail = { phone.number }, primary = true) { core.dial(callee.name, phone.number) }
+            action(R.string.call_action, detail = { phone.number }, primary = true, icon = R.drawable.ic_call_line) { core.dial(callee.name, phone.number) }
             val written = state.written?.takeIf { it.address == phone.number }
             if (written != null) {
                 note { written.text }
                 note(written.result?.let(Notifier::describe) ?: R.string.reply_sending)
             }
-            if (written == null || written.result != null) action(R.string.write_message, detail = { phone.number }) {
+            if (written == null || written.result != null) action(R.string.write_message, detail = { phone.number }, icon = R.drawable.ic_message) {
                 address = phone.number
                 write()
             }
@@ -171,9 +174,11 @@ internal fun KeypadScreen(problem: CallProblem?, core: WatchCore) {
         }
         return
     }
-    ScreenScaffold {
-        Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1.1f).fillMaxWidth(0.7f), contentAlignment = Alignment.BottomCenter) {
+    val haptics = LocalHapticFeedback.current
+    // Without the time, which leaves its place to the keys.
+    ScreenScaffold(timeText = {}) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.weight(0.9f).fillMaxWidth(0.7f), contentAlignment = Alignment.BottomCenter) {
                 // The end matters while typing.
                 Text(number, maxLines = 1, overflow = TextOverflow.StartEllipsis, style = MaterialTheme.typography.titleMedium)
             }
@@ -181,6 +186,7 @@ internal fun KeypadScreen(problem: CallProblem?, core: WatchCore) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     for (key in row) {
                         Key(key, Modifier.weight(1f)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             number = if (key == '<') number.dropLast(1) else if (number.length < MAX_DIGITS) number + key else number
                         }
                     }
@@ -206,17 +212,14 @@ private fun Key(key: Char, modifier: Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CallRow(title: String, detail: String?, onClick: () -> Unit) = FilledTonalButton(
-    onClick, Modifier.fillMaxWidth(),
-    secondaryLabel = detail?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-) { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+private fun TransformingLazyColumnItemScope.CallRow(title: String, detail: String?, onClick: () -> Unit) = Entry(title, detail, icon = R.drawable.ic_call_line, onClick = onClick)
 
 private fun <T> TransformingLazyColumnScope.reading(
     reading: Reading<T>,
     retry: () -> Unit,
     content: TransformingLazyColumnScope.(List<T>) -> Unit,
 ) = when (reading) {
-    Reading.None, Reading.Busy -> note(R.string.reading_iphone)
+    Reading.None, Reading.Busy -> waiting { stringResource(R.string.reading_iphone) }
     Reading.Failed -> {
         note(R.string.reading_failed)
         action(R.string.start_again, primary = true, onClick = retry)

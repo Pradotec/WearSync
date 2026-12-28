@@ -75,7 +75,7 @@
     <string name="calls_ready">The iPhone places these calls, and their sound can be on the watch.</string>
     <string name="calls_internet">WhatsApp, Snapchat and other Internet calls ring here, but iOS keeps their sound on the iPhone.</string>
     <string name="not_connected">The iPhone is not connected.</string>
-    <string name="start_music">Start something on the iPhone.</string>
+    <string name="start_music">Play something on the iPhone</string>
     <string name="previous">Previous</string>
     <string name="pause">Pause</string>
     <string name="play">Play</string>
@@ -392,7 +392,7 @@
     <string name="last_workouts">Last workouts</string>
     <string name="voice_notes">Voice notes</string>
     <string name="voice_note">Voice note</string>
-    <string name="record">Record</string>
+    <string name="record">New note</string>
     <string name="listen">Listen</string>
     <string name="note_recording">%1$d min at most. Leaving ends the note.</string>
     <string name="note_copied">on the iPhone</string>
@@ -428,7 +428,7 @@
     <string name="remote_pad_help">Slide to move, tap to click, hold for the right button, turn the crown to scroll</string>
     <string name="assistant">Assistant</string>
     <string name="assistant_none">Connect Claude, ChatGPT or Home Assistant in the settings of WearSync on the iPhone.</string>
-    <string name="assistant_waiting">Thinking…</string>
+    <string name="assistant_waiting">%1$s is thinking…</string>
     <string name="read_aloud">Read aloud</string>
     <string name="assistant_new">New conversation</string>
     <string name="assistant_key">The key is refused. Check it in WearSync on the iPhone.</string>
@@ -438,7 +438,7 @@
     <string name="assistant_model">This model is no longer offered. Choose another one on the iPhone.</string>
     <string name="assistant_unreachable">No answer. The iPhone must be near and have Internet access.</string>
     <string name="mail">Mail</string>
-    <string name="mail_unread">%1$d not read</string>
+    <string name="mail_unread">Not read: %1$d</string>
     <string name="mail_none">Add your Gmail, Yahoo or other account in the settings of WearSync on the iPhone.</string>
     <string name="mail_loading">Loading…</string>
     <string name="mail_unreachable">The mail server did not answer the iPhone.</string>
@@ -457,6 +457,29 @@
     <string name="state_docked">On its base</string>
     <string name="state_returning">Going back</string>
     <string name="state_idle">Idle</string>
+    <string name="pair_hint">Open WearSync on the iPhone, then tap Pair.</string>
+    <string name="cards_short">Cards</string>
+    <string name="more_things">More</string>
+    <string name="fitness">Fitness</string>
+    <string name="tools">Tools</string>
+    <string name="steps_short">%1$s steps</string>
+    <string name="iphone_rings">The iPhone is ringing</string>
+    <string name="volume_at">Volume %1$d%%</string>
+    <string name="all_read">All caught up</string>
+    <string name="clear_all">Clear all</string>
+    <string name="clear_all_question">Clear all notifications?</string>
+    <string name="clear_all_detail">On the iPhone as well.</string>
+    <string name="just_now">now</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="reminder_done">Done</string>
+    <string name="agenda_week">Your next seven days show here.</string>
+    <string name="forget_question">Forget this iPhone?</string>
+    <string name="forget_detail">Its data on the watch is erased, voice notes included.</string>
+    <string name="delete_note_question">Delete this note?</string>
+    <string name="delete_mail_question">Delete this mail?</string>
+    <string name="needs_iphone_app">Open WearSync on the iPhone, and stay near it.</string>
+    <string name="unread">Not read</string>
+    <string name="bpm">BPM</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

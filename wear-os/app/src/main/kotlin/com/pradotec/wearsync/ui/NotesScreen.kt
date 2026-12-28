@@ -57,15 +57,15 @@ internal fun NotesScreen(state: WatchState, core: WatchCore, open: (Long) -> Uni
         if (state.notes.isFull) {
             note { stringResource(R.string.notes_full, NoteFolder.MAX_NOTES) }
         } else {
-            action(R.string.record, primary = true) {
+            action(R.string.record, primary = true, icon = R.drawable.ic_mic) {
                 if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) core.recordNote()
                 else permission.launch(Manifest.permission.RECORD_AUDIO)
             }
         }
         if (refused) note(R.string.note_needs_access) else if (state.notes.failed) note(R.string.note_failed)
-        if (state.notes.notes.isEmpty()) return@ListScreen note(R.string.notes_empty)
+        if (state.notes.notes.isEmpty()) return@ListScreen empty(R.drawable.ic_mic, null, R.string.notes_empty)
         items(state.notes.notes) { recorded ->
-            FilledTonalButton({ open(recorded.id) }, Modifier.fillMaxWidth(), secondaryLabel = { Centred(detail(recorded)) }) { Centred(date(recorded)) }
+            Entry(date(recorded), detail(recorded), icon = R.drawable.ic_mic) { open(recorded.id) }
         }
     }
 }
@@ -74,6 +74,7 @@ internal fun NotesScreen(state: WatchState, core: WatchCore, open: (Long) -> Uni
 internal fun NoteScreen(recorded: VoiceNote?, state: WatchState, core: WatchCore, close: () -> Unit) {
     val view = LocalView.current
     val playing = recorded != null && state.notes.playing == recorded.id
+    var asking by remember { mutableStateOf(false) }
     LifecycleStartEffect(Unit) { onStopOrDispose { core.stopPlayingNote() } }
     // Android stops the screen, and so the note, when nobody touches it.
     DisposableEffect(view, playing) {
@@ -86,11 +87,12 @@ internal fun NoteScreen(recorded: VoiceNote?, state: WatchState, core: WatchCore
         note { detail(recorded) }
         if (playing) action(R.string.stop, primary = true) { core.stopPlayingNote() }
         else action(R.string.listen, primary = true) { core.playNote(recorded.id) }
-        action(R.string.delete) {
-            core.deleteNote(recorded.id)
-            close()
-        }
         if (!recorded.copied) note(R.string.note_only_here)
+        action(R.string.delete, icon = R.drawable.ic_delete, danger = true) { asking = true }
+    }
+    Confirm(asking, R.string.delete_note_question, if (recorded?.copied == false) R.string.note_only_here else null, { asking = false }) {
+        recorded?.let { core.deleteNote(it.id) }
+        close()
     }
 }
 
@@ -106,11 +108,8 @@ private fun Elapsed(sinceMs: Long) {
 }
 
 @Composable
-private fun Centred(text: String) = Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-
-@Composable
 private fun date(recorded: VoiceNote) =
-    DateUtils.formatDateTime(LocalContext.current, recorded.id, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
+    DateUtils.formatDateTime(LocalContext.current, recorded.id, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_NO_YEAR)
 
 @Composable
 private fun detail(recorded: VoiceNote) =

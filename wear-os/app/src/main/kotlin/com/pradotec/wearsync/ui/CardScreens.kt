@@ -48,9 +48,9 @@ internal fun CardsScreen(state: WatchState, open: (Int) -> Unit) {
     val context = LocalContext.current
     val wallet = remember { context.packageManager.getLaunchIntentForPackage(WatchCheck.GOOGLE_WALLET) }
     val nfc = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION) }
-    ListScreen(R.string.cards) {
-        state.cards.forEachIndexed { index, card -> action({ card.name.ifBlank { card.value } }) { open(index) } }
-        if (state.cards.isEmpty()) note(R.string.no_cards)
+    ListScreen(R.string.cards_short) {
+        state.cards.forEachIndexed { index, card -> action({ card.name.ifBlank { card.value } }, icon = R.drawable.ic_card) { open(index) } }
+        if (state.cards.isEmpty()) empty(R.drawable.ic_card, null, R.string.no_cards)
         when {
             wallet != null -> action(R.string.pay, detail = { "Google Wallet" }) { context.startActivity(wallet) }
             nfc -> note(R.string.wallet_missing)

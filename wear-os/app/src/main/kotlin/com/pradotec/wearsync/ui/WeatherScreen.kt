@@ -34,7 +34,7 @@ internal fun WeatherScreen(state: WatchState, core: WatchCore) {
     val now = System.currentTimeMillis()
     val weather = state.weather?.takeIf { it.isFresh(now) }
     ListScreen(R.string.weather) {
-        if (weather == null) return@ListScreen note(if (state.appConnected) R.string.weather_off else R.string.weather_needs_app)
+        if (weather == null) return@ListScreen empty(R.drawable.ic_cloud, null, if (state.appConnected) R.string.weather_off else R.string.weather_needs_app)
         item {
             Text(
                 "${symbol(weather.code, weather.isDay)} ${degrees(weather.temperature)}", Modifier.fillMaxWidth(),
@@ -44,20 +44,20 @@ internal fun WeatherScreen(state: WatchState, core: WatchCore) {
         item { Text(stringResource(sky(weather.code)), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium) }
         note { stringResource(R.string.feels_like, degrees(weather.apparent)) }
         val hours = weather.hours.filter { it.startMs > now - DateUtils.HOUR_IN_MILLIS }.take(HOURS)
-        if (hours.isNotEmpty()) item { ListHeader { Text(stringResource(R.string.next_hours)) } }
-        items(hours) { Line(clock(context, it.startMs), symbol(it.code, it.isDay), it.code, degrees(it.temperature), it.rain) }
+        if (hours.isNotEmpty()) header(R.string.next_hours)
+        items(hours) { Line(bare(), clock(context, it.startMs), symbol(it.code, it.isDay), it.code, degrees(it.temperature), it.rain) }
         val days = weather.days.filter { it.noonMs > now - DateUtils.DAY_IN_MILLIS / 2 }
-        if (days.isNotEmpty()) item { ListHeader { Text(stringResource(R.string.next_days)) } }
-        items(days) { Line(weekday(context, it.noonMs), symbol(it.code), it.code, "${degrees(it.low)} / ${degrees(it.high)}", it.rain) }
+        if (days.isNotEmpty()) header(R.string.next_days)
+        items(days) { Line(bare(), weekday(context, it.noonMs), symbol(it.code), it.code, "${degrees(it.low)} / ${degrees(it.high)}", it.rain) }
         note { stringResource(R.string.weather_from, clock(context, weather.atMs)) }
     }
 }
 
 @Composable
-private fun Line(time: String, symbol: String, code: Int, temperature: String, rain: Int?) {
+private fun Line(modifier: Modifier, time: String, symbol: String, code: Int, temperature: String, rain: Int?) {
     val chance = rain?.takeIf { it >= 10 }?.let { stringResource(R.string.rain_chance, it) }
     val description = listOfNotNull(time, stringResource(sky(code)), temperature, chance).joinToString()
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).clearAndSetSemantics { contentDescription = description }, Arrangement.SpaceBetween) {
+    Row(modifier.padding(horizontal = 16.dp, vertical = 3.dp).clearAndSetSemantics { contentDescription = description }, Arrangement.SpaceBetween) {
         Text(time, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(symbol + (rain?.takeIf { it >= 10 }?.let { " $it%" }.orEmpty()), Modifier.weight(1.2f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         Text(temperature, Modifier.weight(1.2f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)

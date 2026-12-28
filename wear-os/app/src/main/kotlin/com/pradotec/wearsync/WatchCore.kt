@@ -629,6 +629,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         show(inbox.dismiss(id))
     }
 
+    /** Never a call: its negative action would decline it. */
+    fun clearNotifications() = handler.post {
+        inbox.active.filter { it.live && it.notification.negativeLabel != null && !it.notification.isCall }.forEach { ancs.performAction(it.notification.uid, positive = false) }
+    }
+
     fun permissionsChanged() = handler.post {
         link.start()
         health.permissionsChanged()

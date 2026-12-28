@@ -74,7 +74,7 @@
     <string name="calls_ready">C’est l’iPhone qui passe ces appels, et le son peut être sur la montre.</string>
     <string name="calls_internet">WhatsApp, Snapchat et les autres appels Internet sonnent ici, mais iOS garde leur son sur l’iPhone.</string>
     <string name="not_connected">L’iPhone n’est pas connecté.</string>
-    <string name="start_music">Lancez quelque chose sur l’iPhone.</string>
+    <string name="start_music">Lancez un son sur l’iPhone</string>
     <string name="previous">Précédent</string>
     <string name="pause">Pause</string>
     <string name="play">Lecture</string>
@@ -354,9 +354,9 @@
     <string name="battery_alert_detail">Prévient à 20 %</string>
     <string name="new_message">Nouveau message</string>
     <string name="write_message">Écrire</string>
-    <string name="mute_hour">Muet 1 h</string>
-    <string name="mute_today">Muet aujourd’hui</string>
-    <string name="unmute">Remettre les vibrations</string>
+    <string name="mute_hour">Silence 1 h</string>
+    <string name="mute_today">Silence aujourd’hui</string>
+    <string name="unmute">Réactiver</string>
     <string name="muted_until">%1$s ne vibre pas jusqu’à %2$s</string>
     <string name="add_reminder">Ajouter un rappel</string>
     <string name="speak_or_type">Dicter ou écrire</string>
@@ -380,7 +380,7 @@
     <string name="last_workouts">Derniers entraînements</string>
     <string name="voice_notes">Notes vocales</string>
     <string name="voice_note">Note vocale</string>
-    <string name="record">Enregistrer</string>
+    <string name="record">Nouvelle note</string>
     <string name="listen">Écouter</string>
     <string name="note_recording">%1$d min au plus. Quitter l’écran termine la note.</string>
     <string name="note_copied">sur l’iPhone</string>
@@ -416,7 +416,7 @@
     <string name="remote_pad_help">Glissez pour bouger, touchez pour cliquer, restez appuyé pour le clic droit, tournez la couronne pour défiler</string>
     <string name="assistant">Assistant</string>
     <string name="assistant_none">Connectez Claude, ChatGPT ou Home Assistant dans les réglages de WearSync sur l’iPhone.</string>
-    <string name="assistant_waiting">Réflexion…</string>
+    <string name="assistant_waiting">%1$s réfléchit…</string>
     <string name="read_aloud">Lire à voix haute</string>
     <string name="assistant_new">Nouvelle conversation</string>
     <string name="assistant_key">La clé est refusée. Vérifiez-la dans WearSync sur l’iPhone.</string>
@@ -426,7 +426,7 @@
     <string name="assistant_model">Ce modèle n’est plus proposé. Choisissez-en un autre sur l’iPhone.</string>
     <string name="assistant_unreachable">Pas de réponse. L’iPhone doit être proche et avoir accès à Internet.</string>
     <string name="mail">Mails</string>
-    <string name="mail_unread">%1$d non lus</string>
+    <string name="mail_unread">Non lus : %1$d</string>
     <string name="mail_none">Ajoutez votre compte Gmail, Yahoo ou autre dans les réglages de WearSync sur l’iPhone.</string>
     <string name="mail_loading">Chargement…</string>
     <string name="mail_unreachable">Le serveur de mail n’a pas répondu à l’iPhone.</string>
@@ -445,6 +445,29 @@
     <string name="state_docked">Sur sa base</string>
     <string name="state_returning">Rentre</string>
     <string name="state_idle">Au repos</string>
+    <string name="pair_hint">Ouvrez WearSync sur l’iPhone, puis touchez Associer.</string>
+    <string name="cards_short">Cartes</string>
+    <string name="more_things">Plus</string>
+    <string name="fitness">Forme</string>
+    <string name="tools">Outils</string>
+    <string name="steps_short">%1$s pas</string>
+    <string name="iphone_rings">L’iPhone sonne</string>
+    <string name="volume_at">Volume %1$d %%</string>
+    <string name="all_read">Tout est lu</string>
+    <string name="clear_all">Tout effacer</string>
+    <string name="clear_all_question">Effacer toutes les notifications ?</string>
+    <string name="clear_all_detail">Sur l’iPhone aussi.</string>
+    <string name="just_now">à l’instant</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="reminder_done">Fait</string>
+    <string name="agenda_week">Vos sept prochains jours s’affichent ici.</string>
+    <string name="forget_question">Oublier cet iPhone ?</string>
+    <string name="forget_detail">Ses données sur la montre sont effacées, notes vocales comprises.</string>
+    <string name="delete_note_question">Supprimer cette note ?</string>
+    <string name="delete_mail_question">Supprimer ce mail ?</string>
+    <string name="needs_iphone_app">Ouvrez WearSync sur l’iPhone, et restez près de lui.</string>
+    <string name="unread">Non lu</string>
+    <string name="bpm">BPM</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

@@ -46,16 +46,16 @@ internal fun HealthScreen(state: WatchState, permissionMissing: Boolean, core: W
                 note { stringResource(R.string.summary_from, clock(summary.atMs)) }
             }
         }
-        action(R.string.measure_heart) { open(Route.HEART) }
-        action(R.string.breathe) { open(Route.BREATHE) }
-        action(R.string.reminders) { open(Route.REMINDERS) }
+        action(R.string.measure_heart, icon = R.drawable.ic_pulse) { open(Route.HEART) }
+        action(R.string.breathe, icon = R.drawable.ic_breathe) { open(Route.BREATHE) }
+        action(R.string.reminders, icon = R.drawable.ic_bell) { open(Route.REMINDERS) }
         if (!permissionMissing) action(R.string.health_sync, onClick = openSync)
     }
 }
 
 private fun TransformingLazyColumnScope.figure(@StringRes label: Int, value: @Composable () -> String, detail: (@Composable () -> String)? = null) = item {
-    Card(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+    Card(onClick = {}, enabled = false, modifier = full(), transformation = edge()) {
+        Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primaryDim)
         Text(value(), style = MaterialTheme.typography.titleLarge)
         detail?.let { Text(it(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Start, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }

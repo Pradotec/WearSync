@@ -201,7 +201,7 @@ async def answers(phone, app):
     await open_home()
     await tap("Notifications")
     await tap("Hugo Petit")
-    await tap("Muet 1 h")
+    await tap("Silence 1 h")
     await see("ne vibre pas jusqu", 10)
     before = await aside(vibrations)
     muted = await phone.post(Notification("com.apple.MobileSMS", "Lina Morel", "Et moi ?"))
@@ -357,7 +357,7 @@ async def recorded_seconds(least):
 async def record(name):
     """A voice note of a few seconds, and the audio file once the iPhone has it."""
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
-    await tap("Enregistrer")
+    await tap("Nouvelle note")
     await recorded_seconds(3)
     await aside(screenshot, name)
     await tap("Arrêter")
@@ -479,7 +479,7 @@ async def real_iphone_code(phone):
     await asyncio.sleep(3)
     # Recorded far from the iPhone, and ended by leaving the screen.
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
-    await tap("Enregistrer")
+    await tap("Nouvelle note")
     await recorded_seconds(3)
     await open_home()
     await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.NOTES")
@@ -655,11 +655,14 @@ async def long_workout(phone):
     felt = await until("it vibrates", lambda: system_vibrations() - before, 10)
     log(f"vibration of the kilometre: {[line[:200] for line in felt]}")
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
-    await see("Km 1", 20)
+    await aside(screenshot, "31-again")
+    await scroll_to("Km 1", 8)
     await aside(screenshot, "32-split")
     if spoken:
         await until("the voice spoke", lambda: "workout: spoken" in shell("logcat -d -s WearSync:I"), 20)
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")
+    # Back to the top, where the button is.
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
     for _ in range(4):  # the figures above the button move it
         await tap("Pause")
         await asyncio.sleep(3)
@@ -783,7 +786,7 @@ async def everyday(phone):
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.AGENDA")
     await see("Rappeler le garage")
     await aside(screenshot, "6-agenda")
-    await tap("Terminé")
+    await tap("Fait")
     await until("the iPhone was told to complete the reminder", lambda: (iphone_app.REMINDER_DONE, b"\0\2r1") in app.received, 10)
     await until("the reminder left the watch", lambda: not any("garage" in text for text, *_ in screen()), 10)
     log(await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {PACKAGE}/.PhoneTile", False))
@@ -1064,9 +1067,11 @@ async def outing(phone):
     await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
 
 
-async def accept_dialog(what, words):
+async def accept_dialog(what, words, needed=lambda: True):
     """A dialog of the system, whose text depends on the version of Wear OS."""
     for _ in range(20):
+        if not needed():
+            return False
         shown = await aside(screen)
         if accept := next((s for s in shown if re.fullmatch(words, s[0])), None):
             log(f"{what}: {[text for text, *_ in shown]}")
@@ -1090,7 +1095,7 @@ async def computer_remote(phone):
     await accept_dialog("visible", r"(?i)(allow|ok|yes|accept|autoriser|oui).*")
     address = await computer.find_watch()
     pairing = asyncio.ensure_future(computer.pair(address))
-    await accept_dialog("pairing", r"(?i)(pair|ok|yes|accept|allow|confirm|done).*")
+    await accept_dialog("pairing", r"(?i)(pair|ok|yes|accept|allow|confirm|done).*", lambda: not pairing.done())
     await asyncio.wait_for(pairing, 60)
     await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.REMOTE")
     await computer.use_keyboard()
