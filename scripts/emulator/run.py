@@ -1236,8 +1236,10 @@ async def clock(phone):
     offset = int(zone[:3]) * 3600
     await watch_face()
     await aside(shell, "input keyevent KEYCODE_SLEEP")
-    await set_clock(((now + offset) // 86400 + 1) * 86400 + 7 * 3600 - offset - 20)
-    await until("the alarm rings", lambda: is_posted("Réveil"), 60)
+    # The next 7:00, and not the one after: the watch would rightly say that it missed the first.
+    seven = (now + offset) // 86400 * 86400 + 7 * 3600 - offset
+    await set_clock((seven if seven > now + 60 else seven + 86400) - 20)
+    await until("the alarm rings", lambda: is_posted("Rappel dans 9 min"), 60)
     await until("its screen is shown", ringing, 15)
     await aside(screenshot, "104-alarm-ringing")
     await tap("Rappel dans 9 min", exact=True)
@@ -1267,6 +1269,9 @@ async def surfaces(phone):
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     for index, (tile, words) in enumerate((("PhoneTile", "Rien de prévu"), ("FitnessTile", "Entraînement"), ("ShortcutsTile", "Trouver"))):
         log((await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {PACKAGE}/.{tile}", False)).strip()[-120:])
+        await asyncio.sleep(3)
+        # The one shown before would stay.
+        await aside(shell, "input keyevent KEYCODE_HOME")
         await asyncio.sleep(2)
         await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {index}", False)
         await see(words, 20)
