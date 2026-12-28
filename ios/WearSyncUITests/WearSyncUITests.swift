@@ -248,8 +248,13 @@ final class WearSyncUITests: XCTestCase {
         XCTAssertTrue(restore.waitForExistence(timeout: 10))
         restore.tap()
         let file = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'WearSync' AND (label CONTAINS 'json' OR elementType == \(XCUIElement.ElementType.cell.rawValue))")).firstMatch
-        XCTAssertTrue(file.waitForExistence(timeout: 30), app.debugDescription)
+        // iOS may open on the recent files, or on the list of places.
+        let browse = app.tabBars["DOC.browsingModeTabBar"].buttons["Explorer"]
+        if !file.waitForExistence(timeout: 10), browse.exists { browse.tap() }
+        let place = app.cells.matching(NSPredicate(format: "label CONTAINS 'Sur mon iPhone'")).firstMatch
+        if !file.waitForExistence(timeout: 10), place.exists { place.tap() }
         picture("32-restore")
+        XCTAssertTrue(file.waitForExistence(timeout: 30), app.debugDescription)
         file.tap()
         let replace = app.buttons["Remplacer"]
         XCTAssertTrue(replace.waitForExistence(timeout: 20))
