@@ -3,7 +3,7 @@ package com.pradotec.wearsync.protocol
 /** A device, scene or measurement of the user's Home Assistant. The iPhone chooses and controls them. */
 data class HomeItem(val id: String, val name: String, val kind: Kind, val state: String, val isOn: Boolean) {
     /** In the order of the protocol. */
-    enum class Kind { TOGGLE, ACTION, COVER, CLIMATE, LOCK, SENSOR }
+    enum class Kind { TOGGLE, ACTION, COVER, CLIMATE, LOCK, SENSOR, LEVEL }
 }
 
 /** What the watch asks for, in the order of the protocol. MAIN turns on or off, runs, opens or closes, locks. */

@@ -32,6 +32,10 @@ func testHome(_ address: String, _ token: String) async throws {
         try await home.perform(.main, on: light)
         try await expect("and back", light.id) { $0.isOn == light.isOn }
     }
+    if let lamp = all.first(where: { $0.id.hasPrefix("light.") && $0.kind == .level && $0.isOn }) {
+        try await home.perform(.down, on: lamp)
+        try await expect("less light", lamp.id) { $0.state != lamp.state }
+    } else { throw Unexpected(what: "no lamp with a level") }
     guard let heating = all.first(where: { $0.kind == .climate && $0.target != nil && $0.target! < $0.range.upperBound }), let target = heating.target else { throw Unexpected(what: "no thermostat") }
     try await home.perform(.up, on: heating)
     try await expect("warmer", heating.id) { ($0.target ?? 0) > target }

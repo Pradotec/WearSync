@@ -450,6 +450,13 @@
     <string name="mail_sent">Answer sent</string>
     <string name="mail_archive">Archive</string>
     <string name="mail_mark_unread">Mark as unread</string>
+    <string name="less">Less</string>
+    <string name="more">More</string>
+    <string name="turn_on_off">Turn on or off</string>
+    <string name="state_cleaning">Cleaning</string>
+    <string name="state_docked">On its base</string>
+    <string name="state_returning">Going back</string>
+    <string name="state_idle">Idle</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

@@ -53,4 +53,19 @@ import Testing
         #expect(id == "a" && command == .up)
         #expect(throws: WireError.self) { try HomeCommand.decode(Data([9, 0, 1, 0x61])) }
     }
+
+    @Test func levelsGoUpAndDown() throws {
+        let items = try HomeAssistant.items(Data("""
+            [{"entity_id":"light.a","state":"on","attributes":{"brightness":153,"supported_color_modes":["brightness"]}},
+             {"entity_id":"light.b","state":"on","attributes":{"supported_color_modes":["onoff"]}},
+             {"entity_id":"fan.c","state":"off","attributes":{"percentage":0}},
+             {"entity_id":"media_player.d","state":"playing","attributes":{}},
+             {"entity_id":"vacuum.e","state":"docked","attributes":{}}]
+            """.utf8))
+        #expect(items.map(\.kind) == [.level, .toggle, .level, .level, .toggle] && items[0].state == "60 %")
+        func service(_ index: Int, _ command: HomeCommand) -> String? { HomeAssistant.service(command, items[index])?.0 }
+        #expect(HomeAssistant.service(.down, items[0])?.1["brightness_step_pct"] as? Int == -20)
+        #expect(service(0, .main) == "homeassistant/toggle" && service(2, .up) == "fan/increase_speed" && service(3, .down) == "media_player/volume_down")
+        #expect(service(3, .main) == "media_player/media_play_pause" && service(4, .main) == "vacuum/start" && service(4, .up) == nil)
+    }
 }

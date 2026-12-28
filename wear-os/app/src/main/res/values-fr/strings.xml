@@ -438,6 +438,13 @@
     <string name="mail_sent">Réponse envoyée</string>
     <string name="mail_archive">Archiver</string>
     <string name="mail_mark_unread">Marquer comme non lu</string>
+    <string name="less">Moins</string>
+    <string name="more">Plus</string>
+    <string name="turn_on_off">Allumer ou éteindre</string>
+    <string name="state_cleaning">Nettoie</string>
+    <string name="state_docked">Sur sa base</string>
+    <string name="state_returning">Rentre</string>
+    <string name="state_idle">Au repos</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

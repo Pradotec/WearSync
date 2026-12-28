@@ -16,6 +16,8 @@ public struct HomeItem: Equatable, Sendable, Codable, Identifiable {
         /// Only locks: opening a door from a wrist is left to Home Assistant's own app.
         case lock
         case sensor
+        /// A toggle with more and less: the light of a lamp, the speed of a fan, the volume of a player.
+        case level
     }
 
     /// Home Assistant's name for it, such as `light.kitchen`.
@@ -32,7 +34,7 @@ public struct HomeItem: Equatable, Sendable, Codable, Identifiable {
 
     static func kind(of id: String) -> Kind? {
         switch id.prefix(while: { $0 != "." }) {
-        case "light", "switch", "input_boolean", "fan", "media_player", "humidifier": .toggle
+        case "light", "switch", "input_boolean", "fan", "media_player", "humidifier", "vacuum", "siren": .toggle
         case "scene", "script", "button", "input_button": .action
         case "cover": .cover
         case "climate": .climate
@@ -153,8 +155,17 @@ public struct HomeAssistant: Sendable {
 
     static func service(_ command: HomeCommand, _ item: HomeItem) -> (String, [String: Any])? {
         let domain = String(item.id.prefix { $0 != "." })
+        if domain == "vacuum" { return command == .main ? (item.isOn ? "vacuum/return_to_base" : "vacuum/start", [:]) : nil }
         switch (item.kind, command) {
-        case (.toggle, .main): return (domain == "media_player" ? "media_player/media_play_pause" : "homeassistant/toggle", [:])
+        case (.level, .up), (.level, .down):
+            let isMore = command == .up
+            switch domain {
+            case "light": return ("light/turn_on", ["brightness_step_pct": isMore ? 20 : -20])
+            case "fan": return (isMore ? "fan/increase_speed" : "fan/decrease_speed", [:])
+            case "media_player": return (isMore ? "media_player/volume_up" : "media_player/volume_down", [:])
+            default: return nil
+            }
+        case (.toggle, .main), (.level, .main): return (domain == "media_player" ? "media_player/media_play_pause" : "homeassistant/toggle", [:])
         case (.action, .main): return (domain.hasSuffix("button") ? "\(domain)/press" : "\(domain)/turn_on", [:])
         case (.cover, .main): return ("cover/toggle", [:])
         case (.cover, .up): return ("cover/open_cover", [:])
@@ -216,11 +227,13 @@ private struct Lenient<Value: Decodable>: Decodable {
 private struct Entity: Decodable {
     struct Attributes: Decodable {
         var name, unit: String?
-        var current, target, step, low, high: Double?
+        var current, target, step, low, high, brightness, percentage: Double?
+        var modes: [String]
 
         private enum Keys: String, CodingKey {
             case name = "friendly_name", unit = "unit_of_measurement", current = "current_temperature", target = "temperature"
             case step = "target_temp_step", low = "min_temp", high = "max_temp"
+            case brightness, percentage, modes = "supported_color_modes"
         }
 
         init(from decoder: Decoder) throws {
@@ -229,6 +242,8 @@ private struct Entity: Decodable {
             func number(_ key: Keys) -> Double? { (try? values.decodeIfPresent(Double.self, forKey: key)) ?? nil }
             (name, unit) = (text(.name), text(.unit))
             (current, target, step, low, high) = (number(.current), number(.target), number(.step), number(.low), number(.high))
+            (brightness, percentage) = (number(.brightness), number(.percentage))
+            modes = ((try? values.decodeIfPresent([String].self, forKey: .modes)) ?? nil) ?? []
         }
     }
 
@@ -237,15 +252,19 @@ private struct Entity: Decodable {
     var attributes: Attributes
 
     var item: HomeItem? {
-        guard let kind = HomeItem.kind(of: entity_id) else { return nil }
+        guard var kind = HomeItem.kind(of: entity_id) else { return nil }
+        let hasLevel = entity_id.hasPrefix("media_player.") || (entity_id.hasPrefix("light.") && attributes.modes.contains { $0 != "onoff" && $0 != "unknown" })
+            || (entity_id.hasPrefix("fan.") && attributes.percentage != nil)
+        if kind == .toggle, hasLevel { kind = .level }
         var text = attributes.unit.map { "\(state) \($0)" } ?? state
         if kind == .climate, state != "unavailable" {
             let degrees = [attributes.current, attributes.target].map { $0.map { String(format: "%.1f°", $0) } }
             text = [degrees[0], degrees[1].map { "→ \($0)" }].compactMap { $0 }.joined(separator: " ")
             if text.isEmpty { text = state }
         }
+        if kind == .level, state == "on", let share = attributes.brightness.map({ $0 / 255 }) ?? attributes.percentage.map({ $0 / 100 }) { text = "\(Int((share * 100).rounded())) %" }
         if kind == .action { text = state == "unavailable" ? state : "" } // otherwise the date it last ran
-        let off = ["off", "closed", "unlocked", "paused", "idle", "standby", "unavailable", "unknown", "not_home", ""]
+        let off = ["docked", "returning", "error", "off", "closed", "unlocked", "paused", "idle", "standby", "unavailable", "unknown", "not_home", ""]
         let (low, high) = (attributes.low ?? 5, attributes.high ?? 35)
         return HomeItem(
             id: entity_id, name: attributes.name ?? entity_id, kind: kind, state: text, isOn: kind != .action && kind != .sensor && !off.contains(state),

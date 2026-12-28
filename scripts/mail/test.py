@@ -17,7 +17,7 @@ for _ in range(60):
     try:
         box = imaplib.IMAP4("127.0.0.1", IMAP)
         break
-    except OSError:
+    except (OSError, imaplib.IMAP4.abort):  # Docker answers before the server is ready
         time.sleep(1)
 box.login("camille@example.org", password)
 print(box.capability())

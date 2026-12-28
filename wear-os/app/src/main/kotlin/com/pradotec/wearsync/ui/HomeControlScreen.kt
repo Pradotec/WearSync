@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.MaterialTheme
@@ -44,6 +45,9 @@ internal fun HomeControlScreen(state: WatchState, core: WatchCore) {
                 HomeItem.Kind.SENSOR -> Text("${item.name}\n${shown(item)}", Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                 HomeItem.Kind.COVER -> Steps(item, listOf(Triple("▲", R.string.open, HomeCommand.UP), Triple("■", R.string.stop, HomeCommand.STOP), Triple("▼", R.string.close, HomeCommand.DOWN)), core)
                 HomeItem.Kind.CLIMATE -> Steps(item, listOf(Triple("−", R.string.cooler, HomeCommand.DOWN), Triple("+", R.string.warmer, HomeCommand.UP)), core)
+                HomeItem.Kind.LEVEL -> Steps(
+                    item, listOf(Triple("−", R.string.less, HomeCommand.DOWN), Triple("⏻", R.string.turn_on_off, HomeCommand.MAIN), Triple("+", R.string.more, HomeCommand.UP)), core,
+                )
                 HomeItem.Kind.TOGGLE, HomeItem.Kind.ACTION, HomeItem.Kind.LOCK -> {
                     val click: () -> Unit = { core.controlHome(item.id, HomeCommand.MAIN) }
                     val label: @Composable RowScope.() -> Unit = { Text(item.name, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
@@ -64,7 +68,9 @@ private fun Steps(item: HomeItem, buttons: List<Triple<String, Int, HomeCommand>
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             buttons.forEach { (symbol, name, command) ->
                 val description = "${item.name}, ${stringResource(name)}"
-                FilledTonalIconButton({ core.controlHome(item.id, command) }, Modifier.semantics { contentDescription = description }) { Text(symbol) }
+                val click = { core.controlHome(item.id, command); Unit }
+                val modifier = Modifier.semantics { contentDescription = description }
+                if (command == HomeCommand.MAIN && item.isOn) FilledIconButton(click, modifier) { Text(symbol) } else FilledTonalIconButton(click, modifier) { Text(symbol) }
             }
         }
     }
@@ -84,6 +90,10 @@ private fun shown(item: HomeItem): String = when (item.state) {
     "paused" -> stringResource(R.string.paused)
     "home" -> stringResource(R.string.state_home)
     "not_home" -> stringResource(R.string.state_away)
+    "cleaning" -> stringResource(R.string.state_cleaning)
+    "docked" -> stringResource(R.string.state_docked)
+    "returning" -> stringResource(R.string.state_returning)
+    "idle", "standby" -> stringResource(R.string.state_idle)
     "unavailable", "unknown" -> stringResource(R.string.state_unavailable)
     else -> item.state
 }
