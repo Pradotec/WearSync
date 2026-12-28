@@ -47,6 +47,8 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Login codes | the secrets, in the Keychain; the codes also show in the app | the secrets, encrypted; the codes show only while the watch has a screen lock, and not in screenshots |
 | Home Assistant | if set up: its address, the chosen devices, and the access key in the Keychain | names and states of the chosen devices, in memory only; never the key |
 | Computer remote | no part in it | nothing kept; the watch is a keyboard only while the remote's screen is in use, and for a minute after. It sends the keys touched, never text, and refuses the iPhone |
+| Assistants | if set up: the API keys, in the Keychain; the last eight questions and answers in memory, for a quarter of an hour | the conversation, in memory, until its screen's "New conversation"; never a key |
+| Mail | if set up: addresses and app passwords, in the Keychain; the last list of senders and subjects in memory | the last list and the mail being read, in memory only; never a password |
 | Voice notes | audio files, encrypted by iOS until the first unlock, and in the backups of the iPhone; kept until deleted there, with their text if the user asked for it. Speech recognition runs on the iPhone only | recorded only while their screen is shown; encrypted, the last 20 once copied, erased with "Forget iPhone" even if not copied. While recording, and until then, the sound is in a file that only WearSync can read |
 | GPX routes | a file encrypted by iOS until the first unlock, and in the backups of the iPhone | encrypted |
 | Weather | if turned on: the rounded position and nothing finer, in the app's preferences, erased when turned off | the last forecast, encrypted, erased when turned off or with "Forget iPhone" |
@@ -58,8 +60,15 @@ The iPhone app also talks to the user's own Home Assistant, only once they gave 
 for addresses of the local network only; elsewhere https is required. Redirections are refused, so that the key cannot be
 sent on to another server.
 
-The watch app has no Internet permission. The iPhone app contacts one outside service, and only if the user turns the
-weather on:
+Assistants, if the user connects them with their own key: the questions asked on the watch, with the last eight exchanges, go to
+api.anthropic.com or api.openai.com, over https and without storage on OpenAI's side (`store: false`); their terms apply. The
+request holds the date and the time zone, and nothing else about the user.
+
+Mail, if the user adds an account: IMAP and SMTP with TLS from the first byte and iOS's own check of the certificate, only to
+the servers of that account. The text of a mail is shown as text: no picture is loaded, no link followed.
+
+The watch app has no Internet permission. For everyone else, the iPhone app contacts one outside service, and only if the
+user turns the weather on:
 Open-Meteo receives a position rounded to one decimal of a degree, about ten kilometres, without account, cookie or
 identifier. Like any server it sees the IP address. Diagnostic logs hold states and
 error codes, never content, names, addresses or keys.

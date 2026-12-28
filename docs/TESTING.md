@@ -101,5 +101,7 @@ Record the date, both system versions, the WearSync version and the outcome. Sta
 | T-57 Noticed outings | Turn it on in Health > Reminders; walk 15 min, then on another day run 8 min | One notification each time; it opens the workouts; none during a recorded workout |
 | T-58 VO₂ max | Record an outdoor run of 20 min | The summary shows a value only if the watch gives one, and it reaches Apple Health |
 | T-59 Computer remote | Add a Windows PC, a Mac and a television in turn; turn slides, change the sound, use the touchpad and the crown; then place a call from the watch | Every key acts once; the iPhone keeps its own keyboard and its notifications; calls still work with the computer paired |
+| T-60 Assistants | With a real key each, ask Claude and ChatGPT a question, then "and tomorrow?"; iPhone locked in a pocket; ask Home Assistant to turn a lamp off | An answer within 15 s that follows the conversation; the lamp goes off |
+| T-61 Mail | Add a Gmail and a Yahoo account; read, answer, archive and delete a mail of each from the watch, iPhone locked | The same in the services' own apps; the answer reaches its sender once |
 
 For a failure, attach WearSync's Diagnostics events from both devices. They contain no personal content.

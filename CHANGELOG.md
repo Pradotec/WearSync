@@ -1,4 +1,4 @@
-# WearSync 0.24.0
+# WearSync 0.25.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,15 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.25.0 / New in 0.25.0
+
+- Un assistant au poignet : Claude, ChatGPT (avec votre propre clé d'API) ou celui de Home Assistant. On dicte, on lit, on
+  écoute / An assistant on the wrist: Claude, ChatGPT (with your own API key) or Home Assistant's. Dictate, read, listen.
+- Les mails de Gmail, Yahoo et d'autres services IMAP : lire, répondre, archiver, supprimer / Mail from Gmail, Yahoo and other
+  IMAP services: read, answer, archive, delete.
+- Home Assistant : intensité des lampes, vitesse des ventilateurs, volume, aspirateurs. Les appareils Tuya et Smart Life
+  passent par lui / Home Assistant: brightness, fan speed, volume, vacuums. Tuya and Smart Life devices go through it.
 
 ## Nouveau dans la 0.24.0 / New in 0.24.0
 

@@ -3,12 +3,12 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.24.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
+> Version 0.25.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
 > it installs, opens and is offered access to Apple Health; nothing else is confirmed there. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
-No account, no analytics. The watch app has no Internet permission. The iPhone app uses the network only for your own Home Assistant and the weather,
-if you turn it on.
+No account, no analytics. The watch app has no Internet permission. The iPhone app uses the network only for the weather, your own Home Assistant, the
+assistants and your mail servers, and only for those you turn on.
 
 ## Features
 
@@ -32,7 +32,10 @@ if you turn it on.
 | Weather, on the watch and its face | written | off by default; a rounded position goes to Open-Meteo |
 | Loyalty cards and tickets, as codes on the watch | written | nine kinds of codes, also without the iPhone; not for payments |
 | Login codes (TOTP) worked out by the watch | written | only with a screen lock on the watch |
-| Home Assistant from the watch: lights, scenes, covers, heating, sensors | written | through the iPhone; tried with a real Home Assistant server; locks can be locked, not unlocked |
+| Home Assistant from the watch: lights and their brightness, scenes, covers, heating, fans, players, vacuums, sensors | written | through the iPhone; tried with a real Home Assistant server; locks can be locked, not unlocked |
+| Tuya and Smart Life devices | written | through Home Assistant and its [Tuya integration](https://www.home-assistant.io/integrations/tuya/) |
+| Questions to Claude, ChatGPT or Home Assistant's assistant | written | by voice or keyboard; Claude and ChatGPT need your own API key, paid by use |
+| Mail: Gmail, Yahoo and other IMAP accounts | written | read, answer, archive, delete, with an app password; not Outlook.com, which forbids it |
 | GPX routes to follow during a workout | written | a line and an arrow, without a map; vibrates off the route |
 | Voice notes from the watch to the iPhone | written | also far from the iPhone, sent later; five minutes each; written down on the iPhone on request, without a server |
 | Computer remote: slides, media keys, touchpad | written | the watch as a Bluetooth keyboard and mouse, if its maker allows it; no part for the iPhone |
