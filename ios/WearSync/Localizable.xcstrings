@@ -1433,6 +1433,16 @@
         }
       }
     },
+    "None": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune"
+          }
+        }
+      }
+    },
     "None discovered": {
       "extractionState": "manual",
       "localizations": {

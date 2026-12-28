@@ -13,7 +13,7 @@ struct FeaturesView: View {
                 row("Weather", "cloud.sun.fill", .cyan, weatherState, isProblem: weatherState == "Location refused") { WeatherSettingsView() }
                 row("Cards and tickets", "wallet.pass.fill", .orange, count(model.cards.count)) { CardsView() }
                 row("Login codes", "key.fill", .indigo, count(model.loginCodes.count)) { LoginCodesView() }
-                row("Voice notes", "waveform", .pink, count(model.voiceNotes.notes.count)) { VoiceNotesView() }
+                row("Voice notes", "waveform", .pink, model.voiceNotes.notes.isEmpty ? "None" : count(model.voiceNotes.notes.count)) { VoiceNotesView() }
                 row("Routes", "map.fill", .green, count(model.routes.count)) { RoutesView() }
             }
             Section {
