@@ -31,8 +31,26 @@ class WatchFace(private val context: Context) {
 
     /** Installs or updates it, and puts it on the watch if the wearer allowed that, which Wear OS accepts once only. */
     suspend fun install(): State? {
-        attempt("install") {
-            val before = manager.listWatchFaces().installedWatchFaceDetails.firstOrNull()
+        val installed = attempt("list") { manager.listWatchFaces().installedWatchFaceDetails } ?: return null
+        val before = installed.firstOrNull()
+        put(before) ?: run {
+            // One that was signed with another key cannot be updated: it gives way.
+            if (before == null || attempt("removal") { manager.removeWatchFace(before.slotId) } == null) return null
+            put(null) ?: return null
+        }
+        if (context.checkSelfPermission(SET_ACTIVE) == PackageManager.PERMISSION_GRANTED) attempt("choice") {
+            if (!manager.isWatchFaceActive(PACKAGE)) manager.setWatchFaceAsActive(manager.listWatchFaces().installedWatchFaceDetails.first { it.packageName == PACKAGE }.slotId)
+        }
+        return state()
+    }
+
+    /** After an update of the app, the face follows, without touching the wearer's choice. */
+    suspend fun refresh() {
+        if (!supported()) return
+        attempt("list") { manager.listWatchFaces().installedWatchFaceDetails }?.firstOrNull { it.packageName == PACKAGE }?.let { put(it) }
+    }
+
+    private suspend fun put(before: WatchFacePushManager.WatchFaceDetails?): Any? = attempt("install") {
             withContext(Dispatchers.IO) {
                 val file = File(context.cacheDir, "watchface.apk")
                 context.assets.open("watchface.apk").use { from -> file.outputStream().use(from::copyTo) }
@@ -42,11 +60,6 @@ class WatchFace(private val context: Context) {
                 }
                 file.delete()
             }
-        } ?: return null
-        if (context.checkSelfPermission(SET_ACTIVE) == PackageManager.PERMISSION_GRANTED) attempt("choice") {
-            if (!manager.isWatchFaceActive(PACKAGE)) manager.setWatchFaceAsActive(manager.listWatchFaces().installedWatchFaceDetails.first { it.packageName == PACKAGE }.slotId)
-        }
-        return state()
     }
 
     private fun supported() = try {

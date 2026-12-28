@@ -391,6 +391,16 @@
         }
       }
     },
+    "Backup": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarde"
+          }
+        }
+      }
+    },
     "Before you start": {
       "extractionState": "manual",
       "localizations": {
@@ -1614,6 +1624,16 @@
         }
       }
     },
+    "Notifications, short answers, cards, routes and the devices of the home. Never login codes, keys or passwords. Keep the file private: it holds the codes of your cards.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications, réponses rapides, cartes, itinéraires et appareils de la maison. Jamais les codes de connexion, les clés ni les mots de passe. Gardez ce fichier pour vous : il contient les codes de vos cartes."
+          }
+        }
+      }
+    },
     "Number or text of the code": {
       "localizations": {
         "fr": {
@@ -1967,6 +1987,26 @@
         }
       }
     },
+    "Replace": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer"
+          }
+        }
+      }
+    },
+    "Replace the present settings?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer les réglages actuels ?"
+          }
+        }
+      }
+    },
     "Reported by the watch": {
       "extractionState": "manual",
       "localizations": {
@@ -1996,6 +2036,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fréquence cardiaque au repos"
+          }
+        }
+      }
+    },
+    "Restore my settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer mes réglages"
           }
         }
       }
@@ -2049,6 +2099,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Serveur SMTP (port 465)"
+          }
+        }
+      }
+    },
+    "Save my settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarder mes réglages"
           }
         }
       }
@@ -2809,6 +2869,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cet appareil n’a pas de caméra utilisable par WearSync."
+          }
+        }
+      }
+    },
+    "This file is not a WearSync backup.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier n’est pas une sauvegarde de WearSync."
           }
         }
       }

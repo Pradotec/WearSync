@@ -1248,6 +1248,32 @@ async def clock(phone):
     await see("Réveil reporté", 10)
 
 
+async def locked(phone):
+    """The watch restarts at night, and nobody unlocks it: what must ring rings all the same, once."""
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.TIMER")
+    await tap("5 min", exact=True)
+    started = time.monotonic()
+    await see("sur 05:00", 10)
+    log((await aside(shell, "locksettings set-pin 1357")).strip())
+    await aside(adb, "reboot")
+    await asyncio.sleep(15)
+    await until("the watch restarted", lambda: shell("getprop sys.boot_completed", False).strip() == "1", 180)
+    state = (await aside(shell, "dumpsys user | grep -m1 State:", False)).strip()
+    log(f"after {time.monotonic() - started:.0f} s, the user is {state}")
+    assert "LOCKED" in state and "UNLOCKED" not in state, "the watch is not locked"
+    await until("it rings although locked", lambda: is_posted("Déverrouillez la montre") or is_posted("Unlock the watch"), 330)
+    log(f"after {time.monotonic() - started:.0f} s instead of 300")
+    await aside(screenshot, "120-locked")
+    await aside(shell, "locksettings verify --old 1357", False)
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await aside(shell, "wm dismiss-keyguard")
+    await asyncio.sleep(2)
+    await aside(shell, "input text 1357 && input keyevent KEYCODE_ENTER")
+    await until("the watch is unlocked", lambda: "RUNNING_UNLOCKED" in shell("dumpsys user | grep -m1 State:", False), 60)
+    await asyncio.sleep(20)
+    assert not await aside(is_posted, "Minuteur terminé"), "it rang a second time"
+    await aside(shell, "locksettings clear --old 1357")
+
 async def surfaces(phone):
     """The watch face, installed from the app, then the tiles."""
     app = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}."
@@ -1287,7 +1313,7 @@ async def surfaces(phone):
         await aside(screenshot, f"115-{name.lower()}")
 
 
-PARTS = {"surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+PARTS = {"locked": locked, "surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():

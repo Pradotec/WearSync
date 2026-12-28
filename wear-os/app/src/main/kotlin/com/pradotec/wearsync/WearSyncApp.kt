@@ -107,6 +107,12 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             LinkService.start(context)
         }
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) goAsync().let { pending ->
+            CoroutineScope(Dispatchers.IO).launch {
+                WatchFace(context.applicationContext).refresh()
+                pending.finish()
+            }
+        }
     }
 }
 

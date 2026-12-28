@@ -137,3 +137,17 @@ import WearSyncCore
         #expect(info["NSLocationDefaultAccuracyReduced"] as? Bool == true)
     }
 }
+
+@MainActor @Suite struct SettingsBackupTests {
+    @Test func aBackupIsReadBackAndHoldsNoSecret() throws {
+        let backup = SettingsBackup(notifications: NotificationSettings(), quickReplies: ["J'arrive"], cards: [PassCard(name: "Pain", format: .qr, value: "42")], routes: [], homeItems: ["light.salon"])
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try JSONEncoder().encode(backup).write(to: file)
+        #expect(SettingsBackupFile.read(file) == backup)
+        let keys = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]).keys.sorted()
+        #expect(keys == ["cards", "homeItems", "notifications", "quickReplies", "routes", "version"])
+        try Data("{}".utf8).write(to: file)
+        #expect(SettingsBackupFile.read(file) == nil)
+    }
+}

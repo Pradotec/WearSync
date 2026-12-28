@@ -36,6 +36,7 @@ struct SettingsView: View {
             } footer: {
                 Text("At 20 percent, when the watch is connected. If this turns off again, allow notifications for WearSync in iOS Settings.")
             }
+            BackupSection()
             Section("Privacy and security") {
                 Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")
                 Label("Health data goes between the watch and Apple Health, nowhere else.", systemImage: "heart.text.square")
