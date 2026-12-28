@@ -216,9 +216,16 @@ public struct AssistantService: Sendable {
 
 /// Requests with a key in them: no cookie, no cache, and no redirection, which could carry the key elsewhere.
 enum Web {
+    /// One for all: a second request is answered sooner on the same connection.
+    static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration, delegate: NoRedirection(), delegateQueue: nil)
+    }()
+
     static func send(_ request: URLRequest) async throws -> (Data, Int) {
-        let session = URLSession(configuration: .ephemeral, delegate: NoRedirection(), delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
         guard let (data, response) = try? await session.data(for: request), let answer = response as? HTTPURLResponse else { throw AssistantFailure.unreachable }
         return (data, answer.statusCode)
     }

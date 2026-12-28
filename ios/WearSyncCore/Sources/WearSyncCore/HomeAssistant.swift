@@ -198,11 +198,8 @@ public struct HomeAssistant: Sendable {
     }
 
     private func send(_ request: URLRequest) async throws -> Data {
-        // Never follows a redirection, which could carry the token elsewhere.
-        let session = URLSession(configuration: .ephemeral, delegate: NoRedirection(), delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
         let answer: (Data, URLResponse)
-        do { answer = try await session.data(for: request) } catch { throw Failure.unreachable }
+        do { answer = try await Web.session.data(for: request) } catch { throw Failure.unreachable }
         switch (answer.1 as? HTTPURLResponse)?.statusCode ?? 0 {
         case 200...299: return answer.0
         case 401, 403: throw Failure.refused
