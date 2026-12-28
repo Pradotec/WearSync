@@ -43,6 +43,9 @@ import com.pradotec.wearsync.messages.Phonebook
 import com.pradotec.wearsync.messages.RecentCall
 import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.Agenda
+import com.pradotec.wearsync.protocol.Answer
+import com.pradotec.wearsync.protocol.AnswerState
+import com.pradotec.wearsync.protocol.Assistant
 import com.pradotec.wearsync.protocol.BatteryStatus
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ByteWriter
@@ -82,6 +85,16 @@ import java.util.concurrent.Executors
 
 /** The last answer given to a message. */
 data class Reply(val itemId: Int, val text: String, /** Null while it is being sent. */ val result: ReplyResult?)
+
+/** A conversation with an assistant, in memory only. */
+data class Talk(val assistant: Assistant, val turns: List<Turn>) {
+    /** [answer] is null while it is awaited. */
+    data class Turn(val question: String, val answer: Answer?)
+
+    val waiting get() = turns.lastOrNull()?.answer == null && turns.isNotEmpty()
+
+    fun answered(answer: Answer) = if (waiting) copy(turns = turns.dropLast(1) + turns.last().copy(answer = answer)) else this
+}
 
 /** A message written on the watch to a number of a contact. */
 data class Written(val address: String, val text: String, /** Null while it is being sent. */ val result: ReplyResult?)
@@ -135,6 +148,8 @@ data class WatchState(
     val written: Written? = null,
     val batteryAlert: Boolean = true,
     val notes: NotesState = NotesState(),
+    val assistants: List<Assistant> = emptyList(),
+    val talk: Talk? = null,
     /** Apps that do not vibrate for now, and until when. */
     val mutedApps: Map<String, Long> = emptyMap(),
     /** Whether the iPhone added the last reminder made here. Null until it answers. */
@@ -251,6 +266,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val pairingTimer = Runnable { endPairing() }
     private val forgetReadings = Runnable { update { it.copy(contacts = it.contacts.forgotten(), recents = it.recents.forgotten()) } }
     private val ringTimer = Runnable { stopRingingPhone() }
+    private val noAnswer = Runnable { answered(Answer(AnswerState.UNREACHABLE, "")) }
 
     private val mutable = MutableStateFlow(WatchState())
     val state: StateFlow<WatchState> = mutable
@@ -446,6 +462,25 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     fun remoteKey(key: RemoteKey) = handler.post { remote.press(key) }
     fun click(button: MouseButton) = handler.post { remote.click(button) }
     fun movePointer(x: Int, y: Int, wheel: Int = 0) = handler.post { remote.move(x, y, wheel) }
+
+    fun ask(assistant: Assistant, question: String) = handler.post {
+        val before = mutable.value.talk?.takeIf { it.assistant == assistant }
+        if (before?.waiting == true) return@post
+        update { it.copy(talk = Talk(assistant, before?.turns.orEmpty().takeLast(MAX_TURNS - 1) + Talk.Turn(question, null))) }
+        handler.removeCallbacks(noAnswer)
+        handler.postDelayed(noAnswer, if (channel.isEstablished) ANSWER_MS else 0)
+        if (channel.isEstablished) perform(channel.send(MessageType.ASSISTANT_ASK, assistant.question(question, isNew = before == null)))
+    }
+
+    fun endTalk() = handler.post {
+        handler.removeCallbacks(noAnswer)
+        update { it.copy(talk = null) }
+    }
+
+    private fun answered(answer: Answer) {
+        handler.removeCallbacks(noAnswer)
+        update { it.copy(talk = it.talk?.answered(answer)) }
+    }
 
     fun recordNote() = handler.post { notes.record() }
     fun stopRecordingNote() = handler.post { notes.stopRecording() }
@@ -773,6 +808,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             }
             MessageType.CAMERA_FRAME ->
                 mutableFrame.value = BitmapFactory.decodeByteArray(message.payload, 0, message.payload.size) ?: throw WireException("not a picture")
+            MessageType.ASSISTANTS -> Assistant.decodeAll(message.payload).let { assistants -> update { it.copy(assistants = assistants) } }
+            MessageType.ASSISTANT_ANSWER -> answered(Answer.decode(message.payload))
             MessageType.VOICE_NOTE_REQUEST -> NoteTransfer.request(message.payload).let { (id, offset) -> notes.onRequest(id, offset) }
             MessageType.VOICE_NOTE_SAVED -> notes.onSaved(NoteTransfer.saved(message.payload))
             MessageType.UNPAIR -> erasePhone()
@@ -811,7 +848,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
                 favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(), home = Home(), routes = emptyList(), followed = null,
-                quickReplies = quickReplies(), camera = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
+                quickReplies = quickReplies(), camera = null, assistants = emptyList(), talk = null, written = null, mutedApps = emptyMap(), reminderAdded = null,
             )
         }
         link.restart()
@@ -964,5 +1001,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val AWAKE_MS = 200L
         const val TRACK_REFRESH_MS = 700L
         const val MAX_KNOWN_APPS = 300
+        const val MAX_TURNS = 8
+        /** A little more than the iPhone waits for the service. */
+        const val ANSWER_MS = 75_000L
     }
 }

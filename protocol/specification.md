@@ -118,6 +118,9 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x00A1 | VOICE_NOTE_REQUEST | to watch | id u64, offset u32 |
 | 0x00A2 | VOICE_NOTE_PART | to iPhone | id u64, offset u32, then the bytes from there, 16,384 at most |
 | 0x00A3 | VOICE_NOTE_SAVED | to watch | id u64 |
+| 0x00B0 | ASSISTANTS | to watch | count u16, then code u8 (1 Claude, 2 ChatGPT, 3 Home Assistant), name string: those the user connected |
+| 0x00B1 | ASSISTANT_ASK | to iPhone | code u8, flags u8 (1 new conversation), question string |
+| 0x00B2 | ASSISTANT_ANSWER | to watch | state u8 (1 answer, 2 key refused, 3 no credit, 4 busy, 5 unreachable, 6 declined, 7 unknown model), text string |
 
 An AGENDA replaces the previous one; an empty one erases it. The end of a reminder is its start, and only reminders
 have an id.

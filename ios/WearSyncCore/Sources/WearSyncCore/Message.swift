@@ -85,6 +85,9 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let voiceNoteRequest = Self(rawValue: 0x00A1)
     public static let voiceNotePart = Self(rawValue: 0x00A2)
     public static let voiceNoteSaved = Self(rawValue: 0x00A3)
+    public static let assistants = Self(rawValue: 0x00B0)
+    public static let assistantAsk = Self(rawValue: 0x00B1)
+    public static let assistantAnswer = Self(rawValue: 0x00B2)
 }
 
 public struct DeviceInfo: Equatable, Sendable, Codable {

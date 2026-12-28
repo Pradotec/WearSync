@@ -108,6 +108,31 @@ final class Storage {
         set { encode(newValue, "homeItems") }
     }
 
+    /// Of a paid account: in the Keychain, and never sent to the watch.
+    func assistantKey(_ assistant: Assistant) -> String? {
+        if case .found(let data) = keychain.read("assistant-\(assistant.rawValue)") { String(decoding: data, as: UTF8.self) } else { nil }
+    }
+
+    func setAssistantKey(_ key: String?, _ assistant: Assistant) {
+        if let key { keychain.write("assistant-\(assistant.rawValue)", Data(key.utf8)) } else { keychain.delete("assistant-\(assistant.rawValue)") }
+    }
+
+    /// Known without the Keychain, which may be locked.
+    var assistants: [Assistant] {
+        get { decode("assistants") ?? [] }
+        set { encode(newValue, "assistants") }
+    }
+
+    var assistantModels: [Int: String] {
+        get { decode("assistantModels") ?? [:] }
+        set { encode(newValue, "assistantModels") }
+    }
+
+    var assistantsSearchWeb: Bool {
+        get { defaults.object(forKey: "assistantsSearchWeb") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "assistantsSearchWeb") }
+    }
+
     var sharesWeather: Bool {
         get { defaults.bool(forKey: "sharesWeather") }
         set { defaults.set(newValue, forKey: "sharesWeather") }

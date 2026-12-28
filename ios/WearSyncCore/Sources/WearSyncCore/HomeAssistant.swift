@@ -126,6 +126,31 @@ public struct HomeAssistant: Sendable {
         _ = try await send(request)
     }
 
+    /// Asks its own assistant, which controls the home. Returns what it says, and the conversation to go on with.
+    public func converse(_ text: String, language: String?, conversation: String?) async throws -> (answer: String, conversation: String?) {
+        var body = ["text": text]
+        body["language"] = language
+        body["conversation_id"] = conversation
+        var request = request("api/conversation/process")
+        request.httpMethod = "POST"
+        request.timeoutInterval = 30 // it may use a language model
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        return try Self.conversation(try await send(request))
+    }
+
+    static func conversation(_ data: Data) throws -> (answer: String, conversation: String?) {
+        struct Answer: Decodable {
+            struct Response: Decodable { let speech: Speech }
+            struct Speech: Decodable { let plain: Plain? }
+            struct Plain: Decodable { let speech: String }
+            let response: Response
+            let conversation_id: String?
+        }
+        guard let answer = try? JSONDecoder().decode(Answer.self, from: data), let speech = answer.response.speech.plain?.speech, !speech.isEmpty else { throw Failure.answer }
+        return (speech, answer.conversation_id)
+    }
+
     static func service(_ command: HomeCommand, _ item: HomeItem) -> (String, [String: Any])? {
         let domain = String(item.id.prefix { $0 != "." })
         switch (item.kind, command) {
@@ -175,7 +200,7 @@ public struct HomeAssistant: Sendable {
     }
 }
 
-private final class NoRedirection: NSObject, URLSessionTaskDelegate, Sendable {
+final class NoRedirection: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
         completionHandler: @escaping (URLRequest?) -> Void

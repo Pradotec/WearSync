@@ -43,6 +43,12 @@ func testHome(_ address: String, _ token: String) async throws {
         try await expect("locked", door.id) { $0.state == "locked" }
     }
 
+    // Its own assistant, which then goes on with the same conversation.
+    let (hello, conversation) = try await home.converse("turn off the lights", language: "en", conversation: nil)
+    say("ok: Assist says « \(hello) »")
+    let (again, _) = try await home.converse("what time is it", language: "en", conversation: conversation)
+    say("ok: then « \(again) »")
+
     do {
         _ = try await HomeAssistant(address: address, token: "wrong").items()
         throw Unexpected(what: "a wrong token was accepted")

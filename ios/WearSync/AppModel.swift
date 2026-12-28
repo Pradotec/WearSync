@@ -19,6 +19,7 @@ final class AppModel {
     let weather: WeatherModel
     let home: HomeModel
     let voiceNotes: VoiceNotesModel
+    let assistant: AssistantModel
 
     private(set) var battery: BatteryStatus?
     private(set) var linkStatus: LinkStatus?
@@ -98,6 +99,7 @@ final class AppModel {
         summary = SummaryModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         weather = WeatherModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         home = HomeModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
+        assistant = AssistantModel(storage: storage, log: log, home: { [home] in home.home }) { [weak link] in link?.send($0, $1) }
         voiceNotes = VoiceNotesModel(log: log) { [weak link] in link?.send($0, $1) }
         camera = CameraModel(log: log) { [weak link] in link?.send($0, $1) }
         link.onEstablished = { [weak self] in self?.sendEverything() }
@@ -188,6 +190,7 @@ final class AppModel {
         summary.sync()
         weather.sync()
         home.refresh()
+        assistant.sync()
     }
 
     @objc private func sendBattery() {
@@ -228,6 +231,7 @@ final class AppModel {
             case .notificationApps: merge(try KnownApp.decodeAll(message.payload))
             case .healthStatus: health.update(try HealthStatus(decoding: message.payload))
             case .healthBatch: health.receive(try HealthBatch(decoding: message.payload), from: link.watch)
+            case .assistantAsk: assistant.answer(try AssistantMessages.Question(decoding: message.payload))
             case .voiceNote: try voiceNotes.offered(message.payload)
             case .voiceNotePart: try voiceNotes.received(message.payload)
             case .findStart:

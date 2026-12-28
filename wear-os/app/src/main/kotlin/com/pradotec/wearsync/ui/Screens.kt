@@ -145,6 +145,8 @@ internal object Route {
     const val NOTES = "notes"
     const val NOTE = "note"
     const val REMOTE = "remote"
+    const val ASSISTANTS = "assistants"
+    const val TALK = "talk"
     const val REMOTE_PAD = "remotePad"
 }
 
@@ -230,6 +232,8 @@ fun WatchApp(
             composable(Route.CALLEE) { CalleeScreen(callee, state, core) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
+            composable(Route.ASSISTANTS) { AssistantsScreen(state) { navigation.navigate("${Route.TALK}/$it") } }
+            composable("${Route.TALK}/{code}") { entry -> TalkScreen(entry.arguments?.getString("code")?.toIntOrNull(), state, core) }
             composable(Route.REMOTE) { RemoteScreen(core) { navigation.navigate(Route.REMOTE_PAD) } }
             composable(Route.REMOTE_PAD) { RemotePadScreen(core) { navigation.popBackStack() } }
             composable(Route.NOTES) { NotesScreen(state, core) { navigation.navigate("${Route.NOTE}/$it") } }
@@ -323,6 +327,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
             action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }) { open(Route.AGENDA) }
             action(R.string.weather, detail = state.weather?.takeIf { it.isFresh(System.currentTimeMillis()) }?.let { { "${degrees(it.temperature)} · ${stringResource(sky(it.code))}" } }) { open(Route.WEATHER) }
             action(R.string.cards) { open(Route.CARDS) }
+            if (state.assistants.isNotEmpty()) action(R.string.assistant) { open(state.assistants.singleOrNull()?.let { "${Route.TALK}/${it.code}" } ?: Route.ASSISTANTS) }
             if (state.home.status != Home.Status.OFF) action(R.string.home) { open(Route.HOME_CONTROL) }
             if (state.loginCodes.isNotEmpty()) action(R.string.login_codes) { open(Route.LOGIN_CODES) }
             action(R.string.music, detail = state.media.title.ifBlank { null }?.let { title -> { title } }) { open(Route.MUSIC) }

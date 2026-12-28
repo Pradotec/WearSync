@@ -414,6 +414,17 @@
     <string name="remote_mute">Couper le son</string>
     <string name="remote_disconnect">Déconnecter</string>
     <string name="remote_pad_help">Glissez pour bouger, touchez pour cliquer, restez appuyé pour le clic droit, tournez la couronne pour défiler</string>
+    <string name="assistant">Assistant</string>
+    <string name="assistant_none">Connectez Claude, ChatGPT ou Home Assistant dans les réglages de WearSync sur l’iPhone.</string>
+    <string name="assistant_waiting">Réflexion…</string>
+    <string name="read_aloud">Lire à voix haute</string>
+    <string name="assistant_new">Nouvelle conversation</string>
+    <string name="assistant_key">La clé est refusée. Vérifiez-la dans WearSync sur l’iPhone.</string>
+    <string name="assistant_credit">Le compte d’API n’a plus de crédit.</string>
+    <string name="assistant_busy">Le service est surchargé. Réessayez dans un instant.</string>
+    <string name="assistant_declined">Il n’a pas voulu répondre à cela.</string>
+    <string name="assistant_model">Ce modèle n’est plus proposé. Choisissez-en un autre sur l’iPhone.</string>
+    <string name="assistant_unreachable">Pas de réponse. L’iPhone doit être proche et avoir accès à Internet.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>
@@ -422,5 +433,15 @@
         <item>Je t’appelle plus tard</item>
         <item>Merci</item>
         <item>👍</item>
+    </string-array>
+    <string-array name="assistant_questions">
+        <item>Quel temps fera-t-il demain ?</item>
+        <item>Quoi de neuf dans l’actualité ?</item>
+        <item>Une idée pour le dîner ?</item>
+    </string-array>
+    <string-array name="home_questions">
+        <item>Éteins toutes les lumières</item>
+        <item>Une fenêtre est-elle ouverte ?</item>
+        <item>Quelle température fait-il ?</item>
     </string-array>
 </resources>

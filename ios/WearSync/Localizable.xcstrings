@@ -23,6 +23,17 @@
         }
       }
     },
+    "API key": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé d’API"
+          }
+        }
+      }
+    },
     "About": {
       "extractionState": "manual",
       "localizations": {
@@ -222,6 +233,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apps"
+          }
+        }
+      }
+    },
+    "Assistants": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistants"
           }
         }
       }
@@ -546,6 +568,17 @@
         }
       }
     },
+    "Create a key": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer une clé"
+          }
+        }
+      }
+    },
     "Dashboard": {
       "extractionState": "manual",
       "localizations": {
@@ -836,6 +869,17 @@
         }
       }
     },
+    "Home Assistant's own assistant is on the watch as soon as Home Assistant is connected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’assistant de Home Assistant est sur la montre dès que Home Assistant est connecté."
+          }
+        }
+      }
+    },
     "In Home Assistant, open your profile > Security > Long-lived access tokens, and create one for WearSync. An address outside your home must begin with https.": {
       "localizations": {
         "fr": {
@@ -1070,12 +1114,13 @@
         }
       }
     },
-    "No account, no analytics. Only the weather and your own Home Assistant, if you turn them on, use the network.": {
+    "No account, no analytics. Only the weather, your own Home Assistant and the assistants, if you turn them on, use the network.": {
+      "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas de compte, pas de statistiques. Seuls la météo et votre propre Home Assistant, si vous les activez, utilisent le réseau."
+            "value": "Ni compte, ni statistiques. Seuls la météo, votre Home Assistant et les assistants utilisent le réseau, si vous les activez."
           }
         }
       }
@@ -1402,6 +1447,17 @@
         }
       }
     },
+    "Paid by use on your API account: a %@ subscription does not include it. Set a spending limit there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payé à l’usage sur votre compte d’API : un abonnement %@ ne le comprend pas. Fixez-y une limite de dépense."
+          }
+        }
+      }
+    },
     "Pair another watch": {
       "extractionState": "manual",
       "localizations": {
@@ -1522,6 +1578,17 @@
         }
       }
     },
+    "Remove the key": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la clé"
+          }
+        }
+      }
+    },
     "Reported by the watch": {
       "extractionState": "manual",
       "localizations": {
@@ -1635,6 +1702,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lancez la recherche ici, puis acceptez toutes les demandes."
+          }
+        }
+      }
+    },
+    "Search the web for recent answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher sur le Web pour les réponses récentes"
+          }
+        }
+      }
+    },
+    "Searches cost a little more on your account.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les recherches coûtent un peu plus sur votre compte."
           }
         }
       }
@@ -1955,6 +2044,28 @@
         }
       }
     },
+    "The service did not answer. Check the Internet connection.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service n’a pas répondu. Vérifiez la connexion à Internet."
+          }
+        }
+      }
+    },
+    "The service is busy. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service est surchargé. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "The watch and iPhone apps do not understand each other. Update both.": {
       "extractionState": "manual",
       "localizations": {
@@ -2083,6 +2194,17 @@
         }
       }
     },
+    "This account has no credit left.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce compte n’a plus de crédit."
+          }
+        }
+      }
+    },
     "This address does not answer like Home Assistant.": {
       "localizations": {
         "fr": {
@@ -2132,6 +2254,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce n’est pas le code d’une connexion à code temporaire."
+          }
+        }
+      }
+    },
+    "This key is refused. Check that it is complete.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette clé est refusée. Vérifiez qu’elle est complète."
           }
         }
       }
@@ -2488,6 +2621,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre position, arrondie à environ 10 kilomètres, va à Open-Meteo, un service météo. WearSync n’envoie rien d’autre à un service sur Internet, et seulement si ce réglage est activé."
+          }
+        }
+      }
+    },
+    "Your questions go to the service you ask, and nothing else does. The keys stay in this iPhone's Keychain, never on the watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos questions vont au service que vous interrogez, et rien d’autre. Les clés restent dans le trousseau de cet iPhone, jamais sur la montre."
           }
         }
       }

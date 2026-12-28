@@ -76,6 +76,9 @@ object MessageType {
     const val VOICE_NOTE_REQUEST = 0x00A1
     const val VOICE_NOTE_PART = 0x00A2
     const val VOICE_NOTE_SAVED = 0x00A3
+    const val ASSISTANTS = 0x00B0
+    const val ASSISTANT_ASK = 0x00B1
+    const val ASSISTANT_ANSWER = 0x00B2
 }
 
 /** Payloads may grow at the end in later versions, so decoders ignore trailing bytes. */

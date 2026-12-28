@@ -89,6 +89,10 @@ final class Peer {
                 if case .saved(let id) = answer, let note = notes.notes().first(where: { $0.id == id }) { say("got note", note.durationMs, note.file.path) }
                 let (type, payload) = answer.message
                 send(type, payload)
+            case .assistantAsk:
+                let question = try AssistantMessages.Question(decoding: message.payload)
+                say("got question", question.assistant?.name ?? "?", question.isNew, question.text)
+                send(.assistantAnswer, AssistantMessages.answer(question.text.contains("demain") ? .success("Oui, il fera beau demain à Paris.") : .failure(.noCredit)))
             case .pong: say("got pong", hex(message.payload))
             default: say("got", message.type.rawValue)
             }
@@ -120,6 +124,7 @@ final class Peer {
         send(.loginCodes, LoginCodes.encode([login]))
         send(.homeItems, HomeItems.encode(.connected, lamps))
         send(.routes, Routes.encode([Route(name: "Tour du lac", points: [.init(48, 2), .init(48.01, 2)])]))
+        send(.assistants, AssistantMessages.list([.claude, .chatGPT, .home]))
         send(.watchReportRequest)
         say("shared")
     }
@@ -128,6 +133,21 @@ final class Peer {
 let login = LoginCode(uri: "otpauth://totp/Exemple:camille?secret=JBSWY3DPEHPK3PXP&issuer=Exemple")!
 if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "home" {
     try await testHome(CommandLine.arguments[2], CommandLine.arguments[3])
+    exit(0)
+}
+
+if CommandLine.arguments.last == "assistants" {
+    // The real services, which must at least refuse a wrong key as expected.
+    for assistant in [Assistant.claude, .chatGPT] {
+        do {
+            try await AssistantService(assistant, key: "wrong", model: nil, searchesWeb: false)!.check()
+            say("error: a wrong key was accepted by", assistant.name)
+            exit(1)
+        } catch {
+            say(assistant.name, "says:", error)
+            if (error as? AssistantFailure) != .refusedKey { exit(1) }
+        }
+    }
     exit(0)
 }
 

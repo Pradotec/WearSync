@@ -88,7 +88,7 @@ final class HomeModel {
         }
     }
 
-    private var home: HomeAssistant? {
+    var home: HomeAssistant? {
         guard let address = storage.homeAddress, let token = storage.homeToken else { return nil }
         return try? HomeAssistant(address: address, token: token)
     }
