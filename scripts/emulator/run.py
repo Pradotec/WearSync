@@ -1253,7 +1253,7 @@ async def surfaces(phone):
     await until("the watch says whether it takes faces", lambda: any(text in ("Utiliser ce cadran", "Réinstaller") or "Wear OS 6" in text for text, *_ in screen()), 30)
     await aside(screenshot, "110-face")
     await tap("Utiliser ce cadran")
-    await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui|only this time|while using).*", lambda: not any("sur votre montre" in text or "choisissez WearSync" in text or "accepté" in text for text, *_ in screen()))
+    await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui)", lambda: not any("sur votre montre" in text or "choisissez WearSync" in text or "accepté" in text for text, *_ in screen()))
     await until("the face is installed", lambda: any("sur votre montre" in text or "choisissez WearSync" in text for text, *_ in screen()), 40)
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")
     await aside(screenshot, "111-installed")

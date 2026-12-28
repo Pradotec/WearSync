@@ -52,4 +52,11 @@ class EverydayTest {
         assertEquals(0, drunk.today(monday.plusDays(1)))
         assertEquals(200, drunk.plus(200, monday.plusDays(1)).millilitres)
     }
+
+    /** The repository ignores such files, except this one. */
+    @Test
+    fun `the watch face is in the app, with its token`() {
+        assertEquals("PK", java.io.File("src/main/assets/watchface.apk").readBytes().take(2).toByteArray().decodeToString())
+        assertEquals(true, java.io.File("src/main/res/values/watch_face.xml").readText().contains(Regex(">[A-Za-z0-9+/=]{40,}:[A-Za-z0-9+/=]+<")))
+    }
 }

@@ -285,18 +285,12 @@ internal fun RingScreen(ring: Ring, clock: Clock) = ScreenScaffold {
         Text(stringResource(if (ring.alarmMinute != null) R.string.alarm else R.string.timer_over), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primaryDim)
         Text(ring.alarmMinute?.let { clockTime(it) } ?: duration(ring.totalMs), style = MaterialTheme.typography.displayLarge, maxLines = 1)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
-            Labelled(stringResource(if (ring.alarmMinute != null) R.string.snooze else R.string.one_more_minute)) {
-                Round(R.drawable.ic_reset, stringResource(if (ring.alarmMinute != null) R.string.snooze_long else R.string.one_more_minute), size = 58) { clock.again() }
-            }
-            Labelled(stringResource(R.string.stop)) { Round(R.drawable.ic_stop, stringResource(R.string.stop), filled = true, size = 58) { clock.stopRinging() } }
+            val more = stringResource(if (ring.alarmMinute != null) R.string.snooze_long else R.string.one_more_minute)
+            Labelled(stringResource(if (ring.alarmMinute != null) R.string.snooze else R.string.one_more_minute), clock::again) { Round(R.drawable.ic_reset, more, size = 58) { clock.again() } }
+            val stop = stringResource(R.string.stop)
+            Labelled(stop, clock::stopRinging) { Round(R.drawable.ic_stop, stop, filled = true, size = 58) { clock.stopRinging() } }
         }
     }
-}
-
-@Composable
-private fun Labelled(text: String, button: @Composable () -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    button()
-    Text(text, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
 }
 
 private val PRESETS = listOf(1, 3, 5, 10, 15, 30, 60)

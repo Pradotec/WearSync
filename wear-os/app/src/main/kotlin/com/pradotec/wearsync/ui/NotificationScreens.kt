@@ -185,11 +185,10 @@ fun CallScreen(item: InboxItem, core: WatchCore) {
 }
 
 @Composable
-private fun CallButton(label: String, icon: Int, container: Color, content: Color, onClick: () -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun CallButton(label: String, icon: Int, container: Color, content: Color, onClick: () -> Unit) = Labelled(label, onClick) {
     FilledIconButton(onClick, Modifier.size(58.dp).semantics { contentDescription = label }, colors = IconButtonDefaults.filledIconButtonColors(container, content)) {
         Icon(painterResource(icon), null, Modifier.size(28.dp))
     }
-    Text(label, Modifier.padding(top = 1.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
 }
 
 @Composable

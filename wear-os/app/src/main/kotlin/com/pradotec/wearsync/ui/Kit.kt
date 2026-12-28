@@ -1,5 +1,8 @@
 package com.pradotec.wearsync.ui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import kotlinx.coroutines.delay
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.WatchCore
@@ -244,4 +247,14 @@ internal fun TransformingLazyColumnScope.quiet(state: WatchState, core: WatchCor
     } else {
         toggle(state.quiet.here, R.string.quiet, R.string.quiet_detail, change = core::setQuiet)
     }
+}
+
+/** A round button and its name below, which answers to the finger too. */
+@Composable
+internal fun Labelled(text: String, onClick: () -> Any, button: @Composable () -> Unit) = Column(
+    Modifier.pointerInput(onClick) { detectTapGestures { onClick() } }, horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    button()
+    // The button already says it to TalkBack.
+    Text(text, Modifier.padding(top = 1.dp).clearAndSetSemantics {}, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
 }
