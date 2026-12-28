@@ -247,8 +247,18 @@ final class Imap {
     }
 
     func logIn(_ user: String, _ password: String) async throws {
+        let offers = try await run("CAPABILITY").joined().compactMap { if case .atom(let name) = $0 { name.uppercased() } else { nil } }
         do {
-            _ = try await run("AUTHENTICATE PLAIN", then: Data("\0\(user)\0\(password)".utf8).base64EncodedString())
+            if offers.contains("AUTH=PLAIN") {
+                _ = try await run("AUTHENTICATE PLAIN", then: Data("\0\(user)\0\(password)".utf8).base64EncodedString())
+            } else {
+                // The older way, which some servers only know.
+                func quoted(_ text: String) throws -> String {
+                    guard text.utf8.allSatisfy({ $0 > 31 && $0 < 127 }) else { throw MailFailure.rejected }
+                    return "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+                }
+                _ = try await run("LOGIN \(try quoted(user)) \(try quoted(password))")
+            }
         } catch MailFailure.rejected {
             throw MailFailure.refused
         }

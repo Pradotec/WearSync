@@ -22,24 +22,27 @@ private final class Script: MailTransport, @unchecked Sendable {
     @Test func theInboxIsListed() async throws {
         let head = "From: =?UTF-8?B?w4lsb2RpZQ==?= Martin <elodie@example.org>\r\nSubject: =?utf-8?Q?R=C3=A9union?=\r\n =?utf-8?Q?_de_lundi?=\r\n\r\n"
         let script = Script([
-            "* OK Gimap ready\r\n", "+ \r\n", "* CAPABILITY IMAP4rev1\r\nW1 OK done (Success)\r\n",
-            "* FLAGS (\\Answered \\Seen)\r\n* 3 EXISTS\r\n* OK [UIDNEXT 9] :(\r\nW2 OK [READ-WRITE] INBOX\r\n",
+            "* OK Gimap ready\r\n", "* CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR\r\nW1 OK\r\n", "+ \r\n", "* CAPABILITY IMAP4rev1\r\nW2 OK done (Success)\r\n",
+            "* FLAGS (\\Answered \\Seen)\r\n* 3 EXISTS\r\n* OK [UIDNEXT 9] :(\r\nW3 OK [READ-WRITE] INBOX\r\n",
             "* 3 FETCH (UID 8 FLAGS () INTERNALDATE \"17-Jul-2026 02:44:25 -0700\" BODY[HEADER.FIELDS (FROM SUBJECT)] {\(head.utf8.count)}\r\n" + head.prefix(30),
-            head.dropFirst(30) + ")\r\n* 2 FETCH (UID 5 FLAGS (\\Seen $Phishing) INTERNALDATE \" 1-Jul-2026 02:44:25 +0000\" BODY[HEADER.FIELDS (FROM SUBJECT)] \"\")\r\nW3 OK Success\r\n",
-            "* BYE\r\nW4 OK\r\n",
+            head.dropFirst(30) + ")\r\n* 2 FETCH (UID 5 FLAGS (\\Seen $Phishing) INTERNALDATE \" 1-Jul-2026 02:44:25 +0000\" BODY[HEADER.FIELDS (FROM SUBJECT)] \"\")\r\nW4 OK Success\r\n",
+            "* BYE\r\nW5 OK\r\n",
         ])
         let mails = try await MailClient(account) { _, _ in script }.latest(2)
         #expect(mails.map(\.uid) == [8, 5] && mails.map(\.isUnread) == [true, false])
         #expect(mails[0].from == "Élodie Martin" && mails[0].subject == "Réunion de lundi")
         #expect(mails[0].date == Date(timeIntervalSince1970: 1_784_281_465))
-        #expect(script.said[1] == Data("\0camille@example.org\0abcdefgh".utf8).base64EncodedString() + "\r\n")
-        #expect(script.said[3].hasPrefix("W3 FETCH 2:3 "))
+        #expect(script.said[2] == Data("\0camille@example.org\0abcdefgh".utf8).base64EncodedString() + "\r\n")
+        #expect(script.said[4].hasPrefix("W4 FETCH 2:3 "))
     }
 
     @Test func aWrongPasswordIsTold() async {
-        let script = Script(["* OK\r\n+ \r\n", "+ eyJzdGF0dXMiOiI0MDAifQ==\r\n", "W1 NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)\r\n"])
+        let script = Script(["* OK\r\n* CAPABILITY AUTH=PLAIN\r\nW1 OK\r\n+ \r\n", "+ eyJzdGF0dXMiOiI0MDAifQ==\r\n", "W2 NO [AUTHENTICATIONFAILED] Invalid credentials (Failure)\r\n"])
         await #expect(throws: MailFailure.refused) { try await MailClient(account) { _, _ in script }.latest(5) }
         #expect(script.said.last == "\r\n")
+        let older = Script(["* OK\r\n* CAPABILITY IMAP4rev1\r\nW1 OK\r\nW2 NO\r\n"])
+        await #expect(throws: MailFailure.refused) { try await MailClient(account) { _, _ in older }.latest(5) }
+        #expect(older.said.last == "W2 LOGIN \"camille@example.org\" \"abcdefgh\"\r\n")
     }
 
     @Test func textIsFoundInEveryKindOfMessage() {
