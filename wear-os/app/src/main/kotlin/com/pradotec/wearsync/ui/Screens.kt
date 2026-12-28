@@ -132,6 +132,15 @@ internal object Route {
     const val NOTE = "note"
     const val FITNESS = "fitness"
     const val TOOLS = "tools"
+    const val CLOCK = "clock"
+    const val TIMERS = "timers"
+    const val ALARMS = "alarms"
+    const val ALARM = "alarm"
+    const val STOPWATCH = "stopwatch"
+    const val WORLD = "world"
+    const val CITIES = "cities"
+    const val FLASHLIGHT = "flashlight"
+    const val CALCULATOR = "calculator"
     const val REMOTE = "remote"
     const val ASSISTANTS = "assistants"
     const val TALK = "talk"
@@ -228,6 +237,18 @@ fun WatchApp(
             composable(Route.ASSISTANTS) { AssistantsScreen(state) { navigation.navigate("${Route.TALK}/$it") } }
             composable("${Route.TALK}/{code}") { entry -> TalkScreen(entry.arguments?.getString("code")?.toIntOrNull(), state, core) }
             composable(Route.FITNESS) { FitnessScreen(navigation::navigate) }
+            composable(Route.CLOCK) { ClockScreen(state.clock, navigation::navigate) }
+            composable(Route.TIMERS) { TimersScreen(state.clock, core.clock) }
+            composable(Route.ALARMS) { AlarmsScreen(state.clock, core.clock) { navigation.navigate("${Route.ALARM}/$it") } }
+            composable("${Route.ALARM}/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.toIntOrNull()
+                AlarmScreen(state.clock.alarms.firstOrNull { it.id == id }, core.clock) { navigation.popBackStack() }
+            }
+            composable(Route.STOPWATCH) { StopwatchScreen(state.clock, core.clock) }
+            composable(Route.WORLD) { WorldClockScreen(state.clock) { navigation.navigate(Route.CITIES) } }
+            composable(Route.CITIES) { CitiesScreen(state.clock, core.clock) }
+            composable(Route.FLASHLIGHT) { FlashlightScreen() }
+            composable(Route.CALCULATOR) { CalculatorScreen() }
             composable(Route.TOOLS) { ToolsScreen(state, core, navigation::navigate) }
             composable(Route.REMOTE) { RemoteScreen(core) { navigation.navigate(Route.REMOTE_PAD) } }
             composable(Route.REMOTE_PAD) { RemotePadScreen(core) { navigation.popBackStack() } }

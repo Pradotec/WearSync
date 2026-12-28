@@ -126,6 +126,15 @@ class Storage(context: Context) : Vault {
             ByteWriter().u16(apps.size).apply { apps.forEach { (app, untilMs) -> string(app).u64(untilMs) } }.toByteArray()
         })
 
+    /** The user's own: forgetting an iPhone leaves it alone. */
+    var clock: ClockState
+        get() = try {
+            read(CLOCK)?.let(ClockState::decode) ?: ClockState()
+        } catch (_: WireException) {
+            ClockState()
+        }
+        set(value) = write(CLOCK, value.encode())
+
     var weather: Weather?
         get() = try {
             read(WEATHER)?.let(Weather::decode)
@@ -266,6 +275,7 @@ class Storage(context: Context) : Vault {
         const val AGENDA = "agenda"
         const val HEALTH_SUMMARY = "healthSummary"
         const val WEATHER = "weather"
+        const val CLOCK = "clock"
         const val MUTED = "muted"
         const val CARDS = "cards"
         const val LOGIN_CODES = "loginCodes"

@@ -165,6 +165,7 @@ data class WatchState(
     val reminderAdded: Boolean? = null,
     /** Null until the iPhone app says something about its camera. */
     val camera: CameraStatus? = null,
+    val clock: ClockState = ClockState(),
 )
 
 /** Something read from the iPhone on demand. */
@@ -199,6 +200,10 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         onProblem = { problem -> update { it.copy(callProblem = problem) } },
     )
     val remote = ComputerRemote(context, handler) { storage.phoneAddress }
+    /** Alarms go on without an iPhone, and when the user forgets it. */
+    val clock = Clock(
+        context, storage, handler, onChange = { clock -> update { it.copy(clock = clock) } }, ring = { ring, sound -> notifier.alarm(ring, sound) }, missed = { notifier.alarmMissed(it) },
+    )
     private val separation = Separation(context, handler, notifier::phoneLeftBehind)
     private val phoneBattery = LowBattery()
 
@@ -290,6 +295,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     init {
         handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, routes = storage.routes, followed = storage.followedRoute, reminders = storage.reminders, mutedApps = storage.mutedApps, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
+        clock.load()
     }
 
     val notificationsAllowed get() = notifier.allowed

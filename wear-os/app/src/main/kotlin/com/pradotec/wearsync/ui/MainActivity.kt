@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.pradotec.wearsync.HandsFree
 import com.pradotec.wearsync.LinkService
 import com.pradotec.wearsync.OngoingCall
+import com.pradotec.wearsync.Ring
 import com.pradotec.wearsync.WorkoutService
 import com.pradotec.wearsync.bluetooth.LinkController
 import com.pradotec.wearsync.bluetooth.LinkLog
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var openedCall: Int? = null
     private var openedDialled: OngoingCall? = null
+    private var openedRing: Ring? = null
     private var openItem by mutableStateOf<Int?>(null)
     private var missingPermissions by mutableStateOf(emptyList<String>())
 
@@ -62,7 +64,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) readIntent(intent)
-        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { core.state.collect { openCall(it.ringingCall); openDialled(it.ongoingCall) } } }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { core.state.collect { openCall(it.ringingCall); openDialled(it.ongoingCall); openRing(it.clock.ringing) } } }
         setContent {
             WearSyncTheme {
                 WatchApp(
@@ -114,6 +116,12 @@ class MainActivity : ComponentActivity() {
         if (id == null || id == openedCall) return
         openedCall = id
         startActivity(Intent(this, CallActivity::class.java))
+    }
+
+    private fun openRing(ring: Ring?) {
+        if (ring == openedRing) return
+        openedRing = ring
+        if (ring != null) startActivity(Intent(this, RingActivity::class.java))
     }
 
     private fun openDialled(call: OngoingCall?) {
@@ -179,6 +187,9 @@ class MainActivity : ComponentActivity() {
             ACTION_BREATHE -> openScreen = Route.BREATHE
             ACTION_CAMERA -> openScreen = Route.CAMERA
             ACTION_HEART -> openScreen = Route.HEART
+            ACTION_CLOCK -> openScreen = Route.CLOCK
+            ACTION_TIMER -> openScreen = Route.TIMERS
+            ACTION_ALARMS -> openScreen = Route.ALARMS
         }
         if (intent.hasExtra(EXTRA_ITEM)) openItem = intent.getIntExtra(EXTRA_ITEM, 0)
     }
@@ -202,6 +213,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_REMOTE = "com.pradotec.wearsync.REMOTE"
         const val ACTION_NOTES = "com.pradotec.wearsync.NOTES"
         const val ACTION_LOGIN_CODES = "com.pradotec.wearsync.LOGIN_CODES"
+        const val ACTION_CLOCK = "com.pradotec.wearsync.CLOCK"
+        const val ACTION_TIMER = "com.pradotec.wearsync.TIMER"
+        const val ACTION_ALARMS = "com.pradotec.wearsync.ALARMS"
         const val ACTION_CHECK = "com.pradotec.wearsync.CHECK"
 
         /** One of the actions above, for tiles, which cannot set an action. */

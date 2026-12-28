@@ -15,8 +15,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -33,6 +35,7 @@ import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.Vibration
 import com.pradotec.wearsync.ui.CallActivity
 import com.pradotec.wearsync.ui.MainActivity
+import com.pradotec.wearsync.ui.RingActivity
 
 /** Turns inbox changes into Wear OS notifications. */
 class Notifier(private val context: Context, private val quickReplies: () -> List<String>) {
@@ -62,6 +65,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
                 // notification as silent, and Wear OS then neither shows the call nor wakes the watch.
                 channel(CALLS, context.getString(R.string.calls), CallRinger.PATTERN),
                 channel(HEALTH, context.getString(R.string.reminders), longArrayOf(0, 120, 100, 120)),
+                alarm(ALARM, context.getString(R.string.alarms_with_sound), RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)),
+                alarm(ALARM_QUIET, context.getString(R.string.alarms_without_sound), null),
                 NotificationChannel(LINK, context.getString(R.string.connection), NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(FIND, context.getString(R.string.find_watch), NotificationManager.IMPORTANCE_HIGH).apply {
                     vibrationPattern = longArrayOf(0, 800, 400)
@@ -392,6 +397,53 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         manager.notify(FIND_ID, notification)
     }
 
+    /** Rings until it is stopped, over the watch face. */
+    @SuppressLint("MissingPermission")
+    fun alarm(ring: Ring?, sound: Boolean) {
+        if (ring == null) return manager.cancel(ALARM_ID)
+        if (!allowed) return
+        val intent = Intent(context, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val screen = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        val stop = broadcast(ActionReceiver.STOP_ALARM, 0)
+        val notification = describe(ring, if (sound) ALARM else ALARM_QUIET)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setOngoing(true)
+            .setFullScreenIntent(screen, true)
+            .setContentIntent(screen)
+            .addAction(0, context.getString(R.string.stop), stop)
+            .addAction(0, context.getString(if (ring.alarmMinute != null) R.string.snooze else R.string.one_more_minute), broadcast(ActionReceiver.SNOOZE, 0))
+            .build()
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        manager.cancel(MISSED_ID)
+        manager.notify(ALARM_ID, notification)
+        if (Settings.canDrawOverlays(context)) try {
+            context.startActivity(intent)
+        } catch (e: RuntimeException) {
+            LinkLog.add("the alarm screen did not open: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** Nobody stopped it: say so once, in silence. */
+    @SuppressLint("MissingPermission")
+    fun alarmMissed(ring: Ring) {
+        if (allowed) manager.notify(MISSED_ID, describe(ring, LINK).setAutoCancel(true).setSilent(true).setContentIntent(open(null)).build())
+    }
+
+    private fun describe(ring: Ring, channel: String) = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle(context.getString(if (ring.alarmMinute != null) R.string.alarm else R.string.timer_over))
+        .setContentText(ring.alarmMinute?.let { "%02d:%02d".format(it / 60, it % 60) } ?: DateUtils.formatElapsedTime(ring.totalMs / 1_000))
+        .setGroup("alarm")
+        .setLocalOnly(true)
+
+    private fun alarm(id: String, name: String, sound: Uri?) = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+        vibrationPattern = longArrayOf(0, 500, 300, 500, 700)
+        enableVibration(true)
+        setBypassDnd(true)
+        setSound(sound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+    }
+
     private fun channel(id: String, name: String, pattern: LongArray) =
         NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
             vibrationPattern = pattern
@@ -458,7 +510,14 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val SUMMARY_ID = 1_000_000_012
         const val SPLIT_ID = 1_000_000_013
         private const val EXERCISE_ID = 1_000_000_014
+        private const val ALARM_ID = 1_000_000_015
+        private const val MISSED_ID = 1_000_000_016
         private const val GROUP = "notifications"
+        private const val ALARM = "alarm"
+        private const val ALARM_QUIET = "alarm_quiet"
+
+        /** Then nobody is there. */
+        const val ALARM_MS = 180_000L
 
         @StringRes
         fun describe(result: ReplyResult): Int = when (result) {

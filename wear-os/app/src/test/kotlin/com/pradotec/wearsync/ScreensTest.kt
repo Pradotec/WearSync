@@ -158,6 +158,20 @@ class ScreensTest {
         picture("camera") { CameraScreen(full.copy(camera = CameraStatus(CameraStatus.State.OPEN, false, CameraStatus.Photo.SAVED)), core) }
         picture("keypad") { KeypadScreen(null, core) }
         picture("callee", 1) { CalleeScreen(Callee("Élodie Martin", listOf(com.pradotec.wearsync.messages.PhoneNumber("+33 6 12 34 56 78"))), full, core) }
+        val clock = ClockState(
+            listOf(Alarm(1, 420, java.time.DayOfWeek.entries.take(5).toSet()), Alarm(2, 540, enabled = false)), listOf(Countdown(1, 600_000, now + 431_000, 600_000), Countdown(2, 180_000, null, 65_000)),
+            listOf("Asia/Tokyo", "America/New_York", "Asia/Kolkata"), stopwatch = Stopwatch(null, 83_400, listOf(41_200, 83_400)),
+        )
+        picture("clock", 1) { ClockScreen(clock) {} }
+        picture("timers", 1) { TimersScreen(clock, core.clock) }
+        picture("alarms", 1) { AlarmsScreen(clock, core.clock) {} }
+        picture("alarm", 1) { AlarmScreen(clock.alarms[0], core.clock) {} }
+        picture("stopwatch", 1) { StopwatchScreen(clock, core.clock) }
+        picture("world") { WorldClockScreen(clock) {} }
+        picture("cities") { CitiesScreen(clock, core.clock) }
+        picture("ring-timer") { RingScreen(Ring(600_000, null), core.clock) }
+        picture("ring-alarm") { RingScreen(Ring(0, 420), core.clock) }
+        picture("calculator") { CalculatorScreen() }
         picture("breathe") { BreatheScreen() }
     }
 }

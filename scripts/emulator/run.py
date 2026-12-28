@@ -1171,7 +1171,81 @@ async def load(phone):
     assert not trouble, trouble
 
 
-PARTS = {"load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+async def set_clock(target):
+    await aside(shell, "settings put global auto_time 0")
+    await aside(shell, f"cmd alarm set-time {target}000", False)
+    if abs(await aside(watch_time) - target) > 60:
+        log(await aside(shell, f"su 0 date @{target}", False))
+    await until("the watch's clock jumped", lambda: abs(watch_time() - target) < 60, 10)
+
+
+async def clock(phone):
+    """Timers and alarms, with the screen off and with a clock that jumps."""
+    screen_of = lambda name: f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.{name}"
+    ringing = lambda: any(text == "Arrêter" for text, *_ in screen())
+    await aside(shell, screen_of("TIMER"))
+    await tap("1 min", exact=True)
+    started = time.monotonic()
+    await see("sur 01:00", 10)
+    await aside(screenshot, "100-timer")
+    await watch_face()
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    before = await aside(system_vibrations)
+    await until("the timer rings", lambda: is_posted("Minuteur terminé"), 75)
+    late = time.monotonic() - started - 60
+    log(f"about {late:.1f} s after its time")
+    assert late > -2, "it rang too early"
+    await until("it vibrates", lambda: system_vibrations() - before, 10)
+    await until("its screen is shown", ringing, 15)
+    await aside(screenshot, "101-ringing")
+    await tap("Arrêter", exact=True)
+    await until("it stopped", lambda: not is_posted("Minuteur terminé") and not ringing(), 10)
+
+    # The clock moves by two hours in the middle: the timer still lasts a minute.
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await aside(shell, screen_of("TIMER"))
+    await tap("1 min", exact=True)
+    started = time.monotonic()
+    await asyncio.sleep(5)
+    await set_clock(await aside(watch_time) + 7200)
+    await asyncio.sleep(3)
+    assert not await aside(is_posted, "Minuteur terminé"), "the new clock ended the timer"
+    await until("the timer rings all the same", lambda: is_posted("Minuteur terminé"), 75)
+    assert time.monotonic() - started > 57, "it rang too early"
+    # The app is in use: its screen comes by itself.
+    await until("its screen is shown", ringing, 15)
+    await tap("+ 1 min", exact=True)
+    await until("it goes on for a minute", lambda: not is_posted("Minuteur terminé"), 10)
+
+    # An alarm, whose time the watch reaches at rest.
+    await aside(shell, screen_of("ALARMS"))
+    await tap("Nouveau réveil")
+    await asyncio.sleep(1)
+    await aside(screenshot, "102-picker")
+    for _ in range(3):  # hours, minutes, then done
+        shown = await aside(screen)
+        log(f"picker: {shown}")
+        if any("Activé" in text for text, *_ in shown):
+            break
+        await aside(shell, "input tap 227 405")
+        await asyncio.sleep(1.5)
+    await see("Une fois", 10)
+    await aside(screenshot, "103-alarm")
+    now, zone = await aside(watch_time), (await aside(shell, "date +%z")).strip()
+    offset = int(zone[:3]) * 3600
+    await watch_face()
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await set_clock(((now + offset) // 86400 + 1) * 86400 + 7 * 3600 - offset - 20)
+    await until("the alarm rings", lambda: is_posted("Réveil"), 60)
+    await until("its screen is shown", ringing, 15)
+    await aside(screenshot, "104-alarm-ringing")
+    await tap("9 min", exact=True)
+    await until("it stopped", lambda: not ringing(), 10)
+    await aside(shell, screen_of("TIMER"))
+    await see("bientôt de retour", 10)
+
+
+PARTS = {"clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():

@@ -122,6 +122,9 @@ class ActionReceiver : BroadcastReceiver() {
             DISMISS -> context.core.dismiss(id)
             END_CALL -> context.core.endCall()
             STOP_RINGING -> context.core.stopRinging()
+            STOP_ALARM -> context.core.clock.stopRinging()
+            SNOOZE -> context.core.clock.again()
+            CLOCK -> goAsync().let { pending -> context.core.clock.tick(pending::finish) }
             CHECK_REMINDERS -> goAsync().let { pending -> context.core.health.checkReminders(pending::finish) }
         }
     }
@@ -132,10 +135,25 @@ class ActionReceiver : BroadcastReceiver() {
         const val DISMISS = "com.pradotec.wearsync.DISMISS"
         const val END_CALL = "com.pradotec.wearsync.END_CALL"
         const val STOP_RINGING = "com.pradotec.wearsync.STOP_RINGING"
+        const val STOP_ALARM = "com.pradotec.wearsync.STOP_ALARM"
+        const val SNOOZE = "com.pradotec.wearsync.SNOOZE"
+        const val CLOCK = "com.pradotec.wearsync.CLOCK_TICK"
         const val CHECK_REMINDERS = "com.pradotec.wearsync.CHECK_REMINDERS"
         const val REPLY = "com.pradotec.wearsync.REPLY"
         const val EXTRA_ID = "id"
         const val EXTRA_SENDER = "sender"
         const val KEY_TEXT = "text"
+    }
+}
+
+/** The alarms of Android are lost when the watch restarts, and depend on its clock. */
+class ClockReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action !in ACTIONS) return
+        goAsync().let { pending -> context.core.clock.tick(pending::finish) }
+    }
+
+    private companion object {
+        val ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)
     }
 }

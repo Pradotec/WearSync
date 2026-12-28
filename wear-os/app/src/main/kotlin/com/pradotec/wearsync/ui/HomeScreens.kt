@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -82,6 +83,7 @@ internal fun HomeScreen(state: WatchState, workout: WorkoutState?, core: WatchCo
         header(R.string.more_things)
     }
     action(R.string.fitness, detail = { stringResource(R.string.steps_short, NumberFormat.getIntegerInstance().format(state.day.on(LocalDate.now()).steps)) }, icon = R.drawable.ic_rings) { open(Route.FITNESS) }
+    action(R.string.clock, icon = R.drawable.ic_clock) { open(Route.CLOCK) }
     action(R.string.tools, icon = R.drawable.ic_tools) { open(Route.TOOLS) }
     action(R.string.settings, icon = R.drawable.ic_settings) { open(Route.SETTINGS) }
 }
@@ -102,6 +104,8 @@ internal fun ToolsScreen(state: WatchState, core: WatchCore, open: (String) -> U
         action(if (state.ringingPhone) R.string.stop_ringing else R.string.find_iphone, primary = state.ringingPhone, icon = R.drawable.ic_find_phone) { core.ringPhone(!state.ringingPhone) }
         action(R.string.camera, icon = R.drawable.ic_camera) { open(Route.CAMERA) }
     }
+    action(R.string.flashlight, icon = R.drawable.ic_flashlight) { open(Route.FLASHLIGHT) }
+    action(R.string.calculator, icon = R.drawable.ic_calculator) { open(Route.CALCULATOR) }
     action(R.string.voice_notes, icon = R.drawable.ic_mic) { open(Route.NOTES) }
     action(R.string.login_codes, icon = R.drawable.ic_key) { open(Route.LOGIN_CODES) }
     action(R.string.computer, icon = R.drawable.ic_computer) { open(Route.REMOTE) }
@@ -151,10 +155,12 @@ internal fun Round(@DrawableRes icon: Int, description: String, modifier: Modifi
 private fun TransformingLazyColumnScope.now(state: WatchState, workout: WorkoutState?, core: WatchCore, open: (String) -> Unit) {
     val nowMs = System.currentTimeMillis()
     val next = state.agenda.next(nowMs)?.takeIf { !it.allDay && it.startMs - nowMs in 0..NEAR_MS }
+    val timer = state.clock.timers.filter { it.endsAtMs != null }.minByOrNull { it.endsAtMs!! }
     when {
         workout?.running == true -> present({ stringResource(title(workout.activity)) + " · " + DateUtils.formatElapsedTime(workout.activeMsAt(SystemClock.elapsedRealtime()) / 1_000) },
             workout.heartRate?.let { { stringResource(R.string.current_heart_rate, it) } }) { open(Route.WORKOUT) }
         state.ringingPhone -> present({ stringResource(R.string.iphone_rings) }, { stringResource(R.string.stop_ringing) }) { core.ringPhone(false) }
+        timer != null -> present({ stringResource(R.string.timer) }, { stringResource(R.string.ends_at, DateUtils.formatDateTime(LocalContext.current, timer.endsAtMs!!, DateUtils.FORMAT_SHOW_TIME)) }) { open(Route.TIMERS) }
         state.media.playing && state.media.title.isNotBlank() -> present({ state.media.title }, state.media.artist.ifBlank { null }?.let { { it } }) { open(Route.MUSIC) }
         next != null -> present({ next.title }, { DateUtils.getRelativeTimeSpanString(next.startMs, nowMs, DateUtils.MINUTE_IN_MILLIS).toString() }) { open(Route.AGENDA) }
     }
