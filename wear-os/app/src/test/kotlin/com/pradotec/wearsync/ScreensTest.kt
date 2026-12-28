@@ -148,6 +148,7 @@ class ScreensTest {
         picture("activity", 1) { ActivityScreen(full) {} }
         picture("health", 1) { HealthScreen(full, false, core) {} }
         picture("cards") { CardsScreen(full) {} }
+        picture("face", 1) { FaceScreen() }
         picture("lists") { ListsScreen(full) {} }
         picture("tasks") { TasksScreen(0, full, core) }
         picture("water") { WaterScreen(full, core) }

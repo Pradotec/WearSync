@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.wear.tiles)
     implementation(libs.wear.protolayout.material3)
     implementation(libs.wear.complications)
+    implementation(libs.wear.watchfacepush)
     implementation(libs.wear.ongoing)
     implementation(libs.zxing.core)
     testImplementation(libs.junit)

@@ -188,6 +188,10 @@ class MainActivity : ComponentActivity() {
             ACTION_CAMERA -> openScreen = Route.CAMERA
             ACTION_HEART -> openScreen = Route.HEART
             ACTION_CLOCK -> openScreen = Route.CLOCK
+            ACTION_FLASHLIGHT -> openScreen = Route.FLASHLIGHT
+            ACTION_FIND -> openScreen = Route.TOOLS
+            ACTION_NOTIFICATIONS -> openScreen = Route.NOTIFICATIONS
+            ACTION_FACE -> openScreen = Route.FACE
             ACTION_LISTS -> openScreen = Route.LISTS
             ACTION_WATER -> openScreen = Route.WATER
             ACTION_TIMER -> openScreen = Route.TIMERS
@@ -215,6 +219,10 @@ class MainActivity : ComponentActivity() {
         const val ACTION_REMOTE = "com.pradotec.wearsync.REMOTE"
         const val ACTION_NOTES = "com.pradotec.wearsync.NOTES"
         const val ACTION_LOGIN_CODES = "com.pradotec.wearsync.LOGIN_CODES"
+        const val ACTION_FLASHLIGHT = "com.pradotec.wearsync.FLASHLIGHT"
+        const val ACTION_FIND = "com.pradotec.wearsync.FIND"
+        const val ACTION_NOTIFICATIONS = "com.pradotec.wearsync.NOTIFICATIONS"
+        const val ACTION_FACE = "com.pradotec.wearsync.FACE"
         const val ACTION_LISTS = "com.pradotec.wearsync.LISTS"
         const val ACTION_WATER = "com.pradotec.wearsync.WATER"
         const val ACTION_CLOCK = "com.pradotec.wearsync.CLOCK"

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by watchface/build.sh. -->
+<resources>
+    <string name="watch_face_token" translatable="false">0m9OuwWuMYrzOBPKydTYKDDDT35lCHkUnzz1UnN+IPs=:MS4wLjA=</string>
+</resources>

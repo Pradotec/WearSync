@@ -547,6 +547,18 @@
         <item>O</item>
         <item>NO</item>
     </string-array>
+    <string name="active_short">%1$d min actives</string>
+    <string name="hours_short">%1$d h sur %2$d</string>
+    <string name="shortcuts">Raccourcis</string>
+    <string name="find_short">Trouver</string>
+    <string name="watch_face">Cadran</string>
+    <string name="watch_face_about">L’heure, votre prochain rendez-vous, la batterie de l’iPhone, vos pas et la météo. Restez appuyé sur le cadran pour changer ses couleurs et ce qu’il affiche.</string>
+    <string name="watch_face_old">Il demande Wear OS 6.</string>
+    <string name="watch_face_active">Il est sur votre montre.</string>
+    <string name="watch_face_choose">Installé. Restez appuyé sur le cadran actuel, puis choisissez WearSync.</string>
+    <string name="watch_face_use">Utiliser ce cadran</string>
+    <string name="watch_face_again">Réinstaller</string>
+    <string name="watch_face_failed">La montre ne l’a pas accepté.</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

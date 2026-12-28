@@ -137,6 +137,7 @@ internal object Route {
     const val TASKS = "tasks"
     const val WATER = "water"
     const val COMPASS = "compass"
+    const val FACE = "face"
     const val TIMERS = "timers"
     const val ALARMS = "alarms"
     const val ALARM = "alarm"
@@ -244,6 +245,7 @@ fun WatchApp(
             composable(Route.LISTS) { ListsScreen(state) { navigation.navigate("${Route.TASKS}/$it") } }
             composable("${Route.TASKS}/{index}") { TasksScreen(it.arguments?.getString("index")?.toIntOrNull(), state, core) }
             composable(Route.WATER) { WaterScreen(state, core) }
+            composable(Route.FACE) { FaceScreen() }
             composable(Route.COMPASS) { CompassScreen(state, core) }
             composable(Route.CLOCK) { ClockScreen(state.clock, navigation::navigate) }
             composable(Route.TIMERS) { TimersScreen(state.clock, core.clock) }
@@ -461,6 +463,7 @@ private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) ->
         toggle(state.quiet.here, R.string.quiet, R.string.quiet_detail, change = core::setQuiet)
         toggle(state.separationAlert, R.string.separation_alert, R.string.separation_detail, change = core::setSeparationAlert)
         toggle(state.batteryAlert, R.string.battery_alert, R.string.battery_alert_detail, change = core::setBatteryAlert)
+        action(R.string.watch_face, icon = R.drawable.ic_clock) { open(Route.FACE) }
         action(R.string.check) { open(Route.CHECK) }
         header("iPhone")
         if (state.paired) action(R.string.reconnect) { core.reconnect() }

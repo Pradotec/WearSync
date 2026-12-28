@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="face_name">WearSync</string>
+    <string name="accent">Couleur</string>
+    <string name="seconds">Anneau des secondes</string>
+    <string name="slot_text">Ligne du milieu</string>
+    <string name="slot_left">Gauche</string>
+    <string name="slot_middle">Milieu</string>
+    <string name="slot_right">Droite</string>
+    <string name="blue">Bleu</string>
+    <string name="green">Vert</string>
+    <string name="orange">Orange</string>
+    <string name="pink">Rose</string>
+    <string name="violet">Violet</string>
+    <string name="white">Blanc</string>
+</resources>

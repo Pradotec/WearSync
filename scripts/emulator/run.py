@@ -1245,7 +1245,40 @@ async def clock(phone):
     await see("bientôt de retour", 10)
 
 
-PARTS = {"clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+async def surfaces(phone):
+    """The watch face, installed from the app, then the tiles."""
+    app = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}."
+    await aside(shell, app + "FACE")
+    await until("the watch says whether it takes faces", lambda: any(text in ("Utiliser ce cadran", "Réinstaller") or "Wear OS 6" in text for text, *_ in screen()), 30)
+    await aside(screenshot, "110-face")
+    await tap("Utiliser ce cadran")
+    await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui|only this time|while using).*", lambda: not any("sur votre montre" in text or "choisissez WearSync" in text or "accepté" in text for text, *_ in screen()))
+    await until("the face is installed", lambda: any("sur votre montre" in text or "choisissez WearSync" in text for text, *_ in screen()), 40)
+    log(f"on screen: {[text for text, *_ in await aside(screen)]}")
+    await aside(screenshot, "111-installed")
+    await aside(shell, "input keyevent KEYCODE_HOME")
+    await asyncio.sleep(6)
+    log(f"the face: {[text for text, *_ in await aside(screen)]}")
+    await aside(screenshot, "112-on-the-watch")
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await asyncio.sleep(5)
+    await aside(screenshot, "113-ambient")
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    for index, (tile, words) in enumerate((("PhoneTile", "Rien de prévu"), ("FitnessTile", "Entraînement"), ("ShortcutsTile", "Trouver"))):
+        log((await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component {PACKAGE}/.{tile}", False)).strip()[-120:])
+        await asyncio.sleep(2)
+        await aside(shell, f"am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index {index}", False)
+        await see(words, 20)
+        await asyncio.sleep(1)
+        await aside(screenshot, f"114-tile-{tile}")
+    # Every new screen opens on the watch itself.
+    for name, words in (("LISTS", "Listes"), ("WATER", "Eau"), ("FLASHLIGHT", "Lampe torche"), ("CLOCK", "Heures du monde")):
+        await aside(shell, app + name)
+        await see(words, 10)
+        await aside(screenshot, f"115-{name.lower()}")
+
+
+PARTS = {"surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():

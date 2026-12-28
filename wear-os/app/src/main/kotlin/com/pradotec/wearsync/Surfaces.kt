@@ -14,10 +14,18 @@ import androidx.wear.protolayout.ModifiersBuilders.Clickable
 import androidx.wear.protolayout.TimelineBuilders
 import androidx.wear.protolayout.material3.ColorScheme
 import androidx.wear.protolayout.material3.MaterialScope
+import androidx.wear.protolayout.DimensionBuilders.expand
+import androidx.wear.protolayout.layout.androidImageResource
+import androidx.wear.protolayout.layout.imageResource
+import androidx.wear.protolayout.material3.buttonGroup
+import androidx.wear.protolayout.material3.icon
+import androidx.wear.protolayout.material3.iconButton
 import androidx.wear.protolayout.material3.primaryLayout
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.material3.textEdgeButton
 import androidx.wear.protolayout.material3.titleCard
+import androidx.wear.protolayout.modifiers.LayoutModifier
+import androidx.wear.protolayout.modifiers.contentDescription
 import androidx.wear.protolayout.types.argb
 import androidx.wear.protolayout.types.layoutString
 import androidx.wear.tiles.Material3TileService
@@ -28,6 +36,7 @@ import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.LongTextComplicationData
 import androidx.wear.watchface.complications.data.MonochromaticImage
+import androidx.wear.watchface.complications.data.MonochromaticImageComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
@@ -43,25 +52,29 @@ import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.ui.MainActivity
 import com.pradotec.wearsync.ui.degrees
 import com.pradotec.wearsync.ui.sky
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Locale
 
 // What WearSync shows outside its own screens: on watch faces and as a tile. Their system asks for the
 // content; Surfaces.refresh tells it that there is something new.
 
 object Surfaces {
     /** The parts of the state that these show. */
-    data class Content(val battery: Int?, val charging: Boolean, val agenda: Agenda, val steps: Long, val goal: Int, val weather: Weather?)
+    data class Content(val battery: Int?, val charging: Boolean, val agenda: Agenda, val steps: Long, val goal: Int, val weather: Weather?, val waiting: Int)
 
     /** Steps by the hundred: each refresh costs energy. */
-    fun content(state: WatchState) = Content(state.phoneBattery, state.phoneCharging, state.agenda, state.day.steps / 100, state.goals.steps, state.weather)
+    fun content(state: WatchState) = Content(state.phoneBattery, state.phoneCharging, state.agenda, state.day.steps / 100, state.goals.steps, state.weather, state.notifications.size)
 
     /** Only what shows something that changed: each refresh costs energy. */
     fun refresh(context: Context, before: Content?, now: Content) {
         val battery = before?.battery != now.battery || before?.charging != now.charging
         val agenda = before?.agenda != now.agenda
         if (battery || agenda) TileService.getUpdater(context).requestUpdate(PhoneTile::class.java)
+        if (before?.steps != now.steps || before.goal != now.goal) TileService.getUpdater(context).requestUpdate(FitnessTile::class.java)
         val sources = listOf(
+            NotificationsComplication::class.java to (before?.waiting != now.waiting),
             PhoneBatteryComplication::class.java to battery, NextEventComplication::class.java to agenda,
             StepsComplication::class.java to (before?.steps != now.steps || before.goal != now.goal), WeatherComplication::class.java to (before?.weather != now.weather),
         )
@@ -84,6 +97,11 @@ object Surfaces {
         val day = DateUtils.formatDateTime(context, item.startMs, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY)
         return if (short) day else "$day $hour"
     }
+
+    fun number(value: Long): String = NumberFormat.getIntegerInstance().format(value)
+
+    /** In the room of a watch face: 12,3k. */
+    fun brief(value: Long): String = if (value < 10_000) "$value" else String.format(Locale.getDefault(), "%.1fk", value / 1_000.0)
 
     private const val MAX_SLOTS = 10
 }
@@ -134,12 +152,12 @@ class StepsComplication : ComplicationDataSourceService() {
     private fun data(type: ComplicationType, steps: Long, goal: Int): ComplicationData? {
         val description = plain(getString(R.string.ring_steps, steps, goal))
         return when (type) {
-            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain("$steps"), description)
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(plain(Surfaces.brief(steps)), description)
                 .setMonochromaticImage(complicationImage(R.drawable.ic_workout))
                 .setTapAction(open(MainActivity.ACTION_ACTIVITY))
                 .build()
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(steps.coerceAtMost(goal.toLong()).toFloat(), 0f, goal.toFloat(), description)
-                .setText(plain("$steps"))
+                .setText(plain(Surfaces.brief(steps)))
                 .setMonochromaticImage(complicationImage(R.drawable.ic_workout))
                 .setTapAction(open(MainActivity.ACTION_ACTIVITY))
                 .build()
@@ -202,7 +220,6 @@ class NextEventComplication : ComplicationDataSourceService() {
     }
 }
 
-/** Unless the watch has its own colours, taken from its face. */
 private val COLORS = ColorScheme(
     primary = 0xFF1E90FF.argb,
     onPrimary = 0xFF00111F.argb,
@@ -211,7 +228,7 @@ private val COLORS = ColorScheme(
 )
 
 /** One swipe from the watch face: the iPhone's battery, what comes next, and the music. */
-class PhoneTile : Material3TileService(defaultColorScheme = COLORS) {
+class PhoneTile : Material3TileService(allowDynamicTheme = false, defaultColorScheme = COLORS) {
     override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
         val state = core.state.value
         val now = System.currentTimeMillis()
@@ -238,31 +255,107 @@ class PhoneTile : Material3TileService(defaultColorScheme = COLORS) {
             titleSlot = { text(battery.layoutString) },
             mainSlot = {
                 titleCard(
-                    onClick = open("agenda", MainActivity.ACTION_AGENDA),
+                    onClick = this@PhoneTile.open("agenda", MainActivity.ACTION_AGENDA),
                     title = { text((next?.title ?: getString(R.string.nothing_planned)).layoutString, maxLines = 2) },
                     content = next?.let { { text(Surfaces.time(this@PhoneTile, it, now, short = false).layoutString) } },
                 )
             },
             bottomSlot = {
-                textEdgeButton(open("music", MainActivity.ACTION_MUSIC)) { text(getString(R.string.music).layoutString) }
+                textEdgeButton(this@PhoneTile.open("music", MainActivity.ACTION_MUSIC)) { text(getString(R.string.music).layoutString) }
             },
         )
     }
-
-    private fun open(id: String, action: String) = Clickable.Builder()
-        .setId(id)
-        .setOnClick(
-            ActionBuilders.LaunchAction.Builder().setAndroidActivity(
-                ActionBuilders.AndroidActivity.Builder()
-                    .setPackageName(packageName)
-                    .setClassName(MainActivity::class.java.name)
-                    .addKeyToExtraMapping(MainActivity.EXTRA_SCREEN, ActionBuilders.stringExtra(action))
-                    .build(),
-            ).build(),
-        ).build()
 
     private companion object {
         /** Only so that days are named again after midnight. */
         const val FRESHNESS_MS = 1_800_000L
     }
 }
+
+private fun Context.open(id: String, action: String) = Clickable.Builder()
+    .setId(id)
+    .setOnClick(
+        ActionBuilders.LaunchAction.Builder().setAndroidActivity(
+            ActionBuilders.AndroidActivity.Builder()
+                .setPackageName(packageName)
+                .setClassName(MainActivity::class.java.name)
+                .addKeyToExtraMapping(MainActivity.EXTRA_SCREEN, ActionBuilders.stringExtra(action))
+                .build(),
+        ).build(),
+    ).build()
+
+/** The day's movement, and one touch to start a workout. */
+class FitnessTile : Material3TileService(allowDynamicTheme = false, defaultColorScheme = COLORS) {
+    override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
+        val state = core.state.value
+        val day = state.day.on(LocalDate.now())
+        val root = primaryLayout(
+            titleSlot = { text(getString(R.string.activity).layoutString) },
+            mainSlot = {
+                titleCard(
+                    onClick = this@FitnessTile.open("activity", MainActivity.ACTION_ACTIVITY),
+                    title = { text(getString(R.string.steps_short, Surfaces.number(day.steps)).layoutString, maxLines = 1) },
+                    content = { text((getString(R.string.active_short, day.activeMinutes) + " · " + getString(R.string.hours_short, day.hours, state.goals.hours)).layoutString, maxLines = 2) },
+                )
+            },
+            bottomSlot = { textEdgeButton(this@FitnessTile.open("workout", MainActivity.ACTION_WORKOUT)) { text(getString(R.string.workout).layoutString) } },
+        )
+        return single(root)
+    }
+}
+
+/** What is wanted at once, without looking for it in the app. */
+class ShortcutsTile : Material3TileService(allowDynamicTheme = false, defaultColorScheme = COLORS) {
+    override suspend fun MaterialScope.tileResponse(requestParams: RequestBuilders.TileRequest): TileBuilders.Tile {
+        val root = primaryLayout(
+            titleSlot = { text("WearSync".layoutString) },
+            mainSlot = {
+                buttonGroup {
+                    SHORTCUTS.forEach { (icon, name, action) ->
+                        buttonGroupItem {
+                            iconButton(
+                                onClick = this@ShortcutsTile.open(action, action), modifier = LayoutModifier.contentDescription(getString(name)), width = expand(), height = expand(),
+                                iconContent = { icon(imageResource(androidImageResource(icon))) },
+                            )
+                        }
+                    }
+                }
+            },
+            bottomSlot = { textEdgeButton(this@ShortcutsTile.open("find", MainActivity.ACTION_FIND)) { text(getString(R.string.find_short).layoutString) } },
+        )
+        return single(root)
+    }
+
+    private companion object {
+        val SHORTCUTS = listOf(
+            Triple(R.drawable.ic_timer, R.string.timer, MainActivity.ACTION_TIMER), Triple(R.drawable.ic_mic, R.string.voice_notes, MainActivity.ACTION_NOTES),
+            Triple(R.drawable.ic_flashlight, R.string.flashlight, MainActivity.ACTION_FLASHLIGHT),
+        )
+    }
+}
+
+private fun single(root: LayoutElement) = TileBuilders.Tile.Builder().setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(root)).setFreshnessIntervalMillis(1_800_000).build()
+
+/** How many notifications wait, which opens their list. */
+class NotificationsComplication : ComplicationDataSourceService() {
+    override fun onComplicationRequest(request: ComplicationRequest, listener: ComplicationRequestListener) =
+        listener.onComplicationData(data(request.complicationType, core.state.value.notifications.size))
+
+    override fun getPreviewData(type: ComplicationType) = data(type, 3)
+
+    private fun data(type: ComplicationType, count: Int) = if (type != ComplicationType.SHORT_TEXT) null else
+        ShortTextComplicationData.Builder(plain("$count"), plain(getString(R.string.notifications) + ", " + getString(R.string.on_iphone, count)))
+            .setMonochromaticImage(complicationImage(R.drawable.ic_bell)).setTapAction(open(MainActivity.ACTION_NOTIFICATIONS)).build()
+}
+
+/** An icon of the watch face that opens one screen. */
+abstract class ShortcutComplication(private val icon: Int, private val name: Int, private val action: String) : ComplicationDataSourceService() {
+    override fun onComplicationRequest(request: ComplicationRequest, listener: ComplicationRequestListener) = listener.onComplicationData(getPreviewData(request.complicationType))
+
+    override fun getPreviewData(type: ComplicationType): ComplicationData? = if (type != ComplicationType.MONOCHROMATIC_IMAGE) null else
+        MonochromaticImageComplicationData.Builder(complicationImage(icon), plain(getString(name))).setTapAction(open(action)).build()
+}
+
+class TimerComplication : ShortcutComplication(R.drawable.ic_timer, R.string.timer, MainActivity.ACTION_TIMER)
+class AssistantComplication : ShortcutComplication(R.drawable.ic_assistant, R.string.assistant, MainActivity.ACTION_ASSISTANTS)
+class HomeComplication : ShortcutComplication(R.drawable.ic_home, R.string.home, MainActivity.ACTION_HOME)
