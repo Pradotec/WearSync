@@ -40,6 +40,15 @@ final class AppModel {
 
     private(set) var warnsWatchBattery: Bool
 
+    /// The watch then shows notifications without vibrating. Calls still ring.
+    var isQuiet: Bool {
+        didSet {
+            guard isQuiet != oldValue else { return }
+            storage.isQuiet = isQuiet
+            link.send(.quiet, EverydayMessages.quiet(isQuiet))
+        }
+    }
+
     var quickReplies: [String] {
         didSet {
             guard quickReplies != oldValue else { return }
@@ -93,6 +102,7 @@ final class AppModel {
         loginCodes = storage.loginCodes
         routes = RouteFiles().load()
         warnsWatchBattery = storage.warnsWatchBattery
+        isQuiet = storage.isQuiet
         let link = WatchLink(storage: storage, log: log)
         self.link = link
         health = HealthModel(log: log) { [weak link] in link?.send($0, $1) }
@@ -116,7 +126,13 @@ final class AppModel {
         for name in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(sendBattery), name: name, object: nil)
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(sendClock), name: UIApplication.significantTimeChangeNotification, object: nil)
     }
+
+    func show(_ text: String, title: String) { link.send(.showText, EverydayMessages.text(text, title: title)) }
+    func startTimer(seconds: Int) { link.send(.timerStart, EverydayMessages.timer(seconds: seconds)) }
+
+    @objc private func sendClock() { link.send(.clock, EverydayMessages.clock(.now, offset: TimeZone.current.secondsFromGMT())) }
 
     func ringWatch(_ ring: Bool) {
         link.send(ring ? .findStart : .findStop)
@@ -180,6 +196,8 @@ final class AppModel {
         link.send(.deviceInfo, info.encoded())
         link.send(.notificationSettings, settings.encoded())
         link.send(.quickReplies, QuickReplies.encode(quickReplies))
+        link.send(.quiet, EverydayMessages.quiet(isQuiet))
+        sendClock()
         if cards.isEmpty { cards = storage.cards } // the Keychain was locked when iOS started the app
         link.send(.cards, PassCards.encode(cards))
         if loginCodes.isEmpty { loginCodes = storage.loginCodes }

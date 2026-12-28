@@ -139,6 +139,12 @@ final class Storage {
         set { defaults.set(newValue, forKey: "assistantsSearchWeb") }
     }
 
+    /// Asked for by hand or by a Focus.
+    var isQuiet: Bool {
+        get { defaults.bool(forKey: "isQuiet") }
+        set { defaults.set(newValue, forKey: "isQuiet") }
+    }
+
     var sharesWeather: Bool {
         get { defaults.bool(forKey: "sharesWeather") }
         set { defaults.set(newValue, forKey: "sharesWeather") }

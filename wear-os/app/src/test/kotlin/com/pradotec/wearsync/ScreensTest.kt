@@ -31,6 +31,7 @@ import com.pradotec.wearsync.protocol.Card
 import com.pradotec.wearsync.health.WorkoutState
 import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.Night
+import com.pradotec.wearsync.protocol.TaskList
 import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.WorkoutActivity
 import com.pradotec.wearsync.health.DaySummary
@@ -78,7 +79,9 @@ class ScreensTest {
         )),
         mail = MailList(MailList.State.COMPLETE, listOf(Mail("a:1", "Gmail", "Camille Roux", "Compte rendu de lundi", now - 600_000, true), Mail("b:2", "Yahoo", "La Banque", "Relevé du mois de décembre disponible", now - 9_000_000, false))),
         mailText = MailText("a:1", "Bonjour,\n\nVoici le compte rendu de la réunion de lundi. Dites-moi si tout est exact.\n\nCamille"),
-        weather = Weather(now, 84, 61, 61, true, List(8) { Weather.Hour(now + it * 3_600_000L, 80 - it * 5, if (it % 3 == 0) 61 else 2, it * 10) }, List(5) { Weather.Day(now + it * 86_400_000L, 3, 20, 90, 40) }),
+        weather = Weather(now, 84, 61, 61, true, List(8) { Weather.Hour(now + it * 3_600_000L, 80 - it * 5, if (it % 3 == 0) 61 else 2, it * 10) }, List(5) { Weather.Day(now + it * 86_400_000L, 3, 20, 90, 40) }, Weather.Today(now - 9_000_000, now + 9_000_000, 22, 41, 35, listOf(0, 0, 3, 5))),
+        lists = listOf(TaskList("Courses", listOf(TaskList.Item("1", "Pain"), TaskList.Item("2", "Œufs"), TaskList.Item("3", "Papier cadeau et ruban"))), TaskList("Bricolage", listOf(TaskList.Item("4", "Vis")))),
+        water = Water(LocalDate.now(), 850), place = Place(48.85, 2.35, now),
         cards = listOf(Card("Boulangerie", Card.Format.QR, "CLIENT-42"), Card("Marché", Card.Format.EAN_13, "4006381333931")),
         healthSummary = HealthSummary(now, 9_120, 6_840, 412, 71, now, 58, Night(now - 40_000_000, now - 12_000_000, 432, 81, 98)),
         activityHistory = History(List(7) { DaySummary(LocalDate.now().minusDays(it.toLong()), 9_000L - it * 1_100, 40 - it * 3, 11 - it) }, listOf(WorkoutSummary(now - 90_000_000, WorkoutActivity.RUNNING, 1_845_000, 5_230, 402, 148))),
@@ -145,7 +148,11 @@ class ScreensTest {
         picture("activity", 1) { ActivityScreen(full) {} }
         picture("health", 1) { HealthScreen(full, false, core) {} }
         picture("cards") { CardsScreen(full) {} }
-        picture("weather", 2) { WeatherScreen(full, core) }
+        picture("lists") { ListsScreen(full) {} }
+        picture("tasks") { TasksScreen(0, full, core) }
+        picture("water") { WaterScreen(full, core) }
+        picture("compass") { CompassScreen(full, core) }
+        picture("weather", 3) { WeatherScreen(full, core) }
         picture("weather-off") { WeatherScreen(empty, core) }
         picture("card") { CardScreen(full.cards[0]) }
         picture("week", 1) { HistoryScreen(full) {} }
@@ -172,6 +179,6 @@ class ScreensTest {
         picture("ring-timer") { RingScreen(Ring(600_000, null), core.clock) }
         picture("ring-alarm") { RingScreen(Ring(0, 420), core.clock) }
         picture("calculator") { CalculatorScreen() }
-        picture("breathe") { BreatheScreen() }
+        picture("breathe") { BreatheScreen(core) }
     }
 }

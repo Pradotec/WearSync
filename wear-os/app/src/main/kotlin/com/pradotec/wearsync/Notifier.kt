@@ -32,6 +32,7 @@ import com.pradotec.wearsync.health.HealthReminder
 import com.pradotec.wearsync.messages.Messaging
 import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.NotificationSettings
+import com.pradotec.wearsync.protocol.ShownText
 import com.pradotec.wearsync.protocol.Vibration
 import com.pradotec.wearsync.ui.CallActivity
 import com.pradotec.wearsync.ui.MainActivity
@@ -379,6 +380,47 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         )
     }
 
+    /** Sent by a shortcut of the iPhone. */
+    @SuppressLint("MissingPermission")
+    fun show(shown: ShownText) {
+        if (!allowed) return
+        manager.notify(
+            SHOWN_ID,
+            NotificationCompat.Builder(context, STRONG)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(shown.title.ifBlank { context.getString(R.string.new_notification) })
+                .setContentText(shown.text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(shown.text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setGroup("shown")
+                .setAutoCancel(true)
+                .setLocalOnly(true)
+                .setContentIntent(open(null))
+                .build(),
+        )
+    }
+
+    @SuppressLint("MissingPermission")
+    fun wrongTime(verdict: ClockCheck.Verdict) {
+        if (verdict == ClockCheck.Verdict.RIGHT) return manager.cancel(TIME_ID)
+        if (!allowed) return
+        val text = context.getString(if (verdict == ClockCheck.Verdict.ZONE) R.string.wrong_zone else R.string.wrong_time)
+        val settings = PendingIntent.getActivity(context, 0, Intent(Settings.ACTION_DATE_SETTINGS), PendingIntent.FLAG_IMMUTABLE)
+        manager.notify(
+            TIME_ID,
+            NotificationCompat.Builder(context, NORMAL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.wrong_time_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setGroup("time")
+                .setAutoCancel(true)
+                .setLocalOnly(true)
+                .setContentIntent(settings)
+                .build(),
+        )
+    }
+
     @SuppressLint("MissingPermission")
     fun ring(active: Boolean) {
         if (!active) return manager.cancel(FIND_ID)
@@ -511,6 +553,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         const val SPLIT_ID = 1_000_000_013
         private const val EXERCISE_ID = 1_000_000_014
         private const val ALARM_ID = 1_000_000_015
+        private const val SHOWN_ID = 1_000_000_017
+        private const val TIME_ID = 1_000_000_018
         private const val MISSED_ID = 1_000_000_016
         private const val GROUP = "notifications"
         private const val ALARM = "alarm"

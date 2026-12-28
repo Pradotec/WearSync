@@ -9,10 +9,10 @@ struct DiagnosticsView: View {
         List {
             Section("Connection") {
                 LabeledContent("State", value: "\(link.state)")
-                LabeledContent("Secure channel", value: link.isEstablished ? "open" : "closed")
-                LabeledContent("iOS shares notifications", value: link.notificationsAuthorized.map { $0 ? "yes" : "no" } ?? "unknown")
+                LabeledContent("Secure channel", value: link.isEstablished ? String(localized: "open") : String(localized: "closed"))
+                LabeledContent("iOS shares notifications", value: link.notificationsAuthorized.map { $0 ? String(localized: "yes") : String(localized: "no") } ?? String(localized: "unknown"))
                 LabeledContent("Protocol", value: "iPhone \(ProtocolVersion.min)–\(ProtocolVersion.max), watch \(link.peerProtocol ?? "?")")
-                LabeledContent("Last packet", value: link.lastPacket?.formatted(date: .omitted, time: .standard) ?? "none")
+                LabeledContent("Last packet", value: link.lastPacket?.formatted(date: .omitted, time: .standard) ?? String(localized: "none"))
                 if let error = link.lastError { LabeledContent("Last error", value: error) }
             }
             Section("Reported by the watch") {

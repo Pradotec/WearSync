@@ -24,9 +24,11 @@ import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.P256KeyPair
 import com.pradotec.wearsync.protocol.QuickReplies
 import com.pradotec.wearsync.protocol.Route
+import com.pradotec.wearsync.protocol.TaskList
 import com.pradotec.wearsync.protocol.WireException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.time.LocalDate
 import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -135,6 +137,43 @@ class Storage(context: Context) : Vault {
         }
         set(value) = write(CLOCK, value.encode())
 
+    var lists: List<TaskList>
+        get() = try {
+            read(LISTS)?.let(TaskList::decodeAll).orEmpty()
+        } catch (_: WireException) {
+            emptyList()
+        }
+        set(value) = write(LISTS, value.takeIf { it.isNotEmpty() }?.let(TaskList::encodeAll))
+
+    /** Reminders ticked while the iPhone was away. */
+    var ticked: List<String>
+        get() = try {
+            read(TICKED)?.let(QuickReplies::decode).orEmpty()
+        } catch (_: WireException) {
+            emptyList()
+        }
+        set(value) = write(TICKED, value.takeIf { it.isNotEmpty() }?.let(QuickReplies::encode))
+
+    var quiet: Quiet
+        get() = Quiet(preferences.getBoolean(QUIET_PHONE, false), preferences.getBoolean(QUIET_HERE, false))
+        set(value) = preferences.edit { putBoolean(QUIET_PHONE, value.phone).putBoolean(QUIET_HERE, value.here) }
+
+    var water: Water
+        get() = try {
+            read(WATER)?.let(::ByteReader)?.run { Water(LocalDate.ofEpochDay(u32()), u32().toInt()) } ?: Water()
+        } catch (_: WireException) {
+            Water()
+        }
+        set(value) = write(WATER, ByteWriter().u32(value.date.toEpochDay()).u32(value.millilitres.toLong()).toByteArray())
+
+    var place: Place?
+        get() = try {
+            read(PLACE)?.let(::ByteReader)?.run { Place(f64(), f64(), u64()) }
+        } catch (_: WireException) {
+            null
+        }
+        set(value) = write(PLACE, value?.let { ByteWriter().f64(it.latitude).f64(it.longitude).u64(it.atMs).toByteArray() })
+
     var weather: Weather?
         get() = try {
             read(WEATHER)?.let(Weather::decode)
@@ -199,6 +238,9 @@ class Storage(context: Context) : Vault {
         favourites = emptyList()
         healthSummary = null
         weather = null
+        lists = emptyList()
+        ticked = emptyList()
+        quiet = quiet.copy(phone = false)
         mutedApps = emptyMap()
         cards = emptyList()
         loginCodes = emptyList()
@@ -276,6 +318,12 @@ class Storage(context: Context) : Vault {
         const val HEALTH_SUMMARY = "healthSummary"
         const val WEATHER = "weather"
         const val CLOCK = "clock"
+        const val LISTS = "lists"
+        const val TICKED = "ticked"
+        const val QUIET_PHONE = "quietPhone"
+        const val QUIET_HERE = "quietHere"
+        const val WATER = "water"
+        const val PLACE = "place"
         const val MUTED = "muted"
         const val CARDS = "cards"
         const val LOGIN_CODES = "loginCodes"

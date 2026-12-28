@@ -99,6 +99,8 @@ struct HealthView: View {
         case .oxygenSaturation: "Blood oxygen"
         case .vo2Max: "VO₂ max"
         case .respiratoryRate: "Respiratory rate"
+        case .mindfulness: "Mindful minutes"
+        case .water: "Water"
         case .sleep: "Sleep"
         case .workout, .recordedWorkout: "Workouts"
         }

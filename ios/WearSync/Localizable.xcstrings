@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
     "%lld dBm": {
       "extractionState": "manual",
       "localizations": {
@@ -8,6 +18,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld dBm"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "%lld minutes on your watch.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minutes sur votre montre."
+          }
+        }
+      }
+    },
+    "%lld%%": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %%"
           }
         }
       }
@@ -346,6 +386,16 @@
         }
       }
     },
+    "Calendar and lists": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenda et listes"
+          }
+        }
+      }
+    },
     "Calendar and reminders": {
       "extractionState": "manual",
       "localizations": {
@@ -579,6 +629,16 @@
         }
       }
     },
+    "Continue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
+          }
+        }
+      }
+    },
     "Create a key": {
       "extractionState": "manual",
       "localizations": {
@@ -629,17 +689,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer"
-          }
-        }
-      }
-    },
-    "Devices": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appareils"
           }
         }
       }
@@ -710,12 +759,42 @@
         }
       }
     },
+    "Every day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au quotidien"
+          }
+        }
+      }
+    },
+    "Every notification": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les notifications"
+          }
+        }
+      }
+    },
     "Everything but the pairing can be done before you have the watch.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Tout peut se faire avant d’avoir la montre, sauf l’association."
+          }
+        }
+      }
+    },
+    "Features": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctions"
           }
         }
       }
@@ -1160,6 +1239,26 @@
         }
       }
     },
+    "Mindful minutes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutes de pleine conscience"
+          }
+        }
+      }
+    },
+    "Minutes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutes"
+          }
+        }
+      }
+    },
     "Model": {
       "extractionState": "manual",
       "localizations": {
@@ -1321,6 +1420,16 @@
         }
       }
     },
+    "Not set up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À configurer"
+          }
+        }
+      }
+    },
     "Not your usual password: Google makes one for WearSync alone, once two-step verification is on. Work and school accounts often forbid it.": {
       "extractionState": "manual",
       "localizations": {
@@ -1382,6 +1491,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les notifications sont bloquées"
+          }
+        }
+      }
+    },
+    "Notifications arrive on the watch without vibrating. Calls still ring.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notifications arrivent sur la montre sans vibrer. Les appels sonnent toujours."
+          }
+        }
+      }
+    },
+    "Notifications arrive on the watch without vibrating. Calls still ring. To follow a Focus: iOS Settings > Focus, choose one, then Add Filter > WearSync.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notifications arrivent sur la montre sans vibrer. Les appels sonnent toujours. Pour suivre une Concentration : Réglages d’iOS > Concentration, choisissez-en une, puis Ajouter un filtre > WearSync."
           }
         }
       }
@@ -1677,6 +1806,36 @@
         }
       }
     },
+    "Quiet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silence"
+          }
+        }
+      }
+    },
+    "Quiet watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montre silencieuse"
+          }
+        }
+      }
+    },
+    "Ready before the watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt avant la montre"
+          }
+        }
+      }
+    },
     "Received": {
       "extractionState": "manual",
       "localizations": {
@@ -1959,6 +2118,27 @@
         }
       }
     },
+    "Show ${text} on my watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher ${text} sur ma montre"
+          }
+        }
+      }
+    },
+    "Show on my watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher sur ma montre"
+          }
+        }
+      }
+    },
     "Show on watch": {
       "extractionState": "manual",
       "localizations": {
@@ -1991,6 +2171,26 @@
         }
       }
     },
+    "Shows a text on the watch, which vibrates.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche un texte sur la montre, qui vibre."
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer"
+          }
+        }
+      }
+    },
     "Sleep": {
       "extractionState": "manual",
       "localizations": {
@@ -2009,6 +2209,37 @@
           "stringUnit": {
             "state": "translated",
             "value": "Code source"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
+          }
+        }
+      }
+    },
+    "Start a timer of ${minutes} minutes on my watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer un minuteur de ${minutes} minutes sur ma montre"
+          }
+        }
+      }
+    },
+    "Start a timer on my watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancer un minuteur sur ma montre"
           }
         }
       }
@@ -2042,6 +2273,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas"
+          }
+        }
+      }
+    },
+    "Steps, heart, sleep and workouts of the watch are written there, and nowhere else.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pas, le cœur, le sommeil et les entraînements de la montre y sont enregistrés, et nulle part ailleurs."
           }
         }
       }
@@ -2152,6 +2393,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Test"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte"
           }
         }
       }
@@ -2297,6 +2548,26 @@
         }
       }
     },
+    "The watch does not vibrate": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre ne vibre pas"
+          }
+        }
+      }
+    },
+    "The watch goes through this iPhone for these. Tuya and Smart Life devices come with Home Assistant.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour ces services, la montre passe par cet iPhone. Les appareils Tuya et Smart Life viennent avec Home Assistant."
+          }
+        }
+      }
+    },
     "The watch goes through this iPhone. Locks can be locked from it, not unlocked.": {
       "localizations": {
         "fr": {
@@ -2340,6 +2611,16 @@
         }
       }
     },
+    "The watch rings at the end, even without the iPhone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre sonne à la fin, même sans l’iPhone."
+          }
+        }
+      }
+    },
     "The watch shows the latest mails of these inboxes, where you can read, answer, archive and delete them. Notifications of your mail apps reach the watch without this.": {
       "extractionState": "manual",
       "localizations": {
@@ -2357,6 +2638,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La montre affiche leur code en plein écran, même sans l’iPhone. Elles restent sur votre iPhone et votre montre. Pas pour les cartes bancaires : un magasin ne peut pas encaisser à partir d’une image."
+          }
+        }
+      }
+    },
+    "The watch vibrates": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre vibre"
           }
         }
       }
@@ -2473,6 +2764,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce type de code ne peut pas contenir cette valeur. Vérifiez le numéro."
+          }
+        }
+      }
+    },
+    "Timers, alarms, workouts, compass, calculator and more are on the watch itself, and work without this iPhone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuteurs, réveils, entraînements, boussole, calculatrice et plus sont sur la montre elle-même, et marchent sans cet iPhone."
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titre"
           }
         }
       }
@@ -2652,6 +2963,26 @@
         }
       }
     },
+    "Watch timer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuteur sur la montre"
+          }
+        }
+      }
+    },
+    "Water": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eau"
+          }
+        }
+      }
+    },
     "Wear OS watch": {
       "extractionState": "manual",
       "localizations": {
@@ -2692,6 +3023,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "WearSync n’a pas accès à l’appareil photo."
+          }
+        }
+      }
+    },
+    "WearSync links the two directly over Bluetooth. No account, no server.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WearSync relie les deux directement en Bluetooth. Sans compte ni serveur."
           }
         }
       }
@@ -2824,6 +3165,46 @@
         }
       }
     },
+    "You can connect Apple Health, your calendar, mail and home now. Pairing takes a minute once you have the watch.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez déjà connecter l’app Santé, votre agenda, vos mails et votre maison. L’association prend une minute une fois la montre reçue."
+          }
+        }
+      }
+    },
+    "Your Wear OS watch, with your iPhone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre montre Wear OS, avec votre iPhone"
+          }
+        }
+      }
+    },
+    "Your health, in Apple Health": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre santé, dans l’app Santé"
+          }
+        }
+      }
+    },
+    "Your lists of the Reminders app, such as the shopping, are on the watch too. Tick there, even far from this iPhone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos listes de l’app Rappels, comme les courses, sont aussi sur la montre. Cochez-y, même loin de cet iPhone."
+          }
+        }
+      }
+    },
     "Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. WearSync sends nothing else to a service on the Internet, and only when this is on.": {
       "localizations": {
         "fr": {
@@ -2841,6 +3222,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos questions vont au service que vous interrogez, et rien d’autre. Les clés restent dans le trousseau de cet iPhone, jamais sur la montre."
+          }
+        }
+      }
+    },
+    "Your services": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos services"
           }
         }
       }
@@ -2911,6 +3302,16 @@
         }
       }
     },
+    "closed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fermé"
+          }
+        }
+      }
+    },
     "homeassistant.local": {
       "localizations": {
         "fr": {
@@ -2943,6 +3344,16 @@
         }
       }
     },
+    "iOS sends them to the watch by itself: messages, mail, and calls from any app that notifies. WearSync never sees them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS les envoie lui-même à la montre : messages, mails, et appels de toute app qui envoie une notification. WearSync ne les voit jamais."
+          }
+        }
+      }
+    },
     "iOS shares notifications": {
       "extractionState": "manual",
       "localizations": {
@@ -2950,6 +3361,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS partage les notifications"
+          }
+        }
+      }
+    },
+    "no": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "non"
+          }
+        }
+      }
+    },
+    "none": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aucun"
+          }
+        }
+      }
+    },
+    "open": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ouvert"
+          }
+        }
+      }
+    },
+    "unknown": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inconnu"
+          }
+        }
+      }
+    },
+    "yes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oui"
           }
         }
       }

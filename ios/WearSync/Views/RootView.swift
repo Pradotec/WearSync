@@ -1,18 +1,25 @@
 import SwiftUI
 
-enum AppTab { case home, devices, notifications, health, settings }
+enum AppTab { case home, features, notifications, health, settings }
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var tab = AppTab.home
+    @State private var hasSeenWelcome = UserDefaults.standard.bool(forKey: "hasSeenWelcome")
 
     var body: some View {
         TabView(selection: $tab) {
             Tab("Dashboard", systemImage: "square.grid.2x2.fill", value: AppTab.home) { NavigationStack { DashboardView { tab = $0 } } }
-            Tab("Devices", systemImage: "applewatch", value: AppTab.devices) { NavigationStack { DevicesView() } }
+            Tab("Features", systemImage: "square.stack.3d.up.fill", value: AppTab.features) { NavigationStack { FeaturesView() } }
             Tab("Notifications", systemImage: "bell.badge.fill", value: AppTab.notifications) { NavigationStack { NotificationsView() } }
             Tab("Health", systemImage: "heart.fill", value: AppTab.health) { NavigationStack { HealthView() } }
             Tab("Settings", systemImage: "gearshape.fill", value: AppTab.settings) { NavigationStack { SettingsView() } }
+        }
+        .fullScreenCover(isPresented: .constant(!hasSeenWelcome && model.link.watch == nil && model.link.pairingCode == nil)) { 
+            WelcomeView {
+                UserDefaults.standard.set(true, forKey: "hasSeenWelcome")
+                hasSeenWelcome = true
+            }
         }
         .sheet(isPresented: .constant(model.link.pairingCode != nil)) {
             PairingCodeView(code: model.link.pairingCode ?? "")
@@ -39,6 +46,8 @@ private struct PairingCodeView: View {
             VStack(spacing: 12) {
                 Button { model.link.answerPairing(true) } label: { Text("The codes match").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
+                .tint(.action)
+                    .tint(.action)
                 Button("They are different", role: .destructive) { model.link.answerPairing(false) }
             }
             .controlSize(.large)
@@ -62,6 +71,7 @@ private struct RingingView: View {
             Text("Your watch is looking for this iPhone").font(.title2.bold()).multilineTextAlignment(.center)
             Button { model.ringer.silence() } label: { Text("Found it").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
+                .tint(.action)
                 .controlSize(.large)
         }
         .padding(32)

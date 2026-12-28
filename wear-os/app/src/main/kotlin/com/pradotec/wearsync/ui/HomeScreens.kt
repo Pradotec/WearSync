@@ -78,6 +78,7 @@ internal fun HomeScreen(state: WatchState, workout: WorkoutState?, core: WatchCo
             action(R.string.mail, detail = if (unread > 0) ({ stringResource(R.string.mail_unread, unread) }) else null, icon = R.drawable.ic_mail) { open(Route.MAILS) }
         }
         action(R.string.agenda, detail = nextTitle(state)?.let { title -> { title } }, icon = R.drawable.ic_calendar) { open(Route.AGENDA) }
+        if (state.lists.isNotEmpty()) action(R.string.lists, detail = { state.lists.joinToString { it.name } }, icon = R.drawable.ic_list) { open(Route.LISTS) }
         if (weather != null) action(R.string.weather, detail = { "${degrees(weather.temperature)} · ${stringResource(sky(weather.code))}" }, icon = R.drawable.ic_cloud) { open(Route.WEATHER) }
         if (state.cards.isNotEmpty()) action(R.string.cards_short, icon = R.drawable.ic_card) { open(Route.CARDS) }
         header(R.string.more_things)
@@ -95,6 +96,7 @@ internal fun FitnessScreen(open: (String) -> Unit) = ListScreen(R.string.fitness
     action(R.string.health, icon = R.drawable.ic_heart) { open(Route.HEALTH) }
     action(R.string.measure_heart, icon = R.drawable.ic_pulse) { open(Route.HEART) }
     action(R.string.breathe, icon = R.drawable.ic_breathe) { open(Route.BREATHE) }
+    action(R.string.water, icon = R.drawable.ic_drop) { open(Route.WATER) }
 }
 
 /** With what the home screen leaves out while it is not set up, so that it can still be found. */
@@ -104,12 +106,14 @@ internal fun ToolsScreen(state: WatchState, core: WatchCore, open: (String) -> U
         action(if (state.ringingPhone) R.string.stop_ringing else R.string.find_iphone, primary = state.ringingPhone, icon = R.drawable.ic_find_phone) { core.ringPhone(!state.ringingPhone) }
         action(R.string.camera, icon = R.drawable.ic_camera) { open(Route.CAMERA) }
     }
+    action(R.string.compass, icon = R.drawable.ic_compass) { open(Route.COMPASS) }
     action(R.string.flashlight, icon = R.drawable.ic_flashlight) { open(Route.FLASHLIGHT) }
     action(R.string.calculator, icon = R.drawable.ic_calculator) { open(Route.CALCULATOR) }
     action(R.string.voice_notes, icon = R.drawable.ic_mic) { open(Route.NOTES) }
     action(R.string.login_codes, icon = R.drawable.ic_key) { open(Route.LOGIN_CODES) }
     action(R.string.computer, icon = R.drawable.ic_computer) { open(Route.REMOTE) }
     if (state.weather?.isFresh(System.currentTimeMillis()) != true) action(R.string.weather, icon = R.drawable.ic_cloud) { open(Route.WEATHER) }
+    if (state.lists.isEmpty()) action(R.string.lists, icon = R.drawable.ic_list) { open(Route.LISTS) }
     if (state.cards.isEmpty()) action(R.string.cards_short, icon = R.drawable.ic_card) { open(Route.CARDS) }
     if (state.mail.state == MailList.State.NOT_SET_UP) action(R.string.mail, icon = R.drawable.ic_mail) { open(Route.MAILS) }
     if (state.assistants.isEmpty()) action(R.string.assistant, icon = R.drawable.ic_assistant) { open(Route.ASSISTANTS) }
@@ -121,11 +125,12 @@ private fun TransformingLazyColumnScope.statusLine(state: WatchState) = item {
     val color = if (ready) Green else if (state.paired || state.link == LinkStateMachine.State.LIMITED) Orange else Quiet
     val battery = state.phoneBattery?.let { stringResource(if (state.phoneCharging) R.string.phone_charging else R.string.phone_battery, it) }
     val connection = stringResource(status(state))
-    val description = listOfNotNull(connection, battery).joinToString()
+    val quiet = if (state.quiet.active) stringResource(R.string.quiet) else null
+    val description = listOfNotNull(connection, battery, quiet).joinToString()
     Row(bare().padding(vertical = 4.dp).clearAndSetSemantics { contentDescription = description }, Arrangement.Center, Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
         Spacer(Modifier.size(6.dp))
-        Text(if (ready && battery != null) battery else connection, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(if (ready && battery != null) battery else connection, quiet).joinToString(" · "), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -77,6 +77,9 @@ android {
     }
 }
 
+// The screens are drawn in an activity that only the debug build has.
+androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) { it.hostTests.values.forEach { tests -> tests.enable = false } }
+
 kotlin.compilerOptions {
     jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     allWarningsAsErrors = true

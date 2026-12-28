@@ -6,6 +6,8 @@ public enum HealthKind: Int, CaseIterable, Sendable, Codable {
     /// Recorded by WearSync itself, with its details.
     case recordedWorkout
     case vo2Max, respiratoryRate
+    /// In minutes, and in millilitres: what the wearer told the watch.
+    case mindfulness, water
 
     var bit: UInt32 { 1 << UInt32(rawValue - 1) }
 

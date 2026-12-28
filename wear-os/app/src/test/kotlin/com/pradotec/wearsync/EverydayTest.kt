@@ -32,4 +32,24 @@ class EverydayTest {
         assertEquals(null, times(at(24, 19))[ReminderTime.TONIGHT])
         assertEquals(at(25, 0, 30), times(at(24, 23, 30))[ReminderTime.IN_AN_HOUR])
     }
+
+    @Test
+    fun `the clock of the watch is compared to that of the iPhone`() {
+        val zone = java.time.ZoneId.of("Europe/Paris")
+        val now = 1_800_000_000_000
+        fun verdict(gapMs: Long, offset: Int) = ClockCheck.verdict(com.pradotec.wearsync.protocol.PhoneClock(now + gapMs, offset), now, zone)
+        assertEquals(ClockCheck.Verdict.RIGHT, verdict(-3_000, 3_600))
+        assertEquals(ClockCheck.Verdict.TIME, verdict(-100_000, 3_600))
+        assertEquals(ClockCheck.Verdict.ZONE, verdict(0, 0))
+        assertEquals(ClockCheck.Verdict.ZONE, verdict(0, Int.MAX_VALUE))
+    }
+
+    @Test
+    fun `water starts again each day`() {
+        val monday = java.time.LocalDate.of(2026, 12, 28)
+        val drunk = Water().plus(200, monday).plus(330, monday)
+        assertEquals(530, drunk.today(monday))
+        assertEquals(0, drunk.today(monday.plusDays(1)))
+        assertEquals(200, drunk.plus(200, monday.plusDays(1)).millilitres)
+    }
 }

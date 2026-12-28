@@ -15,7 +15,7 @@ struct DevicesView: View {
             }
             if let error = link.lastError { Section { ErrorBanner(message: error) } }
         }
-        .navigationTitle("Devices")
+        .navigationTitle("Watch")
         .confirmationDialog("Forget this watch?", isPresented: $confirmsForget, titleVisibility: .visible) {
             Button("Forget watch", role: .destructive) { model.forgetWatch() }
         } message: {

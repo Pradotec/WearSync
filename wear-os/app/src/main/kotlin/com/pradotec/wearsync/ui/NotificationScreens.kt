@@ -67,6 +67,7 @@ internal fun NotificationsScreen(state: WatchState, core: WatchCore, open: (Int)
             header(R.string.earlier)
             items(state.history, key = { "past-${it.id}" }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
         }
+        toggle(state.quiet.here, R.string.quiet, R.string.quiet_detail, change = core::setQuiet)
     }
     Confirm(asking, R.string.clear_all_question, R.string.clear_all_detail, { asking = false }) { core.clearNotifications() }
 }
@@ -126,13 +127,14 @@ internal fun NotificationScreen(item: InboxItem?, state: WatchState, core: Watch
         if (!notification.isCall) {
             val until = state.mutedApps[notification.appId]?.takeIf { it > System.currentTimeMillis() }
             if (until != null) {
-                note { stringResource(R.string.muted_until, item.appName, DateUtils.formatDateTime(context, until, DateUtils.FORMAT_SHOW_TIME)) }
+                note { if (until == Long.MAX_VALUE) stringResource(R.string.muted_always, item.appName) else stringResource(R.string.muted_until, item.appName, DateUtils.formatDateTime(context, until, DateUtils.FORMAT_SHOW_TIME)) }
                 action(R.string.unmute, icon = R.drawable.ic_bell) { core.mute(notification.appId, null) }
             } else {
                 action(R.string.mute_hour, icon = R.drawable.ic_bell_off) { core.mute(notification.appId, System.currentTimeMillis() + DateUtils.HOUR_IN_MILLIS) }
                 action(R.string.mute_today, icon = R.drawable.ic_bell_off) {
                     core.mute(notification.appId, LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())
                 }
+                action(R.string.mute_always, icon = R.drawable.ic_bell_off) { core.mute(notification.appId, Long.MAX_VALUE) }
             }
         }
     }

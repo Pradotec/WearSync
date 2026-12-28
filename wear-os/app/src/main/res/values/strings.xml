@@ -513,6 +513,52 @@
     <string name="flashlight">Flashlight</string>
     <string name="calculator">Calculator</string>
     <string name="no_result">No result</string>
+    <string name="lists">Lists</string>
+    <string name="lists_empty">On the iPhone, turn on “Show on watch” for the calendar: your lists from Reminders come with it.</string>
+    <string name="all_done">All done</string>
+    <string name="ticked_later">Ticked here, it leaves the iPhone when it is back.</string>
+    <string name="water">Water</string>
+    <string name="litres">%1$.2f L</string>
+    <string name="water_today">today</string>
+    <string name="glass">Glass</string>
+    <string name="bottle">Small bottle</string>
+    <string name="big_bottle">Bottle</string>
+    <string name="compass">Compass</string>
+    <string name="no_compass">This watch has no compass.</string>
+    <string name="place_kept">Place kept</string>
+    <string name="place_metres">%1$d m away</string>
+    <string name="place_kilometres">%1$.1f km away</string>
+    <string name="forget_place">Forget it</string>
+    <string name="keep_place">Remember here</string>
+    <string name="quiet">Quiet</string>
+    <string name="quiet_detail">Notifications do not vibrate; calls do</string>
+    <string name="mute_always">Always mute</string>
+    <string name="muted_always">%1$s does not vibrate.</string>
+    <string name="wrong_time_title">Is the watch on time?</string>
+    <string name="wrong_time">Its clock differs from the iPhone’s. Set it, or connect the watch to Wi-Fi: alarms and health data depend on it.</string>
+    <string name="wrong_zone">Its time zone differs from the iPhone’s.</string>
+    <string name="rain_now">It is raining</string>
+    <string name="rain_soon">Rain in %1$d min</string>
+    <string name="weather_today">Today</string>
+    <string name="sun">Sun</string>
+    <string name="wind">Wind</string>
+    <string name="wind_speed">%1$d km/h</string>
+    <string name="wind_gusts">%1$d km/h, gusts %2$d</string>
+    <string name="uv">UV index</string>
+    <plurals name="to_do">
+        <item quantity="one">%1$d to do</item>
+        <item quantity="other">%1$d to do</item>
+    </plurals>
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SW</item>
+        <item>W</item>
+        <item>NW</item>
+    </string-array>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

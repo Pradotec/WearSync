@@ -133,6 +133,10 @@ internal object Route {
     const val FITNESS = "fitness"
     const val TOOLS = "tools"
     const val CLOCK = "clock"
+    const val LISTS = "lists"
+    const val TASKS = "tasks"
+    const val WATER = "water"
+    const val COMPASS = "compass"
     const val TIMERS = "timers"
     const val ALARMS = "alarms"
     const val ALARM = "alarm"
@@ -203,7 +207,7 @@ fun WatchApp(
             }
             composable(Route.PAIRING) { PairingScreen(state, core) { navigation.popBackStack() } }
             composable(Route.HEALTH) { HealthScreen(state, missingHealth.isNotEmpty(), core, navigation::navigate) }
-            composable(Route.BREATHE) { BreatheScreen() }
+            composable(Route.BREATHE) { BreatheScreen(core) }
             composable(Route.REMINDERS) { RemindersScreen(state, core) }
             composable(Route.HEART) { HeartScreen(heartAllowed) { navigation.navigate(Route.HEALTH_SYNC) } }
             composable(Route.NEW_REMINDER) { NewReminderScreen(state, core) }
@@ -237,6 +241,10 @@ fun WatchApp(
             composable(Route.ASSISTANTS) { AssistantsScreen(state) { navigation.navigate("${Route.TALK}/$it") } }
             composable("${Route.TALK}/{code}") { entry -> TalkScreen(entry.arguments?.getString("code")?.toIntOrNull(), state, core) }
             composable(Route.FITNESS) { FitnessScreen(navigation::navigate) }
+            composable(Route.LISTS) { ListsScreen(state) { navigation.navigate("${Route.TASKS}/$it") } }
+            composable("${Route.TASKS}/{index}") { TasksScreen(it.arguments?.getString("index")?.toIntOrNull(), state, core) }
+            composable(Route.WATER) { WaterScreen(state, core) }
+            composable(Route.COMPASS) { CompassScreen(state, core) }
             composable(Route.CLOCK) { ClockScreen(state.clock, navigation::navigate) }
             composable(Route.TIMERS) { TimersScreen(state.clock, core.clock) }
             composable(Route.ALARMS) { AlarmsScreen(state.clock, core.clock) { navigation.navigate("${Route.ALARM}/$it") } }
@@ -397,6 +405,8 @@ private fun label(kind: HealthKind): Int = when (kind) {
     HealthKind.OXYGEN_SATURATION -> R.string.blood_oxygen
     HealthKind.VO2_MAX -> R.string.vo2_max
     HealthKind.RESPIRATORY_RATE -> R.string.respiratory_rate
+    HealthKind.MINDFULNESS -> R.string.breathe
+    HealthKind.WATER -> R.string.water
     HealthKind.SLEEP -> R.string.sleep
     HealthKind.WORKOUT, HealthKind.RECORDED_WORKOUT -> R.string.workouts
 }
@@ -448,6 +458,7 @@ private fun startOfDay(atMs: Long): Long =
 private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) {
     var asking by remember { mutableStateOf(false) }
     ListScreen(R.string.settings) {
+        toggle(state.quiet.here, R.string.quiet, R.string.quiet_detail, change = core::setQuiet)
         toggle(state.separationAlert, R.string.separation_alert, R.string.separation_detail, change = core::setSeparationAlert)
         toggle(state.batteryAlert, R.string.battery_alert, R.string.battery_alert_detail, change = core::setBatteryAlert)
         action(R.string.check) { open(Route.CHECK) }

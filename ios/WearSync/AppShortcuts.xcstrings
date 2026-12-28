@@ -22,6 +22,39 @@
           }
         }
       }
+    },
+    "Start a timer on my watch with ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lance un minuteur sur ma montre avec ${applicationName}"
+          }
+        }
+      }
+    },
+    "Show a text on my watch with ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche un texte sur ma montre avec ${applicationName}"
+          }
+        }
+      }
+    },
+    "Quiet my watch with ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mets ma montre en silence avec ${applicationName}"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

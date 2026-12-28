@@ -501,6 +501,52 @@
     <string name="flashlight">Lampe torche</string>
     <string name="calculator">Calculatrice</string>
     <string name="no_result">Impossible</string>
+    <string name="lists">Listes</string>
+    <string name="lists_empty">Sur l’iPhone, activez l’agenda sur la montre : vos listes de l’app Rappels viennent avec.</string>
+    <string name="all_done">Tout est fait</string>
+    <string name="ticked_later">Coché ici, c’est retiré de l’iPhone à son retour.</string>
+    <string name="water">Eau</string>
+    <string name="litres">%1$.2f L</string>
+    <string name="water_today">aujourd’hui</string>
+    <string name="glass">Verre</string>
+    <string name="bottle">Petite bouteille</string>
+    <string name="big_bottle">Bouteille</string>
+    <string name="compass">Boussole</string>
+    <string name="no_compass">Cette montre n’a pas de boussole.</string>
+    <string name="place_kept">Lieu mémorisé</string>
+    <string name="place_metres">À %1$d m</string>
+    <string name="place_kilometres">À %1$.1f km</string>
+    <string name="forget_place">Oublier</string>
+    <string name="keep_place">Mémoriser ici</string>
+    <string name="quiet">Silence</string>
+    <string name="quiet_detail">Les notifications ne vibrent pas, les appels si</string>
+    <string name="mute_always">Toujours en silence</string>
+    <string name="muted_always">%1$s ne vibre pas.</string>
+    <string name="wrong_time_title">La montre est-elle à l’heure ?</string>
+    <string name="wrong_time">Son horloge diffère de celle de l’iPhone. Réglez-la, ou connectez la montre au Wi-Fi : les réveils et la santé en dépendent.</string>
+    <string name="wrong_zone">Son fuseau horaire diffère de celui de l’iPhone.</string>
+    <string name="rain_now">Il pleut</string>
+    <string name="rain_soon">Pluie dans %1$d min</string>
+    <string name="weather_today">Aujourd’hui</string>
+    <string name="sun">Soleil</string>
+    <string name="wind">Vent</string>
+    <string name="wind_speed">%1$d km/h</string>
+    <string name="wind_gusts">%1$d km/h, rafales %2$d</string>
+    <string name="uv">Indice UV</string>
+    <plurals name="to_do">
+        <item quantity="one">%1$d à faire</item>
+        <item quantity="other">%1$d à faire</item>
+    </plurals>
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SO</item>
+        <item>O</item>
+        <item>NO</item>
+    </string-array>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.text.util.LocalePreferences
+import androidx.compose.ui.semantics.semantics
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
@@ -43,12 +45,20 @@ internal fun WeatherScreen(state: WatchState, core: WatchCore) {
         }
         item { Text(stringResource(sky(weather.code)), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium) }
         note { stringResource(R.string.feels_like, degrees(weather.apparent)) }
+        val today = weather.today
+        today?.rainIn?.let { minutes -> line(style = { MaterialTheme.typography.titleSmall }) { if (minutes == 0) stringResource(R.string.rain_now) else stringResource(R.string.rain_soon, minutes) } }
         val hours = weather.hours.filter { it.startMs > now - DateUtils.HOUR_IN_MILLIS }.take(HOURS)
         if (hours.isNotEmpty()) header(R.string.next_hours)
         items(hours) { Line(bare(), clock(context, it.startMs), symbol(it.code, it.isDay), it.code, degrees(it.temperature), it.rain) }
         val days = weather.days.filter { it.noonMs > now - DateUtils.DAY_IN_MILLIS / 2 }
         if (days.isNotEmpty()) header(R.string.next_days)
         items(days) { Line(bare(), weekday(context, it.noonMs), symbol(it.code), it.code, "${degrees(it.low)} / ${degrees(it.high)}", it.rain) }
+        if (today != null) {
+            header(R.string.weather_today)
+            if (today.sunriseMs > 0 && today.sunsetMs > 0) fact(R.string.sun) { "${clock(context, today.sunriseMs)} – ${clock(context, today.sunsetMs)}" }
+            today.wind?.let { wind -> fact(R.string.wind) { today.gusts?.takeIf { it > wind }?.let { stringResource(R.string.wind_gusts, wind, it) } ?: stringResource(R.string.wind_speed, wind) } }
+            today.uv?.let { uv -> fact(R.string.uv) { "${(uv / 10.0).roundToInt()}" } }
+        }
         note { stringResource(R.string.weather_from, clock(context, weather.atMs)) }
     }
 }
@@ -61,6 +71,13 @@ private fun Line(modifier: Modifier, time: String, symbol: String, code: Int, te
         Text(time, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(symbol + (rain?.takeIf { it >= 10 }?.let { " $it%" }.orEmpty()), Modifier.weight(1.2f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         Text(temperature, Modifier.weight(1.2f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private fun TransformingLazyColumnScope.fact(@StringRes name: Int, value: @Composable () -> String) = item {
+    Row(bare().padding(horizontal = 16.dp, vertical = 4.dp).semantics(mergeDescendants = true) {}, Arrangement.SpaceBetween) {
+        Text(stringResource(name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value(), style = MaterialTheme.typography.bodyMedium)
     }
 }
 

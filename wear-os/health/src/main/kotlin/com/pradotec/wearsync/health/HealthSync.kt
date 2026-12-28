@@ -105,7 +105,7 @@ class HealthSync(
         },
     )
 
-    private var status = HealthStatus(emptySet(), emptySet(), SleepSource.NONE, 0)
+    private var status = HealthStatus(TOLD, TOLD, SleepSource.NONE, 0)
     private var wanted: Set<HealthKind>? = null
     private var outstanding: Long? = null
     private var job: Job? = null
@@ -161,6 +161,13 @@ class HealthSync(
     fun onDisconnected() = run("disconnection") {
         wanted = null
         outstanding = null
+    }
+
+    /** What the wearer tells the watch, such as a session of breathing or a glass of water. */
+    fun record(kind: HealthKind, item: Quantity) = run("record") {
+        store(kind, listOf(item))
+        report()
+        sendNext()
     }
 
     fun setReminders(settings: ReminderSettings) = run("reminders") {
@@ -258,8 +265,8 @@ class HealthSync(
         val connect = if (importer.available) HealthConnectImporter.TYPES.keys else emptySet()
         val permitted = importer.permitted()
         status = HealthStatus(
-            available = supported.keys + connect + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() }) + listOfNotNull(HealthKind.SLEEP.takeIf { knowsSleep }),
-            permitted = allowed.keys + permitted + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() && isGranted(VO2_MAX_PERMISSION) }) + listOfNotNull(HealthKind.SLEEP.takeIf { maySleep }),
+            available = supported.keys + connect + TOLD + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() }) + listOfNotNull(HealthKind.SLEEP.takeIf { knowsSleep }),
+            permitted = allowed.keys + permitted + TOLD + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() && isGranted(VO2_MAX_PERMISSION) }) + listOfNotNull(HealthKind.SLEEP.takeIf { maySleep }),
             sleep = if (maySleep) SleepSource.SYSTEM_STATE else SleepSource.NONE,
             pending = 0,
         )
@@ -354,6 +361,9 @@ class HealthSync(
     class PassiveListenerServiceClass(val value: Class<out PassiveListenerService>)
 
     companion object {
+        /** These need no sensor and no permission. */
+        private val TOLD = setOf(HealthKind.MINDFULNESS, HealthKind.WATER)
+
         private const val IMPORT_INTERVAL_MS = 30 * 60_000L
         private const val RETENTION_MS = 30L * 24 * 3_600_000
         private const val MAX_BATCH = 300

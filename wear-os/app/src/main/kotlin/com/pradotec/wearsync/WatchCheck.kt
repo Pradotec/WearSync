@@ -34,6 +34,7 @@ object WatchCheck {
         val hasWallet: Boolean,
         val hasStore: Boolean,
         val restricted: Boolean,
+        val time: ClockCheck.Verdict = ClockCheck.Verdict.RIGHT,
     )
 
     data class Verdict(@param:StringRes val title: Int, val grade: Grade, @param:StringRes val text: Int)
@@ -63,6 +64,12 @@ object WatchCheck {
         },
         if (facts.hasStore) Verdict(R.string.check_store, Grade.GOOD, R.string.check_store_good) else Verdict(R.string.check_store, Grade.MISSING, R.string.check_store_missing),
         if (facts.restricted) Verdict(R.string.check_background, Grade.MISSING, R.string.check_background_missing) else Verdict(R.string.check_background, Grade.GOOD, R.string.check_background_good),
+    ) + listOfNotNull(
+        when (facts.time) {
+            ClockCheck.Verdict.RIGHT -> null
+            ClockCheck.Verdict.TIME -> Verdict(R.string.wrong_time_title, Grade.PARTIAL, R.string.wrong_time)
+            ClockCheck.Verdict.ZONE -> Verdict(R.string.wrong_time_title, Grade.PARTIAL, R.string.wrong_zone)
+        },
     )
 
     private fun notifications(facts: Facts): Verdict {
@@ -111,6 +118,7 @@ object WatchCheck {
             hasWallet = packages.getLaunchIntentForPackage(GOOGLE_WALLET) != null,
             hasStore = packages.getLaunchIntentForPackage(PLAY_STORE) != null,
             restricted = context.getSystemService(ActivityManager::class.java).isBackgroundRestricted,
+            time = state.time,
         )
     }
 

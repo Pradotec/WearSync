@@ -25,10 +25,73 @@ struct WatchBatteryIntent: AppIntent {
     }
 }
 
+struct ShowOnWatchIntent: AppIntent {
+    static let title: LocalizedStringResource = "Show on my watch"
+    static let description = IntentDescription("Shows a text on the watch, which vibrates.")
+
+    @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true)) var text: String
+    @Parameter(title: "Title", default: "") var header: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Show \(\.$text) on my watch") { \.$header } }
+
+    @MainActor func perform() async throws -> some IntentResult {
+        try await AppModel.connected().show(text, title: header)
+        return .result()
+    }
+}
+
+struct StartWatchTimerIntent: AppIntent {
+    static let title: LocalizedStringResource = "Start a timer on my watch"
+    static let description = IntentDescription("The watch rings at the end, even without the iPhone.")
+
+    @Parameter(title: "Minutes", default: 5, inclusiveRange: (1, 1440)) var minutes: Int
+
+    static var parameterSummary: some ParameterSummary { Summary("Start a timer of \(\.$minutes) minutes on my watch") }
+
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        try await AppModel.connected().startTimer(seconds: minutes * 60)
+        return .result(dialog: "\(minutes) minutes on your watch.")
+    }
+}
+
+struct QuietWatchIntent: AppIntent {
+    static let title: LocalizedStringResource = "Quiet watch"
+    static let description = IntentDescription("Notifications arrive on the watch without vibrating. Calls still ring.")
+
+    @Parameter(title: "Quiet", default: true) var quiet: Bool
+
+    /// Kept for later when the watch is away.
+    @MainActor func perform() async throws -> some IntentResult {
+        guard let model = AppModel.running else { throw WatchUnavailable.notPaired }
+        model.isQuiet = quiet
+        return .result()
+    }
+}
+
+/// In iOS Settings > Focus, the watch can follow a Focus. iOS runs it again with the default value when the Focus ends.
+struct WatchFocusFilter: SetFocusFilterIntent {
+    static let title: LocalizedStringResource = "Quiet watch"
+    static let description: IntentDescription? = IntentDescription("Notifications arrive on the watch without vibrating. Calls still ring.")
+
+    @Parameter(title: "Quiet", default: false) var quiet: Bool
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: quiet ? "The watch does not vibrate" : "The watch vibrates")
+    }
+
+    @MainActor func perform() async throws -> some IntentResult {
+        AppModel.running?.isQuiet = quiet
+        return .result()
+    }
+}
+
 struct WearSyncShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: RingWatchIntent(), phrases: ["Ring my watch with \(.applicationName)"], shortTitle: "Ring my watch", systemImageName: "bell.and.waves.left.and.right")
         AppShortcut(intent: WatchBatteryIntent(), phrases: ["Watch battery with \(.applicationName)"], shortTitle: "Watch battery", systemImageName: "battery.75percent")
+        AppShortcut(intent: StartWatchTimerIntent(), phrases: ["Start a timer on my watch with \(.applicationName)"], shortTitle: "Watch timer", systemImageName: "timer")
+        AppShortcut(intent: ShowOnWatchIntent(), phrases: ["Show a text on my watch with \(.applicationName)"], shortTitle: "Show on my watch", systemImageName: "text.bubble")
+        AppShortcut(intent: QuietWatchIntent(), phrases: ["Quiet my watch with \(.applicationName)"], shortTitle: "Quiet watch", systemImageName: "bell.slash")
     }
 }
 

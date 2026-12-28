@@ -19,6 +19,8 @@ final class HealthWriter {
         .oxygenSaturation: HKQuantityType(.oxygenSaturation),
         .vo2Max: HKQuantityType(.vo2Max),
         .respiratoryRate: HKQuantityType(.respiratoryRate),
+        .mindfulness: HKCategoryType(.mindfulSession),
+        .water: HKQuantityType(.dietaryWater),
         .sleep: HKCategoryType(.sleepAnalysis),
         .workout: HKObjectType.workoutType(),
         .recordedWorkout: HKObjectType.workoutType(),
@@ -54,6 +56,9 @@ final class HealthWriter {
     /// Throws when Apple Health did not save the batch, for example while the iPhone is locked.
     func save(_ batch: HealthBatch, from device: HKDevice) async throws {
         switch batch.records {
+        case .quantities(.mindfulness, let items):
+            let sessions = Self.mindfulness(items, device: device)
+            if !sessions.isEmpty { try await store.save(sessions) }
         case .quantities(let kind, let items):
             let samples = Self.samples(kind, items, device: device)
             if !samples.isEmpty { try await store.save(samples) }
@@ -71,6 +76,15 @@ final class HealthWriter {
     static func samples(_ kind: HealthKind, _ items: [Quantity], device: HKDevice) -> [HKQuantitySample] {
         guard let type = types[kind] as? HKQuantityType, let unit = unit(kind) else { return [] }
         return samples(type, unit, "\(kind.rawValue)", items, device: device)
+    }
+
+    static func mindfulness(_ items: [Quantity], device: HKDevice) -> [HKCategorySample] {
+        items.filter { $0.end > $0.start }.map { item in
+            HKCategorySample(
+                type: HKCategoryType(.mindfulSession), value: HKCategoryValue.notApplicable.rawValue, start: date(item.start), end: date(item.end), device: device,
+                metadata: [HKMetadataKeySyncIdentifier: "wearsync-\(HealthKind.mindfulness.rawValue)-\(item.start)-\(item.end)", HKMetadataKeySyncVersion: 1]
+            )
+        }
     }
 
     private static func samples(_ type: HKQuantityType, _ unit: HKUnit, _ name: String, _ items: [Quantity], device: HKDevice) -> [HKQuantitySample] {
@@ -139,7 +153,8 @@ final class HealthWriter {
         case .distance: .meter()
         case .activeEnergy: .kilocalorie()
         case .oxygenSaturation: .percent()
-        case .sleep, .workout, .recordedWorkout: nil
+        case .water: .literUnit(with: .milli)
+        case .mindfulness, .sleep, .workout, .recordedWorkout: nil
         }
     }
 

@@ -8,7 +8,7 @@ final class WearSyncUITests: XCTestCase {
     private func launch(_ arguments: String...) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + arguments
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR", "-hasSeenWelcome", "YES"] + arguments
         app.launch()
         return app
     }
@@ -18,6 +18,28 @@ final class WearSyncUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// A feature, whose label also says its state.
+    private func row(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        if !found.waitForExistence(timeout: 5) || !found.isHittable { app.swipeUp() }
+        return found
+    }
+
+    func testWelcome() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR", "-hasSeenWelcome", "NO"]
+        app.launch()
+        for page in 1...3 {
+            XCTAssertTrue(app.buttons["Continuer"].waitForExistence(timeout: 30))
+            picture("30-welcome-\(page)")
+            app.buttons["Continuer"].tap()
+        }
+        XCTAssertTrue(app.buttons["Commencer"].waitForExistence(timeout: 10))
+        picture("30-welcome-4")
+        app.buttons["Commencer"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Accueil"].waitForExistence(timeout: 10))
     }
 
     private func open(_ tab: String, in app: XCUIApplication) {
@@ -31,13 +53,17 @@ final class WearSyncUITests: XCTestCase {
         picture("01-home")
         app.buttons["Connecter l’app Santé"].tap()
         XCTAssertTrue(app.navigationBars["Santé"].waitForExistence(timeout: 5))
-        for (number, tab) in ["Appareils", "Notifications", "Santé", "Réglages"].enumerated() {
+        for (number, tab) in ["Fonctions", "Notifications", "Santé", "Réglages"].enumerated() {
             open(tab, in: app)
             picture("0\(number + 2)-\(tab)")
             app.swipeUp()
             picture("0\(number + 2)-\(tab)-more")
         }
         app.swipeUp()
+        app.buttons["Montre"].tap()
+        XCTAssertTrue(app.buttons["Rechercher des montres"].waitForExistence(timeout: 5))
+        picture("06-watch")
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Diagnostic"].tap()
         XCTAssertTrue(app.navigationBars["Diagnostic"].waitForExistence(timeout: 5))
         picture("06-diagnostics")
@@ -80,8 +106,9 @@ final class WearSyncUITests: XCTestCase {
     /// For AgendaStoreTests.
     func testAgendaAsksForAccess() {
         let app = launch()
-        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
-        open("Réglages", in: app)
+        XCTAssertTrue(app.tabBars.buttons["Fonctions"].waitForExistence(timeout: 30))
+        open("Fonctions", in: app)
+        row("Agenda et listes", in: app).tap()
         // A tap may be lost while the simulator is still busy.
         for _ in 0..<3 where !springboard.alerts.firstMatch.exists {
             app.switches["Afficher sur la montre"].switches.firstMatch.tap()
@@ -102,9 +129,9 @@ final class WearSyncUITests: XCTestCase {
 
     func testCardsAreAdded() {
         let app = launch()
-        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
-        open("Réglages", in: app)
-        app.buttons["Cartes et billets"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Fonctions"].waitForExistence(timeout: 30))
+        open("Fonctions", in: app)
+        row("Cartes et billets", in: app).tap()
         app.buttons["Ajouter une carte"].tap()
         let name = app.textFields["Nom"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
@@ -120,23 +147,23 @@ final class WearSyncUITests: XCTestCase {
 
     func testRoutesOpen() {
         let app = launch()
-        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
-        open("Réglages", in: app)
-        app.buttons["Itinéraires"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Fonctions"].waitForExistence(timeout: 30))
+        open("Fonctions", in: app)
+        row("Itinéraires", in: app).tap()
         XCTAssertTrue(app.buttons["Ajouter un fichier GPX"].waitForExistence(timeout: 10))
         picture("23-routes")
         app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["Notes vocales"].tap()
+        row("Notes vocales", in: app).tap()
         XCTAssertTrue(app.navigationBars["Notes vocales"].waitForExistence(timeout: 10))
         picture("24-voice-notes")
         app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["Mails"].tap()
+        row("Mails", in: app).tap()
         app.buttons["Ajouter un compte"].tap()
         XCTAssertTrue(app.textFields["Adresse mail"].waitForExistence(timeout: 10))
         picture("26-mail")
         app.buttons["Annuler"].tap()
         app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["Assistants"].tap()
+        row("Assistants", in: app).tap()
         XCTAssertTrue(app.secureTextFields["Clé d’API"].firstMatch.waitForExistence(timeout: 10))
         picture("27-assistants")
     }
@@ -145,9 +172,9 @@ final class WearSyncUITests: XCTestCase {
     func testHomeAssistant() throws {
         guard let address = ProcessInfo.processInfo.environment["HOME_ADDRESS"] else { throw XCTSkip("no server") }
         let app = launch()
-        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
-        open("Réglages", in: app)
-        app.buttons["Home Assistant"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Fonctions"].waitForExistence(timeout: 30))
+        open("Fonctions", in: app)
+        row("Home Assistant", in: app).tap()
         let field = app.textFields["homeassistant.local"], key = app.secureTextFields["Clé d’accès"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
@@ -170,12 +197,11 @@ final class WearSyncUITests: XCTestCase {
     /// The service may refuse GitHub's machines: either answer must be shown.
     func testWeather() {
         let app = launch()
-        XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
-        open("Réglages", in: app)
+        XCTAssertTrue(app.tabBars.buttons["Fonctions"].waitForExistence(timeout: 30))
+        open("Fonctions", in: app)
+        row("Météo", in: app).tap()
         let toggle = app.switches["Météo sur la montre"]
-        for _ in 0..<4 where !(toggle.exists && toggle.isHittable) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
-        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         toggle.switches.firstMatch.tap()
         let alert = springboard.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "iOS did not ask for the location")
@@ -209,7 +235,7 @@ final class WearSyncUITests: XCTestCase {
         let app = launch("-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL")
         XCTAssertTrue(app.tabBars.buttons["Accueil"].waitForExistence(timeout: 30))
         picture("20-large-home")
-        for (number, tab) in ["Appareils", "Notifications", "Santé", "Réglages"].enumerated() {
+        for (number, tab) in ["Fonctions", "Notifications", "Santé", "Réglages"].enumerated() {
             open(tab, in: app)
             picture("2\(number + 1)-large-\(tab)")
         }

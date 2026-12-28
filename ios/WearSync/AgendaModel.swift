@@ -50,7 +50,10 @@ final class AgendaModel {
     func sync() {
         access = AgendaReader.access
         update?.cancel()
-        guard isEnabled else { return send(.agenda, Agenda().encoded()) }
+        guard isEnabled else {
+            send(.lists, TaskList.encode([]))
+            return send(.agenda, Agenda().encoded())
+        }
         update = Task {
             // One change in Calendar arrives as several notifications.
             try? await Task.sleep(for: .seconds(1))
@@ -59,6 +62,9 @@ final class AgendaModel {
             guard !Task.isCancelled, isEnabled else { return }
             lastRead = .now
             send(.agenda, agenda.encoded())
+            let lists = await reader.lists()
+            guard !Task.isCancelled, isEnabled else { return }
+            send(.lists, TaskList.encode(lists))
             log.add("agenda sent: \(agenda.items.count)")
         }
     }
@@ -123,6 +129,21 @@ actor AgendaReader {
         var items = access.events ? events(from: now, to: end) : []
         if access.reminders { items += await reminders(until: end) }
         return Agenda(items, today: Calendar.current.startOfDay(for: now))
+    }
+
+    /// Everything left to do, list by list, in the order of the Reminders app.
+    func lists() async -> [TaskList] {
+        guard Self.access.reminders else { return [] }
+        let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
+        let found: [String: [TaskList.Item]] = await withCheckedContinuation { done in
+            store.fetchReminders(matching: predicate) { @Sendable reminders in
+                let items = (reminders ?? []).map { ($0.calendar.calendarIdentifier, TaskList.Item(id: $0.calendarItemIdentifier, title: $0.title ?? "")) }
+                done.resume(returning: Dictionary(grouping: items, by: \.0).mapValues { $0.map(\.1) })
+            }
+        }
+        return store.calendars(for: .reminder).compactMap { calendar in
+            found[calendar.calendarIdentifier].map { TaskList(name: calendar.title, items: $0) }
+        }
     }
 
     func complete(_ id: String) -> Bool {

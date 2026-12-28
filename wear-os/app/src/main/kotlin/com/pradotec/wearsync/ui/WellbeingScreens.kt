@@ -98,11 +98,13 @@ internal fun HeartScreen(allowed: Boolean, openAccess: () -> Unit) {
 
 /** Slow breathing, out longer than in, guided by a circle and by vibrations: it works with closed eyes. */
 @Composable
-internal fun BreatheScreen() {
+internal fun BreatheScreen(core: WatchCore) {
     var minutes by remember { mutableStateOf<Int?>(null) }
     var done by remember { mutableStateOf(false) }
     val chosen = minutes
+    val began = remember(chosen) { System.currentTimeMillis() }
     if (chosen != null) return Breathing(chosen) {
+        core.breathed(began, System.currentTimeMillis())
         done = true
         minutes = null
     }

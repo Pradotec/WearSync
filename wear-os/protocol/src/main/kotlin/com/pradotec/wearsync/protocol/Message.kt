@@ -47,6 +47,8 @@ object MessageType {
     const val NOTIFICATION_SETTINGS = 0x0050
     const val NOTIFICATION_APPS = 0x0051
     const val QUICK_REPLIES = 0x0052
+    const val QUIET = 0x0053
+    const val CLOCK = 0x0054
     const val LINK_STATUS = 0x0060
     const val WATCH_REPORT = 0x0061
     const val WATCH_REPORT_REQUEST = 0x0062
@@ -68,6 +70,7 @@ object MessageType {
     const val HOME_COMMAND = 0x0089
     const val HOME_REQUEST = 0x008A
     const val ROUTES = 0x008B
+    const val LISTS = 0x008C
     const val CAMERA_STATUS = 0x0090
     const val CAMERA_FRAME = 0x0091
     const val CAMERA_FRAME_REQUEST = 0x0092
@@ -86,6 +89,8 @@ object MessageType {
     const val MAIL_ACTION = 0x00C4
     const val MAIL_REPLY = 0x00C5
     const val MAIL_DONE = 0x00C6
+    const val SHOW_TEXT = 0x00D0
+    const val TIMER_START = 0x00D1
 }
 
 /** Payloads may grow at the end in later versions, so decoders ignore trailing bytes. */

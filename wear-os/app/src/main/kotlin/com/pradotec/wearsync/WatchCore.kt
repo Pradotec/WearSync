@@ -75,7 +75,11 @@ import com.pradotec.wearsync.protocol.Message
 import com.pradotec.wearsync.protocol.MessageType
 import com.pradotec.wearsync.protocol.NotificationSettings
 import com.pradotec.wearsync.protocol.Packet
+import com.pradotec.wearsync.protocol.PhoneClock
+import com.pradotec.wearsync.protocol.Quantity
 import com.pradotec.wearsync.protocol.QuickReplies
+import com.pradotec.wearsync.protocol.ShownText
+import com.pradotec.wearsync.protocol.TaskList
 import com.pradotec.wearsync.protocol.Reassembler
 import com.pradotec.wearsync.protocol.SecureChannel
 import com.pradotec.wearsync.protocol.WireException
@@ -85,6 +89,7 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.IOException
 import java.text.Collator
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.Executors
 
 /** The last answer given to a message. */
@@ -166,6 +171,12 @@ data class WatchState(
     /** Null until the iPhone app says something about its camera. */
     val camera: CameraStatus? = null,
     val clock: ClockState = ClockState(),
+    val lists: List<TaskList> = emptyList(),
+    val quiet: Quiet = Quiet(),
+    val water: Water = Water(),
+    val place: Place? = null,
+    /** Compared to that of the iPhone. */
+    val time: ClockCheck.Verdict = ClockCheck.Verdict.RIGHT,
 )
 
 /** Something read from the iPhone on demand. */
@@ -294,7 +305,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val cameraFrame: StateFlow<Bitmap?> = mutableFrame
 
     init {
-        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, routes = storage.routes, followed = storage.followedRoute, reminders = storage.reminders, mutedApps = storage.mutedApps, batteryAlert = storage.batteryAlert, quickReplies = quickReplies()) } }
+        handler.post { update { it.copy(settings = storage.settings, paired = isPaired, agenda = storage.agenda, separationAlert = storage.separationAlert, goals = storage.goals, favourites = storage.favourites, healthSummary = storage.healthSummary, weather = storage.weather, cards = storage.cards, loginCodes = storage.loginCodes, routes = storage.routes, followed = storage.followedRoute, reminders = storage.reminders, mutedApps = storage.mutedApps, batteryAlert = storage.batteryAlert, quickReplies = quickReplies(), lists = storage.lists, quiet = storage.quiet, water = storage.water, place = storage.place) } }
         clock.load()
     }
 
@@ -383,11 +394,11 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     /** Only an iPhone app whose user turned the weather on answers. */
     fun requestWeather() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.WEATHER_REQUEST)) }
 
-    /** The iPhone completes it when it is reachable; the next agenda it sends tells whether it could. */
+    /** The iPhone completes it, now or when it is back; the next agenda it sends tells whether it could. */
     fun completeReminder(id: String) = handler.post {
-        if (!channel.isEstablished) return@post
-        perform(channel.send(MessageType.REMINDER_DONE, ByteWriter().string(id).toByteArray()))
+        if (channel.isEstablished) perform(channel.send(MessageType.REMINDER_DONE, ByteWriter().string(id).toByteArray())) else storage.ticked += id
         setAgenda(mutable.value.agenda.without(id))
+        setLists(mutable.value.lists.map { list -> list.copy(items = list.items.filter { it.id != id }) })
     }
 
     fun setGoals(goals: Goals) = handler.post {
@@ -432,6 +443,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     private fun quietened(change: InboxChange): InboxChange {
         if (change !is InboxChange.Post || !change.alert || change.item.notification.isCall) return change
+        if (mutable.value.quiet.active) return change.copy(alert = false)
         val until = mutable.value.mutedApps[change.item.notification.appId] ?: return change
         return change.copy(alert = System.currentTimeMillis() >= until)
     }
@@ -454,6 +466,33 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     }
 
     fun clearWritten() = handler.post { update { if (it.written?.result == null) it else it.copy(written = null) } }
+
+    fun setQuiet(quiet: Boolean) = handler.post { setQuiet(storage.quiet.copy(here = quiet)) }
+
+    private fun setQuiet(quiet: Quiet) {
+        storage.quiet = quiet
+        update { it.copy(quiet = quiet) }
+    }
+
+    fun drink(millilitres: Int) = handler.post {
+        storage.water = mutable.value.water.plus(millilitres)
+        update { it.copy(water = storage.water) }
+        val now = System.currentTimeMillis()
+        health.record(HealthKind.WATER, Quantity(now, now, millilitres.toDouble()))
+    }
+
+    fun breathed(startMs: Long, endMs: Long) = health.record(HealthKind.MINDFULNESS, Quantity(startMs, endMs, (endMs - startMs) / 60_000.0))
+
+    fun keepPlace(place: Place?) = handler.post {
+        storage.place = place
+        update { it.copy(place = place) }
+    }
+
+    private fun setLists(lists: List<TaskList>) {
+        if (lists == mutable.value.lists) return
+        storage.lists = lists
+        update { it.copy(lists = lists) }
+    }
 
     /** Inexact, which needs no permission and lets the watch group its work. */
     private fun scheduleReminders(atMs: Long?) {
@@ -809,6 +848,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 sendStatus()
                 sendHealthStatus()
                 notes.onConnected()
+                storage.ticked.forEach { perform(channel.send(MessageType.REMINDER_DONE, ByteWriter().string(it).toByteArray())) }
+                storage.ticked = emptyList()
             }
         }
     }
@@ -837,6 +878,15 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 val summary = HealthSummary.decode(message.payload)
                 if (summary != mutable.value.healthSummary) storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
+            }
+            MessageType.LISTS -> setLists(TaskList.decodeAll(message.payload))
+            MessageType.QUIET -> setQuiet(storage.quiet.copy(phone = ByteReader(message.payload).u8() == 1))
+            MessageType.SHOW_TEXT -> notifier.show(ShownText.decode(message.payload))
+            MessageType.TIMER_START -> clock.startTimer(ByteReader(message.payload).u32().coerceIn(1, MAX_TIMER_SECONDS) * 1_000)
+            MessageType.CLOCK -> {
+                val verdict = ClockCheck.verdict(PhoneClock.decode(message.payload), System.currentTimeMillis(), ZoneId.systemDefault())
+                if (verdict != mutable.value.time) notifier.wrongTime(verdict)
+                update { it.copy(time = verdict) }
             }
             MessageType.HOME_ITEMS -> Home.decode(message.payload).let { home -> update { it.copy(home = home) } }
             MessageType.ROUTES -> {
@@ -921,7 +971,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
                 favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(), home = Home(), routes = emptyList(), followed = null,
-                quickReplies = quickReplies(), camera = null, assistants = emptyList(), talk = null, mail = MailList(), mailText = null, mailDone = null, mailLoading = false, written = null, mutedApps = emptyMap(), reminderAdded = null,
+                quickReplies = quickReplies(), camera = null, assistants = emptyList(), talk = null, mail = MailList(), mailText = null, mailDone = null, mailLoading = false, written = null, mutedApps = emptyMap(), reminderAdded = null, lists = emptyList(), quiet = storage.quiet, time = ClockCheck.Verdict.RIGHT,
             )
         }
         link.restart()
@@ -1083,6 +1133,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val TRACK_REFRESH_MS = 700L
         const val MAX_KNOWN_APPS = 300
         const val MAX_TURNS = 8
+        const val MAX_TIMER_SECONDS = 86_400L
         /** A little more than the iPhone waits for the service. */
         const val ANSWER_MS = 75_000L
     }

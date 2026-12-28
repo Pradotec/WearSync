@@ -56,6 +56,8 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let notificationSettings = Self(rawValue: 0x0050)
     public static let notificationApps = Self(rawValue: 0x0051)
     public static let quickReplies = Self(rawValue: 0x0052)
+    public static let quiet = Self(rawValue: 0x0053)
+    public static let clock = Self(rawValue: 0x0054)
     public static let linkStatus = Self(rawValue: 0x0060)
     public static let watchReport = Self(rawValue: 0x0061)
     public static let watchReportRequest = Self(rawValue: 0x0062)
@@ -77,6 +79,7 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let homeCommand = Self(rawValue: 0x0089)
     public static let homeRequest = Self(rawValue: 0x008A)
     public static let routes = Self(rawValue: 0x008B)
+    public static let lists = Self(rawValue: 0x008C)
     public static let cameraStatus = Self(rawValue: 0x0090)
     public static let cameraFrame = Self(rawValue: 0x0091)
     public static let cameraFrameRequest = Self(rawValue: 0x0092)
@@ -95,6 +98,8 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let mailAction = Self(rawValue: 0x00C4)
     public static let mailReply = Self(rawValue: 0x00C5)
     public static let mailDone = Self(rawValue: 0x00C6)
+    public static let showText = Self(rawValue: 0x00D0)
+    public static let timerStart = Self(rawValue: 0x00D1)
 }
 
 public struct DeviceInfo: Equatable, Sendable, Codable {

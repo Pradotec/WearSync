@@ -10,53 +10,96 @@ struct DashboardView: View {
         let description = LinkDescription(link)
         ScrollView {
             VStack(spacing: 16) {
-                Card {
-                    HStack(spacing: 16) {
-                        Image(systemName: description.symbol)
-                            .font(.system(size: 34))
-                            .foregroundStyle(description.color)
-                            .contentTransition(.symbolEffect(.replace))
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(description.title).font(.title3.bold())
-                            Text(description.detail).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                    if let watch = link.watch {
-                        Divider()
-                        LabeledContent("Watch", value: watch.info?.model ?? watch.name)
-                        if let lastSync = model.lastSync {
-                            LabeledContent("Last sync") { Text(lastSync, format: .relative(presentation: .named)) }
-                        }
-                    }
-                    if let error = link.lastError { ErrorBanner(message: error) }
-                }
-
-                if link.watch == nil { GettingStartedCard(open: open) }
-                if link.watch != nil {
+                NavigationLink { DevicesView() } label: { hero(link, description) }.buttonStyle(.plain)
+                if let error = link.lastError { Card { ErrorBanner(message: error) } }
+                if link.watch == nil { GettingStartedCard(open: open) } else {
+                    actions(isReady: link.state == .ready)
                     NotificationStatusCard()
-                    BatteryTile(title: "Watch battery", symbol: "applewatch", status: link.state == .ready ? model.battery : nil)
-                    Button {
-                        model.ringWatch(!model.ringingWatch)
-                    } label: {
-                        Label(model.ringingWatch ? "Stop ringing" : "Find my watch", systemImage: "bell.and.waves.left.and.right.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(link.state != .ready)
-                    Button { model.camera.present() } label: {
-                        Label("Camera remote", systemImage: "camera.fill").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-                    .disabled(link.state != .ready)
                 }
             }
             .padding()
             .animation(.snappy, value: link.state)
         }
         .navigationTitle("WearSync")
+    }
+
+    private func hero(_ link: WatchLink, _ description: LinkDescription) -> some View {
+        Card {
+            HStack(spacing: 16) {
+                Image(systemName: description.symbol)
+                    .font(.system(size: 34))
+                    .foregroundStyle(description.color)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(description.title).font(.title3.bold())
+                    Text(link.watch.map { $0.info?.model ?? $0.name } ?? "").font(.subheadline.weight(.medium)).opacity(link.watch == nil ? 0 : 1).frame(height: link.watch == nil ? 0 : nil)
+                    Text(description.detail).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            if link.watch != nil {
+                Divider()
+                HStack {
+                    battery(link.state == .ready ? model.battery : nil)
+                    Spacer()
+                    if let lastSync = model.lastSync { Text(lastSync, format: .relative(presentation: .named)).font(.subheadline).foregroundStyle(.secondary) }
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func battery(_ status: BatteryStatus?) -> some View {
+        let percent = status?.percent
+        let charging = status?.state == .charging || status?.state == .full
+        let symbol = charging ? "battery.100percent.bolt" : (percent ?? 100) <= 20 ? "battery.25percent" : (percent ?? 100) <= 60 ? "battery.50percent" : "battery.100percent"
+        return Label { Text(percent.map { "\($0)%" } ?? "—").monospacedDigit() } icon: { Image(systemName: symbol).foregroundStyle((percent ?? 100) <= 15 && !charging ? Color.red : .green) }
+            .font(.headline)
+            .accessibilityLabel("Watch battery")
+            .accessibilityValue(percent.map { "\($0)%" } ?? "—")
+    }
+
+    private func actions(isReady: Bool) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+            Button { model.ringWatch(!model.ringingWatch) } label: {
+                ActionTile(title: model.ringingWatch ? "Stop ringing" : "Find my watch", symbol: "bell.and.waves.left.and.right.fill", isOn: model.ringingWatch)
+            }
+            .disabled(!isReady)
+            Button { model.camera.present() } label: { ActionTile(title: "Camera remote", symbol: "camera.fill") }.disabled(!isReady)
+            // Kept for when the watch is back.
+            Button { model.isQuiet.toggle() } label: { ActionTile(title: "Quiet watch", symbol: model.isQuiet ? "bell.slash.fill" : "bell.fill", isOn: model.isQuiet) }
+                .accessibilityAddTraits(model.isQuiet ? .isSelected : [])
+            Menu {
+                ForEach([1, 3, 5, 10, 15, 30, 60], id: \.self) { minutes in Button("\(minutes) min") { model.startTimer(seconds: minutes * 60) } }
+            } label: { ActionTile(title: "Watch timer", symbol: "timer") }
+            .disabled(!isReady)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: model.isQuiet)
+        .sensoryFeedback(.impact, trigger: model.ringingWatch)
+    }
+}
+
+private struct ActionTile: View {
+    @Environment(\.isEnabled) private var isEnabled
+    let title: LocalizedStringKey
+    let symbol: String
+    var isOn = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Image(systemName: symbol).font(.title2).foregroundStyle(isOn ? Color.white : .accentColor).frame(height: 28)
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(isOn ? Color.white : .primary).multilineTextAlignment(.leading)
+        }
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .padding(16)
+        .background(isOn ? Color.action : Color(.secondarySystemBackground), in: .rect(cornerRadius: 20, style: .continuous))
+        .contentShape(.rect(cornerRadius: 20))
+        .opacity(isEnabled ? 1 : 0.45)
     }
 }
 
@@ -68,31 +111,32 @@ private struct GettingStartedCard: View {
     var body: some View {
         Card {
             Text("Get started").font(.headline)
-            step("Pair your watch", symbol: "applewatch", done: false, tab: .devices)
+            NavigationLink { DevicesView() } label: { label("Pair your watch", symbol: "applewatch", done: false) }.buttonStyle(.plain)
             if model.health.isAvailable {
                 step("Connect Apple Health", symbol: "heart.fill", done: !model.health.needsRequest, tab: .health)
             }
-            step("Show your calendar on the watch", symbol: "calendar", done: model.agenda.isEnabled, tab: .settings)
+            step("Show your calendar on the watch", symbol: "calendar", done: model.agenda.isEnabled, tab: .features)
             step("Write your short answers", symbol: "text.bubble.fill", done: !model.quickReplies.isEmpty, tab: .notifications)
             Text("Everything but the pairing can be done before you have the watch.").font(.footnote).foregroundStyle(.secondary)
         }
     }
 
     private func step(_ title: LocalizedStringKey, symbol: String, done: Bool, tab: AppTab) -> some View {
-        Button { open(tab) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
-                Text(title).multilineTextAlignment(.leading).foregroundStyle(Color.primary)
-                Spacer()
-                Image(systemName: done ? "checkmark.circle.fill" : "chevron.right")
-                    .foregroundStyle(done ? Color.green : .secondary)
-                    .accessibilityLabel("Finished")
-                    .accessibilityHidden(!done)
-            }
-            .padding(.vertical, 6)
-            .contentShape(.rect)
+        Button { open(tab) } label: { label(title, symbol: symbol, done: done) }.buttonStyle(.plain)
+    }
+
+    private func label(_ title: LocalizedStringKey, symbol: String, done: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
+            Text(title).multilineTextAlignment(.leading).foregroundStyle(Color.primary)
+            Spacer()
+            Image(systemName: done ? "checkmark.circle.fill" : "chevron.right")
+                .foregroundStyle(done ? Color.green : .secondary)
+                .accessibilityLabel("Finished")
+                .accessibilityHidden(!done)
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 6)
+        .contentShape(.rect)
     }
 }
 
@@ -102,14 +146,14 @@ struct NotificationStatusCard: View {
 
     var body: some View {
         Card {
-            Label(title, systemImage: symbol).font(.headline).foregroundStyle(isWorking ? Color.accentColor : .orange)
+            Label(title, systemImage: symbol).font(.headline).foregroundStyle(isWorking ? Color.accentColor : status == .unknown ? Color.primary : .orange)
             Text(detail).font(.subheadline).foregroundStyle(.secondary)
         }
     }
 
     private var status: LinkStatus.Notifications { model.link.state == .ready ? model.linkStatus?.notifications ?? .unknown : .unknown }
     private var isWorking: Bool { status == .active }
-    private var symbol: String { isWorking ? "bell.badge.fill" : "bell.slash.fill" }
+    private var symbol: String { isWorking ? "bell.badge.fill" : status == .unknown ? "bell.fill" : "bell.slash.fill" }
 
     private var title: LocalizedStringKey {
         if isWorking { return "Notifications are arriving" }

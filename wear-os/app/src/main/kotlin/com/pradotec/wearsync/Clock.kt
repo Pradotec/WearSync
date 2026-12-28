@@ -164,9 +164,11 @@ class Clock(
 
     private fun countdown(ms: Long) = Countdown((state.timers.maxOfOrNull { it.id } ?: 0) + 1, ms, System.currentTimeMillis() + ms, ms)
 
-    private fun change(update: (ClockState) -> ClockState) = handler.post {
-        state = update(state)
-        check()
+    private fun change(update: (ClockState) -> ClockState) {
+        handler.post {
+            state = update(state)
+            check()
+        }
     }
 
     /** A timer lasts as long as it was asked to, whatever time the watch thinks it is. */

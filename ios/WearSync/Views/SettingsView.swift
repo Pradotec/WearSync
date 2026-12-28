@@ -9,46 +9,6 @@ struct SettingsView: View {
     var body: some View {
         List {
             Section {
-                NavigationLink("Cards and tickets") { CardsView() }
-                NavigationLink("Login codes") { LoginCodesView() }
-                NavigationLink("Routes") { RoutesView() }
-                NavigationLink("Voice notes") { VoiceNotesView() }
-                NavigationLink("Home Assistant") { HomeSettingsView() }
-                NavigationLink("Assistants") { AssistantsView() }
-                NavigationLink("Mail") { MailView() }
-            }
-            Section {
-                Toggle("Show on watch", isOn: Binding { model.agenda.isEnabled } set: { model.agenda.setEnabled($0) })
-                if model.agenda.isEnabled, !model.agenda.isRequesting, !model.agenda.access.events || !model.agenda.access.reminders {
-                    Button("Allow full access in Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
-                }
-            } header: {
-                Text("Calendar and reminders")
-            } footer: {
-                Text("The next seven days go to your watch, nowhere else. You can add and complete reminders there.")
-            }
-            Section {
-                Toggle("Weather on the watch", isOn: Binding { model.weather.isEnabled } set: { model.weather.setEnabled($0) })
-                if model.weather.isEnabled {
-                    if model.weather.isDenied {
-                        Button("Allow the location in Settings") {
-                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                        }
-                    } else if model.weather.hasFailed {
-                        Text("The weather service did not answer. WearSync will try again.").foregroundStyle(.secondary)
-                    } else if let date = model.weather.lastFetch {
-                        LabeledContent("Last update") { Text(date, format: .relative(presentation: .named)) }
-                    }
-                    Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
-                }
-            } header: {
-                Text("Weather")
-            } footer: {
-                Text("Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. WearSync sends nothing else to a service on the Internet, and only when this is on.")
-            }
-            Section {
                 switch permission {
                 case .notDetermined:
                     Button("Allow the watch to ring this iPhone") {
@@ -83,6 +43,7 @@ struct SettingsView: View {
                 Label("Messages between the apps are encrypted end to end, with new keys for every connection.", systemImage: "lock.fill")
             }
             Section {
+                NavigationLink("Watch") { DevicesView() }
                 NavigationLink("Diagnostics") { DiagnosticsView() }
             }
             Section("About") {

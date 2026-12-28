@@ -1,6 +1,11 @@
 import SwiftUI
 import WearSyncCore
 
+extension Color {
+    /// The accent, dark enough for white text on it.
+    static let action = Color(red: 0.04, green: 0.42, blue: 0.83)
+}
+
 /// A dark card, the building block of the dashboard.
 struct Card<Content: View>: View {
     @ViewBuilder var content: Content
@@ -11,30 +16,6 @@ struct Card<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 22, style: .continuous))
     }
-}
-
-struct BatteryTile: View {
-    let title: LocalizedStringKey
-    let symbol: String
-    let status: BatteryStatus?
-
-    var body: some View {
-        Card {
-            Label(title, systemImage: symbol).font(.subheadline).foregroundStyle(.secondary)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(status?.percent.map { "\($0)%" } ?? "—").font(.title.bold().monospacedDigit())
-                if status?.state == .charging || status?.state == .full {
-                    Image(systemName: "bolt.fill").foregroundStyle(.green).accessibilityLabel("Charging")
-                }
-            }
-            ProgressView(value: Double(status?.percent ?? 0), total: 100)
-                .tint(isLow ? .red : .accentColor)
-                .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var isLow: Bool { (status?.percent ?? 100) <= 15 && status?.state != .charging }
 }
 
 /// Symbol, title and explanation of the connection, shared by the dashboard and the device screen.

@@ -20,6 +20,11 @@ struct NotificationsView: View {
             } footer: {
                 Text("Changes apply when the watch is connected. Calls always vibrate and show the caller.")
             }
+            Section {
+                Toggle("Quiet watch", isOn: $model.isQuiet)
+            } footer: {
+                Text("Notifications arrive on the watch without vibrating. Calls still ring. To follow a Focus: iOS Settings > Focus, choose one, then Add Filter > WearSync.")
+            }
             Section { NavigationLink("Short answers") { QuickRepliesView() } }
             Section {
                 if model.knownApps.isEmpty { Text("No app has notified your watch yet.").foregroundStyle(.secondary) }

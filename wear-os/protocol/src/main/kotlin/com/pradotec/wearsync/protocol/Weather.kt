@@ -9,7 +9,14 @@ data class Weather(
     val isDay: Boolean,
     val hours: List<Hour> = emptyList(),
     val days: List<Day> = emptyList(),
+    val today: Today? = null,
 ) {
+    /** 0 when unknown for the times, null for the others. [wind] in kilometres per hour, [uv] in tenths, [soon] in tenths of a millimetre for each of the next quarters of an hour. */
+    data class Today(val sunriseMs: Long, val sunsetMs: Long, val wind: Int?, val gusts: Int?, val uv: Int?, val soon: List<Int> = emptyList()) {
+        /** In how many minutes it starts to rain, 0 if it already does, null if it stays dry. */
+        val rainIn get() = soon.indexOfFirst { it >= 1 }.takeIf { it >= 0 }?.let { it * 15 }
+    }
+
     /** [rain] is a probability in percent, null when it is unknown. */
     data class Hour(val startMs: Long, val temperature: Int, val code: Int, val rain: Int?, val isDay: Boolean = true)
 
@@ -24,6 +31,10 @@ data class Weather(
         hours.forEach { u64(it.startMs).u16(it.temperature).u8(if (it.isDay) it.code else it.code or NIGHT).u8(it.rain ?: UNKNOWN) }
         u8(days.size)
         days.forEach { u64(it.noonMs).u8(it.code).u16(it.low).u16(it.high).u8(it.rain ?: UNKNOWN) }
+        today?.let { today ->
+            u64(today.sunriseMs).u64(today.sunsetMs).u8(today.wind ?: UNKNOWN).u8(today.gusts ?: UNKNOWN).u8(today.uv ?: UNKNOWN).u8(today.soon.size)
+            today.soon.forEach(::u8)
+        }
     }.toByteArray()
 
     companion object {
@@ -48,6 +59,11 @@ data class Weather(
                     Hour(start, temperature, code and NIGHT.inv(), rain(), isDay = code and NIGHT == 0)
                 },
                 List(u8()) { Day(u64(), u8(), degrees(), degrees(), rain()) },
+                // Since version 0.26.
+                if (remaining == 0) null else {
+                    fun known() = u8().takeIf { it != UNKNOWN }
+                    Today(u64(), u64(), known(), known(), known(), List(u8()) { u8() })
+                },
             )
         }
     }
