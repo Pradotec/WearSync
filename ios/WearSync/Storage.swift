@@ -145,6 +145,18 @@ final class Storage {
         set { defaults.set(newValue, forKey: "isQuiet") }
     }
 
+    /// What to go back to when the Focus under way ends. Nil without one.
+    var quietBeforeFocus: Bool? {
+        get { defaults.object(forKey: "quietBeforeFocus") as? Bool }
+        set { defaults.set(newValue, forKey: "quietBeforeFocus") }
+    }
+
+    /// Lists of the Reminders app that stay off the watch, by identifier.
+    var hiddenLists: Set<String> {
+        get { decode("hiddenLists") ?? [] }
+        set { encode(newValue, "hiddenLists") }
+    }
+
     var sharesWeather: Bool {
         get { defaults.bool(forKey: "sharesWeather") }
         set { defaults.set(newValue, forKey: "sharesWeather") }

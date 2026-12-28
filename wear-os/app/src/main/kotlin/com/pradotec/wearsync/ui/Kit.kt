@@ -1,5 +1,13 @@
 package com.pradotec.wearsync.ui
 
+import kotlinx.coroutines.delay
+import com.pradotec.wearsync.WatchState
+import com.pradotec.wearsync.WatchCore
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.State
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -212,4 +220,28 @@ internal fun rememberVoice(): Coach? {
     val voice = remember { if (Coach.hasVoice(context)) Coach(context) else null }
     DisposableEffect(voice) { onDispose { voice?.stop() } }
     return voice
+}
+
+/** Reads again while the screen is really in use, and not a moment longer. */
+@Composable
+internal fun <T> ticking(everyMs: Long, vararg keys: Any?, read: () -> T): State<T> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return produceState(read(), lifecycle, *keys) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                value = read()
+                delay(everyMs)
+            }
+        }
+    }
+}
+
+/** Whoever asked for the quiet, the watch can end it. */
+internal fun TransformingLazyColumnScope.quiet(state: WatchState, core: WatchCore) {
+    if (state.quiet.phone) {
+        note(R.string.quiet_phone)
+        action(R.string.vibrate_again, icon = R.drawable.ic_bell) { core.ignorePhoneQuiet() }
+    } else {
+        toggle(state.quiet.here, R.string.quiet, R.string.quiet_detail, change = core::setQuiet)
+    }
 }

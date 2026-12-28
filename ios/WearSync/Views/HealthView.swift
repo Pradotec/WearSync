@@ -13,7 +13,7 @@ struct HealthView: View {
                 if health.needsRequest {
                     Section {
                         HStack {
-                            Button("Connect to Apple Health") { Task { await health.requestAuthorization() } }
+                            Button(health.authorized.isEmpty ? "Connect to Apple Health" : "Allow the new data types") { Task { await health.requestAuthorization() } }
                             Spacer()
                             if health.isRequesting { ProgressView() }
                         }

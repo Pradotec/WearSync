@@ -1,5 +1,11 @@
 package com.pradotec.wearsync.ui
 
+import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.LaunchedEffect
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -57,8 +63,13 @@ internal fun CompassScreen(state: WatchState, core: WatchCore) {
     var allowed by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) }
     var here by remember { mutableStateOf<Location?>(null) }
     var keep by remember { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { allowed = it[Manifest.permission.ACCESS_FINE_LOCATION] == true }
-    val north = heading(context, here)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        allowed = it[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        if (!allowed) keep = false
+    }
+    var unsure by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    val north = heading(context, here) { unsure = it }
     // The position is looked for only while it serves: to keep a place, or to go back to it.
     if (allowed && (keep || state.place != null)) Positions(context) {
         here = it
@@ -67,8 +78,25 @@ internal fun CompassScreen(state: WatchState, core: WatchCore) {
             keep = false
         }
     }
+    // Indoors, the best that came is better than an endless search.
+    LaunchedEffect(keep) {
+        if (!keep) return@LaunchedEffect
+        delay(PATIENCE_MS)
+        here?.let { core.keepPlace(Place(it.latitude, it.longitude, System.currentTimeMillis())) }
+        keep = false
+    }
     val place = state.place
     val target = place?.let { Location("kept").apply { latitude = it.latitude; longitude = it.longitude } }
+    val haptics = LocalHapticFeedback.current
+    val arrived = target != null && here?.let { it.distanceTo(target) < ARRIVED_METRES } == true
+    LaunchedEffect(arrived) { if (arrived) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
+    val view = LocalView.current
+    val following = place != null && allowed && !arrived
+    DisposableEffect(view, following) {
+        view.keepScreenOn = following
+        onDispose { view.keepScreenOn = false }
+    }
+    Confirm(asking, R.string.forget_place_question, null, { asking = false }) { core.keepPlace(null) }
     val primary = MaterialTheme.colorScheme.primary
     val outline = MaterialTheme.colorScheme.outline
     ScreenScaffold(timeText = {}) {
@@ -93,6 +121,7 @@ internal fun CompassScreen(state: WatchState, core: WatchCore) {
                     val points = stringArrayResource(R.array.compass_points)
                     Text("${north.roundToInt().mod(360)}° ${points[((north + 22.5f) / 45).toInt().mod(8)]}", style = MaterialTheme.typography.titleLarge)
                 }
+                if (unsure && north != null) Text(stringResource(R.string.compass_unsure), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = Orange)
                 if (target != null) {
                     val metres = here?.distanceTo(target)
                     Text(
@@ -104,9 +133,10 @@ internal fun CompassScreen(state: WatchState, core: WatchCore) {
                         },
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primaryDim,
                     )
-                    CompactButton({ if (!allowed) ask.launch(LOCATION) else core.keepPlace(null) }, colors = ButtonDefaults.filledTonalButtonColors()) { Text(stringResource(if (allowed) R.string.forget_place else R.string.allow)) }
+                    CompactButton({ if (!allowed) ask.launch(LOCATION) else asking = true }, colors = ButtonDefaults.filledTonalButtonColors()) { Text(stringResource(if (allowed) R.string.forget_place else R.string.allow)) }
                 } else if (keep) {
                     Text(stringResource(R.string.gps_searching), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                    CompactButton({ keep = false }, colors = ButtonDefaults.filledTonalButtonColors()) { Text(stringResource(R.string.cancel)) }
                 } else {
                     CompactButton({
                         keep = true
@@ -120,20 +150,20 @@ internal fun CompassScreen(state: WatchState, core: WatchCore) {
 
 @SuppressLint("MissingPermission") // Its caller checks it.
 @Composable
-private fun Positions(context: Context, onPosition: (Location) -> Unit) = DisposableEffect(Unit) {
+private fun Positions(context: Context, onPosition: (Location) -> Unit) = LifecycleResumeEffect(Unit) {
     val manager = context.getSystemService(LocationManager::class.java)
     val listener = android.location.LocationListener { onPosition(it) }
     if (LocationManager.GPS_PROVIDER in manager.allProviders) manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000, 2f, listener)
-    onDispose { manager.removeUpdates(listener) }
+    onPauseOrDispose { manager.removeUpdates(listener) }
 }
 
 /** To the true north once the position is known, to the magnetic one until then. Null without a compass. */
 @Composable
-private fun heading(context: Context, here: Location?): Float? {
+private fun heading(context: Context, here: Location?, onUnsure: (Boolean) -> Unit): Float? {
     val sensors = remember { context.getSystemService(SensorManager::class.java) }
     val sensor = remember { sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) } ?: return null
     var degrees by remember { mutableFloatStateOf(0f) }
-    DisposableEffect(sensor) {
+    LifecycleResumeEffect(sensor) {
         val listener = object : SensorEventListener {
             private val matrix = FloatArray(9)
             private val angles = FloatArray(3)
@@ -146,10 +176,10 @@ private fun heading(context: Context, here: Location?): Float? {
                 degrees += ((now - degrees + 540).mod(360f) - 180) * 0.2f
             }
 
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = onUnsure(accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW)
         }
         sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
-        onDispose { sensors.unregisterListener(listener) }
+        onPauseOrDispose { sensors.unregisterListener(listener) }
     }
     val declination = remember(here == null) { here?.let { GeomagneticField(it.latitude.toFloat(), it.longitude.toFloat(), it.altitude.toFloat(), it.time).declination } ?: 0f }
     return (degrees + declination).mod(360f)
@@ -157,3 +187,5 @@ private fun heading(context: Context, here: Location?): Float? {
 
 private val LOCATION = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 private const val GOOD_METRES = 30f
+private const val ARRIVED_METRES = 15f
+private const val PATIENCE_MS = 60_000L

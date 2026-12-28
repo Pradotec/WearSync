@@ -149,11 +149,11 @@ class Storage(context: Context) : Vault {
     /** Reminders ticked while the iPhone was away. */
     var ticked: List<String>
         get() = try {
-            read(TICKED)?.let(QuickReplies::decode).orEmpty()
+            read(TICKED)?.let(::ByteReader)?.run { List(u16()) { string() } }.orEmpty()
         } catch (_: WireException) {
             emptyList()
         }
-        set(value) = write(TICKED, value.takeIf { it.isNotEmpty() }?.let(QuickReplies::encode))
+        set(value) = write(TICKED, value.takeIf { it.isNotEmpty() }?.let { ids -> ByteWriter().u16(ids.size).apply { ids.forEach(::string) }.toByteArray() })
 
     var quiet: Quiet
         get() = Quiet(preferences.getBoolean(QUIET_PHONE, false), preferences.getBoolean(QUIET_HERE, false))

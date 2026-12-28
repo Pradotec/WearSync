@@ -1,5 +1,10 @@
 package com.pradotec.wearsync.ui
 
+import com.pradotec.wearsync.WatchState
+import com.pradotec.wearsync.WatchCore
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.combinedClickable
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -61,26 +66,37 @@ internal fun FlashlightScreen() {
 @Composable
 internal fun CalculatorScreen() {
     var typed by rememberSaveable { mutableStateOf("") }
+    // A result: a digit begins anew, a sign goes on from it.
+    var solved by rememberSaveable { mutableStateOf(false) }
+    val erase = stringResource(R.string.erase_last)
     val haptics = LocalHapticFeedback.current
     val failed = stringResource(R.string.no_result)
     ScreenScaffold(timeText = {}) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                typed.ifEmpty { "0" }, Modifier.fillMaxWidth(0.6f).weight(0.8f), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                typed.ifEmpty { "0" },
+                Modifier.fillMaxWidth(0.66f).weight(0.9f).combinedClickable(onClickLabel = erase, role = Role.Button, onLongClick = { typed = "" }) {
+                    typed = if (solved) "" else typed.dropLast(1)
+                    solved = false
+                }.wrapContentHeight(),
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.StartEllipsis,
                 style = MaterialTheme.typography.titleLarge,
             )
             KEYS.forEach { row ->
-                Row(Modifier.weight(1f).fillMaxWidth(if (row === KEYS.last()) 0.72f else 1f), Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.weight(1f).fillMaxWidth(if (row === KEYS.last()) 0.8f else 1f), Arrangement.spacedBy(2.dp)) {
                     row.forEach { key ->
                         Box(
                             Modifier.weight(1f).fillMaxHeight().padding(1.dp).clip(CircleShape)
                                 .background(if (key == '=') MaterialTheme.colorScheme.primary else if (key in "+−×÷") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                                 .clickable(role = Role.Button) {
                                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                    typed = when (key) {
-                                        'C' -> ""
-                                        '=' -> Calculator.solve(typed) ?: failed
-                                        else -> Calculator.type(if (typed == failed) "" else typed, key)
+                                    if (key == '=') {
+                                        typed = Calculator.solve(typed) ?: failed
+                                        solved = true
+                                    } else {
+                                        val anew = typed == failed || solved && (key.isDigit() || key == ',')
+                                        typed = Calculator.type(if (anew) "" else typed, key)
+                                        solved = false
                                     }
                                 },
                             Alignment.Center,
@@ -92,4 +108,21 @@ internal fun CalculatorScreen() {
     }
 }
 
-private val KEYS = listOf("789÷", "456×", "123−", "0,+", "C=").map(String::toList)
+private val KEYS = listOf("789÷", "456×", "123−", "0,=+").map(String::toList)
+
+/** Rings at once: whoever opens this is looking for the iPhone. */
+@Composable
+internal fun FindScreen(state: WatchState, core: WatchCore) {
+    LaunchedEffect(state.appConnected) { if (state.appConnected) core.ringPhone(true) }
+    DisposableEffect(Unit) { onDispose { core.ringPhone(false) } }
+    ListScreen(R.string.find_iphone) {
+        when {
+            !state.appConnected -> empty(R.drawable.ic_find_phone, R.string.not_connected_short) { stringResource(R.string.find_away) }
+            state.ringingPhone -> {
+                empty(R.drawable.ic_find_phone, R.string.iphone_rings) { "" }
+                action(R.string.stop_ringing, primary = true) { core.ringPhone(false) }
+            }
+            else -> action(R.string.find_iphone, primary = true, icon = R.drawable.ic_find_phone) { core.ringPhone(true) }
+        }
+    }
+}

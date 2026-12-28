@@ -3,6 +3,9 @@ import WearSyncCore
 
 struct DashboardView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Minutes of the timer just started, to say so for a moment.
+    @State private var started: Int?
     let open: (AppTab) -> Void
 
     var body: some View {
@@ -13,6 +16,7 @@ struct DashboardView: View {
                 NavigationLink { DevicesView() } label: { hero(link, description) }.buttonStyle(.plain)
                 if let error = link.lastError { Card { ErrorBanner(message: error) } }
                 if link.watch == nil { GettingStartedCard(open: open) } else {
+                    ToFinishCard(open: open)
                     actions(isReady: link.state == .ready)
                     NotificationStatusCard()
                 }
@@ -64,22 +68,31 @@ struct DashboardView: View {
     }
 
     private func actions(isReady: Bool) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
             Button { model.ringWatch(!model.ringingWatch) } label: {
                 ActionTile(title: model.ringingWatch ? "Stop ringing" : "Find my watch", symbol: "bell.and.waves.left.and.right.fill", isOn: model.ringingWatch)
             }
             .disabled(!isReady)
             Button { model.camera.present() } label: { ActionTile(title: "Camera remote", symbol: "camera.fill") }.disabled(!isReady)
             // Kept for when the watch is back.
-            Button { model.isQuiet.toggle() } label: { ActionTile(title: "Quiet watch", symbol: model.isQuiet ? "bell.slash.fill" : "bell.fill", isOn: model.isQuiet) }
+            Button { model.isQuiet.toggle() } label: { ActionTile(title: model.isQuiet && model.isQuietFromFocus ? "Quiet, from a Focus" : "Quiet watch", symbol: model.isQuiet ? "bell.slash.fill" : "bell.fill", isOn: model.isQuiet) }
                 .accessibilityAddTraits(model.isQuiet ? .isSelected : [])
             Menu {
-                ForEach([1, 3, 5, 10, 15, 30, 60], id: \.self) { minutes in Button("\(minutes) min") { model.startTimer(seconds: minutes * 60) } }
-            } label: { ActionTile(title: "Watch timer", symbol: "timer") }
+                ForEach([1, 3, 5, 10, 15, 30, 60], id: \.self) { minutes in Button("\(minutes) min") {
+                    model.startTimer(seconds: minutes * 60)
+                    started = minutes
+                } }
+            } label: { ActionTile(title: started.map { "\($0) min started" } ?? "Watch timer", symbol: "timer", isOn: started != nil) }
             .disabled(!isReady)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: model.isQuiet)
+        .sensoryFeedback(.success, trigger: started) { $1 != nil }
+        .task(id: started) {
+            guard started != nil else { return }
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { started = nil }
+        }
         .sensoryFeedback(.impact, trigger: model.ringingWatch)
     }
 }
@@ -100,6 +113,49 @@ private struct ActionTile: View {
         .background(isOn ? Color.action : Color(.secondarySystemBackground), in: .rect(cornerRadius: 20, style: .continuous))
         .contentShape(.rect(cornerRadius: 20))
         .opacity(isEnabled ? 1 : 0.45)
+    }
+}
+
+/// What was turned on and does not work yet, which would otherwise go unnoticed.
+private struct ToFinishCard: View {
+    @Environment(AppModel.self) private var model
+    let open: (AppTab) -> Void
+
+    var body: some View {
+        if !problems.isEmpty {
+            Card {
+                Text("To finish").font(.headline)
+                ForEach(problems) { problem in
+                    Button { open(problem.tab) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: problem.id).foregroundStyle(.orange).frame(width: 28).accessibilityHidden(true)
+                            Text(problem.title).multilineTextAlignment(.leading).foregroundStyle(Color.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private struct Problem: Identifiable {
+        /// Its symbol.
+        let id: String
+        let title: LocalizedStringKey
+        let tab: AppTab
+    }
+
+    private var problems: [Problem] {
+        var found: [Problem] = []
+        if model.health.isAvailable, model.health.needsRequest { found.append(Problem(id: "heart.fill", title: "Allow the health data in Apple Health", tab: .health)) }
+        if model.agenda.isRefused { found.append(Problem(id: "calendar", title: "Allow the calendar and reminders", tab: .features)) }
+        if model.mail.isRefused { found.append(Problem(id: "envelope.fill", title: "A mail password is refused", tab: .features)) }
+        if model.home.status == .refused { found.append(Problem(id: "house.fill", title: "Home Assistant refuses its key", tab: .features)) }
+        return found
     }
 }
 

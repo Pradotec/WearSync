@@ -6,7 +6,7 @@ import os
 /// An encrypted connection to a mail server, closed after a while whatever happens.
 final class MailLine: MailTransport {
     private let connection: NWConnection
-    private static let lifetime: TimeInterval = 40
+    private static let lifetime: TimeInterval = 20
 
     private init(_ connection: NWConnection) { self.connection = connection }
 

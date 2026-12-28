@@ -10,6 +10,16 @@ final class AgendaModel {
     private(set) var isEnabled: Bool
     private(set) var access: AgendaReader.Access
     private(set) var isRequesting = false
+    /// Those of the Reminders app, to choose from.
+    private(set) var lists: [ReminderList] = []
+    /// Kept off the watch, by identifier.
+    var hidden: Set<String> {
+        didSet {
+            guard hidden != oldValue else { return }
+            storage.hiddenLists = hidden
+            sync()
+        }
+    }
 
     @ObservationIgnored private let reader = AgendaReader()
     @ObservationIgnored private let storage: Storage
@@ -17,15 +27,21 @@ final class AgendaModel {
     @ObservationIgnored private let send: (MessageType, Data) -> Void
     @ObservationIgnored private var update: Task<Void, Never>?
     @ObservationIgnored private var lastRead = Date.distantPast
+    /// Lists may be long: they are not sent again unchanged.
+    @ObservationIgnored private var sentLists: Data?
 
     /// The days move on even when nothing changes in the calendars.
     private static let lifetime: TimeInterval = 6 * 3600
+
+    /// Turned on, but iOS does not let WearSync read everything.
+    var isRefused: Bool { isEnabled && !isRequesting && !(access.events && access.reminders) }
 
     init(storage: Storage, log: DiagnosticsLog, send: @escaping (MessageType, Data) -> Void) {
         self.storage = storage
         self.log = log
         self.send = send
         isEnabled = storage.sharesAgenda
+        hidden = storage.hiddenLists
         access = AgendaReader.access
         for name in [Notification.Name.EKEventStoreChanged, UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -46,11 +62,18 @@ final class AgendaModel {
         }
     }
 
+    /// The watch may have forgotten everything meanwhile.
+    func connected() {
+        sentLists = nil
+        sync()
+    }
+
     /// Also erases it from the watch when it is turned off.
     func sync() {
         access = AgendaReader.access
         update?.cancel()
         guard isEnabled else {
+            sentLists = nil
             send(.lists, TaskList.encode([]))
             return send(.agenda, Agenda().encoded())
         }
@@ -62,9 +85,11 @@ final class AgendaModel {
             guard !Task.isCancelled, isEnabled else { return }
             lastRead = .now
             send(.agenda, agenda.encoded())
-            let lists = await reader.lists()
+            lists = await reader.lists()
             guard !Task.isCancelled, isEnabled else { return }
-            send(.lists, TaskList.encode(lists))
+            let kept = TaskList.encode(lists.filter { !hidden.contains($0.id) }.map(\.tasks))
+            if kept != sentLists { send(.lists, kept) }
+            sentLists = kept
             log.add("agenda sent: \(agenda.items.count)")
         }
     }
@@ -89,10 +114,16 @@ final class AgendaModel {
         Task {
             let done = await reader.complete(reminder)
             log.add("reminder completed: \(done)")
+            sentLists = nil
             // The watch already removed it: tell it when that did not work.
             sync()
         }
     }
+}
+
+struct ReminderList: Identifiable, Sendable {
+    let id: String
+    let tasks: TaskList
 }
 
 /// The only user of EventKit.
@@ -132,7 +163,7 @@ actor AgendaReader {
     }
 
     /// Everything left to do, list by list, in the order of the Reminders app.
-    func lists() async -> [TaskList] {
+    func lists() async -> [ReminderList] {
         guard Self.access.reminders else { return [] }
         let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
         let found: [String: [TaskList.Item]] = await withCheckedContinuation { done in
@@ -141,8 +172,8 @@ actor AgendaReader {
                 done.resume(returning: Dictionary(grouping: items, by: \.0).mapValues { $0.map(\.1) })
             }
         }
-        return store.calendars(for: .reminder).compactMap { calendar in
-            found[calendar.calendarIdentifier].map { TaskList(name: calendar.title, items: $0) }
+        return store.calendars(for: .reminder).map { calendar in
+            ReminderList(id: calendar.calendarIdentifier, tasks: TaskList(name: calendar.title, items: found[calendar.calendarIdentifier] ?? []))
         }
     }
 

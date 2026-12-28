@@ -213,7 +213,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     val remote = ComputerRemote(context, handler) { storage.phoneAddress }
     /** Alarms go on without an iPhone, and when the user forgets it. */
     val clock = Clock(
-        context, storage, handler, onChange = { clock -> update { it.copy(clock = clock) } }, ring = ::ring, missed = { notifier.alarmMissed(it) },
+        context, storage, handler, onChange = ::clockChanged, ring = ::ring, missed = { notifier.alarmMissed(it) },
     )
     private val separation = Separation(context, handler, notifier::phoneLeftBehind)
     private val phoneBattery = LowBattery()
@@ -222,7 +222,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private var dreaming = false
     private var dreamingSinceMs = 0L
     private var alarm: Pair<Ring, Boolean>? = null
-    private val showAlarm = Runnable { alarm?.let { (ring, sound) -> notifier.alarm(ring, sound) } }
+    private var alarmHeld = false
+    private var shownTimer: Countdown? = null
+    private val alarmTimer = Runnable { showAlarm() }
     private var held: List<InboxChange>? = null
     private val release = Runnable { releaseUnlessDreaming() }
     private val giveUp = Runnable { releaseHeld() }
@@ -471,6 +473,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     fun setQuiet(quiet: Boolean) = handler.post { setQuiet(storage.quiet.copy(here = quiet)) }
 
+    /** Until the iPhone says something new about its Focus. */
+    fun ignorePhoneQuiet() = handler.post { setQuiet(storage.quiet.copy(phone = false)) }
+
     private fun setQuiet(quiet: Quiet) {
         storage.quiet = quiet
         update { it.copy(quiet = quiet) }
@@ -498,13 +503,35 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** As for a call, Wear OS loses the screen of an alarm that comes before the watch is really awake. */
     private fun ring(ring: Ring?, sound: Boolean) {
-        handler.removeCallbacks(showAlarm)
+        handler.removeCallbacks(alarmTimer)
         alarm = ring?.to(sound)
-        if (ring == null) return notifier.alarm(null, sound)
-        if (!dreaming && ringer.isScreenOn) return showAlarm.run()
+        alarmHeld = false
+        if (ring == null) {
+            ringer.buzz(false)
+            return notifier.alarm(null, sound)
+        }
+        if (!dreaming && ringer.isScreenOn) return showAlarm()
         val wakeIn = (FALL_ASLEEP_MS - if (dreaming) SystemClock.elapsedRealtime() - dreamingSinceMs else 0).coerceAtLeast(0)
         ringer.wake(wakeIn)
-        handler.postDelayed(showAlarm, wakeIn + WAKE_UP_MS)
+        handler.postDelayed(alarmTimer, wakeIn + WAKE_UP_MS)
+    }
+
+    private fun showAlarm() {
+        val (ring, sound) = alarm ?: return
+        // Once more, if the watch is slow to leave its ambient mode.
+        if (dreaming && !alarmHeld) {
+            alarmHeld = true
+            handler.postDelayed(alarmTimer, STILL_DREAMING_MS)
+            return
+        }
+        if (notifier.allowed) notifier.alarm(ring, sound) else ringer.buzz(true)
+    }
+
+    private fun clockChanged(clock: ClockState) {
+        update { it.copy(clock = clock) }
+        val timer = clock.timers.filter { it.endsAtMs != null }.minByOrNull { it.endsAtMs!! }
+        if (timer != shownTimer) notifier.runningTimer(timer)
+        shownTimer = timer
     }
 
     /** Inexact, which needs no permission and lets the watch group its work. */

@@ -51,9 +51,7 @@ final class SummaryModel {
     func sync() {
         update?.cancel()
         guard isEnabled else { return send(.healthSummary, HealthSummary.none) }
-        // The watch may have woken the app only for this: ask for the time to finish.
-        let background = UIApplication.shared.beginBackgroundTask(withName: "summary")
-        update = Task {
+        update = BackgroundTime.run("summary") { [self] in
             do {
                 let summary = try await reader.read()
                 if !Task.isCancelled, isEnabled {
@@ -64,7 +62,6 @@ final class SummaryModel {
                 // Usually a locked iPhone: the watch keeps the previous one, with its time.
                 log.add("health not read, code \((error as NSError).code)")
             }
-            UIApplication.shared.endBackgroundTask(background)
         }
     }
 

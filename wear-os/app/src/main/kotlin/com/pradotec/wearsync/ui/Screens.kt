@@ -1,5 +1,6 @@
 package com.pradotec.wearsync.ui
 
+import android.Manifest
 import android.app.RemoteInput
 import android.bluetooth.BluetoothManager
 import android.content.ActivityNotFoundException
@@ -138,6 +139,7 @@ internal object Route {
     const val WATER = "water"
     const val COMPASS = "compass"
     const val FACE = "face"
+    const val FIND = "find"
     const val TIMERS = "timers"
     const val ALARMS = "alarms"
     const val ALARM = "alarm"
@@ -172,13 +174,14 @@ fun WatchApp(
 ) {
     val state by core.state.collectAsStateWithLifecycle()
     val navigation = rememberSwipeDismissableNavController()
+    val mayRing = Manifest.permission.POST_NOTIFICATIONS !in missingPermissions
 
     LaunchedEffect(openItem) {
-        openItem?.let { navigation.navigate("${Route.NOTIFICATION}/$it") }
+        openItem?.let { navigation.navigate("${Route.NOTIFICATION}/$it") { popUpTo(Route.HOME) } }
         onItemOpened()
     }
     LaunchedEffect(openScreen) {
-        openScreen?.let { navigation.navigate(it) { launchSingleTop = true } }
+        openScreen?.let { navigation.navigate(it) { popUpTo(Route.HOME); launchSingleTop = true } }
         onScreenOpened()
     }
     LaunchedEffect(state.pairingCode) {
@@ -245,11 +248,12 @@ fun WatchApp(
             composable(Route.LISTS) { ListsScreen(state) { navigation.navigate("${Route.TASKS}/$it") } }
             composable("${Route.TASKS}/{index}") { TasksScreen(it.arguments?.getString("index")?.toIntOrNull(), state, core) }
             composable(Route.WATER) { WaterScreen(state, core) }
+            composable(Route.FIND) { FindScreen(state, core) }
             composable(Route.FACE) { FaceScreen() }
             composable(Route.COMPASS) { CompassScreen(state, core) }
             composable(Route.CLOCK) { ClockScreen(state.clock, navigation::navigate) }
-            composable(Route.TIMERS) { TimersScreen(state.clock, core.clock) }
-            composable(Route.ALARMS) { AlarmsScreen(state.clock, core.clock) { navigation.navigate("${Route.ALARM}/$it") } }
+            composable(Route.TIMERS) { TimersScreen(state.clock, core.clock, mayRing, onRequestPermissions) }
+            composable(Route.ALARMS) { AlarmsScreen(state.clock, core.clock, mayRing, onRequestPermissions) { navigation.navigate("${Route.ALARM}/$it") } }
             composable("${Route.ALARM}/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.toIntOrNull()
                 AlarmScreen(state.clock.alarms.firstOrNull { it.id == id }, core.clock) { navigation.popBackStack() }
@@ -460,7 +464,7 @@ private fun startOfDay(atMs: Long): Long =
 private fun SettingsScreen(state: WatchState, core: WatchCore, open: (String) -> Unit) {
     var asking by remember { mutableStateOf(false) }
     ListScreen(R.string.settings) {
-        toggle(state.quiet.here, R.string.quiet, R.string.quiet_detail, change = core::setQuiet)
+        quiet(state, core)
         toggle(state.separationAlert, R.string.separation_alert, R.string.separation_detail, change = core::setSeparationAlert)
         toggle(state.batteryAlert, R.string.battery_alert, R.string.battery_alert_detail, change = core::setBatteryAlert)
         action(R.string.watch_face, icon = R.drawable.ic_clock) { open(Route.FACE) }

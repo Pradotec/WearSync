@@ -275,12 +275,7 @@ internal fun WorkoutScreen(goals: Goals, watch: WatchState, core: WatchCore, rou
 
 @Composable
 internal fun LiveWorkout(workout: WorkoutState, maxHeartRate: Int, route: Way?, core: WatchCore, intervals: Intervals = Intervals()) {
-    val now by produceState(SystemClock.elapsedRealtime(), workout) {
-        while (true) {
-            value = SystemClock.elapsedRealtime()
-            delay(1_000)
-        }
-    }
+    val now by ticking(1_000, workout) { SystemClock.elapsedRealtime() }
     val haptics = LocalHapticFeedback.current
     ListScreen(null) {
         val activeMs = workout.activeMsAt(now)

@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
             ACTION_HEART -> openScreen = Route.HEART
             ACTION_CLOCK -> openScreen = Route.CLOCK
             ACTION_FLASHLIGHT -> openScreen = Route.FLASHLIGHT
-            ACTION_FIND -> openScreen = Route.TOOLS
+            ACTION_FIND -> openScreen = Route.FIND
             ACTION_NOTIFICATIONS -> openScreen = Route.NOTIFICATIONS
             ACTION_FACE -> openScreen = Route.FACE
             ACTION_LISTS -> openScreen = Route.LISTS

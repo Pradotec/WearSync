@@ -56,7 +56,8 @@ def screen():
         return []
     found = []
     for node in root.iter("node"):
-        text = node.get("text") or node.get("content-desc")
+        # Non-breaking spaces of the French text, written as plain ones in this script.
+        text = (node.get("text") or node.get("content-desc") or "").replace("\u00a0", " ")
         if text:
             left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
             found.append((text, (left + right) // 2, (top + bottom) // 2))
@@ -134,7 +135,7 @@ async def accept_bonding():
 
 def posted():
     """The app's notifications, as Android holds them."""
-    dump = shell("dumpsys notification --noredact", check=False)
+    dump = shell("dumpsys notification --noredact", check=False).replace("\u00a0", " ")
     return [part for part in dump.split("NotificationRecord(")[1:] if f"pkg={PACKAGE}" in part[:300]]
 
 
@@ -1239,10 +1240,10 @@ async def clock(phone):
     await until("the alarm rings", lambda: is_posted("Réveil"), 60)
     await until("its screen is shown", ringing, 15)
     await aside(screenshot, "104-alarm-ringing")
-    await tap("9 min", exact=True)
+    await tap("Rappel dans 9 min", exact=True)
     await until("it stopped", lambda: not ringing(), 10)
     await aside(shell, screen_of("TIMER"))
-    await see("bientôt de retour", 10)
+    await see("Réveil reporté", 10)
 
 
 async def surfaces(phone):

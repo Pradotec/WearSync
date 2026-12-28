@@ -30,7 +30,10 @@ struct HomeSettingsView: View {
                         isConnecting = true
                         failure = await model.home.connect(address: address, token: token)
                         isConnecting = false
-                        if failure == nil { token = "" }
+                        if failure == nil {
+                            token = ""
+                            model.assistant.sync() // its own assistant comes with it
+                        }
                     }
                 }
                 .disabled(isConnecting || address.isEmpty || token.isEmpty)
@@ -51,7 +54,10 @@ struct HomeSettingsView: View {
         Section {
             LabeledContent("Address", value: home.address)
             LabeledContent("State") { Text(home.status == .connected ? "Connected" : home.status == .refused ? "Key refused" : "Not reachable") }
-            Button("Forget Home Assistant", role: .destructive) { home.forget() }
+            Button("Forget Home Assistant", role: .destructive) {
+                home.forget()
+                model.assistant.sync()
+            }
         }
         Section {
             ForEach(home.chosen, id: \.self) { id in Text(home.available.first { $0.id == id }?.name ?? id) }

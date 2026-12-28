@@ -38,6 +38,20 @@ final class AppModel {
         }
     }
 
+    /// A Focus made the watch quiet, and will end it.
+    private(set) var isQuietFromFocus: Bool
+
+    func followFocus(_ quiet: Bool) {
+        if quiet {
+            if storage.quietBeforeFocus == nil { storage.quietBeforeFocus = isQuiet }
+            isQuiet = true
+        } else if let before = storage.quietBeforeFocus {
+            storage.quietBeforeFocus = nil
+            isQuiet = before
+        }
+        isQuietFromFocus = storage.quietBeforeFocus == false
+    }
+
     private(set) var warnsWatchBattery: Bool
 
     /// The watch then shows notifications without vibrating. Calls still ring.
@@ -103,6 +117,7 @@ final class AppModel {
         routes = RouteFiles().load()
         warnsWatchBattery = storage.warnsWatchBattery
         isQuiet = storage.isQuiet
+        isQuietFromFocus = storage.quietBeforeFocus == false
         let link = WatchLink(storage: storage, log: log)
         self.link = link
         health = HealthModel(log: log) { [weak link] in link?.send($0, $1) }
@@ -206,7 +221,7 @@ final class AppModel {
         link.send(.routes, Routes.encode(routes))
         sendBattery()
         health.resume()
-        agenda.sync()
+        agenda.connected()
         summary.sync()
         weather.sync()
         home.refresh()

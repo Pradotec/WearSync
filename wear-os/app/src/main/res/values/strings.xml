@@ -489,7 +489,7 @@
     <string name="other_duration">Other duration</string>
     <string name="alarm_sound">Sound</string>
     <string name="alarm_sound_detail">Otherwise, vibration only</string>
-    <string name="alarm_again">Alarm, soon again</string>
+    <string name="alarm_again">Alarm postponed</string>
     <string name="timer_of">of %1$s</string>
     <string name="no_alarms">Alarms ring on the watch, even without the iPhone.</string>
     <string name="off">Off</string>
@@ -505,7 +505,7 @@
     <string name="no_cities">The time elsewhere, at a glance.</string>
     <string name="choose_cities">Choose cities</string>
     <string name="timer_over">Timer done</string>
-    <string name="snooze">9 min</string>
+    <string name="snooze">In 9 min</string>
     <string name="one_more_minute">+ 1 min</string>
     <string name="alarms_with_sound">Alarms and timers</string>
     <string name="alarms_without_sound">Alarms and timers, vibration only</string>
@@ -514,9 +514,9 @@
     <string name="calculator">Calculator</string>
     <string name="no_result">No result</string>
     <string name="lists">Lists</string>
-    <string name="lists_empty">On the iPhone, turn on “Show on watch” for the calendar: your lists from Reminders come with it.</string>
+    <string name="lists_empty">On the iPhone, turn on “Show on watch” for the calendar: your lists from Reminders will show here.</string>
     <string name="all_done">All done</string>
-    <string name="ticked_later">Ticked here, it leaves the iPhone when it is back.</string>
+    <string name="ticked_later">What you tick leaves the iPhone when it is back.</string>
     <string name="water">Water</string>
     <string name="litres">%1$.2f L</string>
     <string name="water_today">today</string>
@@ -531,7 +531,7 @@
     <string name="forget_place">Forget it</string>
     <string name="keep_place">Remember here</string>
     <string name="quiet">Quiet</string>
-    <string name="quiet_detail">Notifications do not vibrate; calls do</string>
+    <string name="quiet_detail">Notifications do not vibrate, except calls</string>
     <string name="mute_always">Always mute</string>
     <string name="muted_always">%1$s does not vibrate.</string>
     <string name="wrong_time_title">Is the watch on time?</string>
@@ -580,6 +580,16 @@
     <string name="intervals_done">Intervals done</string>
     <string name="average_month">%1$s steps a day over 30 days</string>
     <string name="average_quarter">%1$s steps a day over 90 days</string>
+    <string name="alarms_need_notifications">Without notifications, nothing can ring over the watch face.</string>
+    <string name="snooze_long">Remind me in 9 min</string>
+    <string name="unlock_watch">Unlock the watch for the rest.</string>
+    <string name="quiet_phone">Quiet, as asked by the iPhone.</string>
+    <string name="vibrate_again">Vibrate again</string>
+    <string name="erase_last">Erase the last one</string>
+    <string name="find_away">It is out of reach, or its WearSync app is closed.</string>
+    <string name="undo">Undo</string>
+    <string name="forget_place_question">Forget this place?</string>
+    <string name="compass_unsure">Draw an 8 with your wrist</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

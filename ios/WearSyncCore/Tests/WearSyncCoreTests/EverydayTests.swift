@@ -39,5 +39,8 @@ struct EverydayTests {
         let item = TaskList.Item(id: UUID().uuidString, title: String(repeating: "é", count: 500))
         let data = TaskList.encode(Array(repeating: TaskList(name: "L", items: Array(repeating: item, count: 900)), count: 90))
         #expect(data.count < 51_000 && data.count > 45_000)
+        let family = String(repeating: "👨‍👩‍👧‍👦", count: 3000)
+        #expect(TaskList.encode(Array(repeating: TaskList(name: family, items: [.init(id: "a", title: family)]), count: 500)).count < 51_000)
+        #expect(EverydayMessages.text(family, title: family).count < 6_300)
     }
 }

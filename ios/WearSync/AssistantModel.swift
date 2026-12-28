@@ -62,19 +62,16 @@ final class AssistantModel {
             homeConversation = nil
         }
         isAsking = true
-        // The watch may have woken the app only for this: ask for the time to finish.
-        let task = UIApplication.shared.beginBackgroundTask(withName: "assistant")
-        Task {
+        BackgroundTime.run("assistant") { [self] in
             do {
                 reply(.success(try await ask(assistant, question.text)))
             } catch {
-                let failure = error as? AssistantFailure ?? ((error as? HomeAssistant.Failure) == .refused ? .refusedKey : .unreachable)
+                let failure = Task.isCancelled ? .busy : error as? AssistantFailure ?? ((error as? HomeAssistant.Failure) == .refused ? .refusedKey : .unreachable)
                 log.add("assistant: \(failure)")
                 reply(.failure(failure))
             }
             isAsking = false
             lastAnswer = .now
-            UIApplication.shared.endBackgroundTask(task)
         }
     }
 

@@ -67,7 +67,7 @@ internal fun NotificationsScreen(state: WatchState, core: WatchCore, open: (Int)
             header(R.string.earlier)
             items(state.history, key = { "past-${it.id}" }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
         }
-        toggle(state.quiet.here, R.string.quiet, R.string.quiet_detail, change = core::setQuiet)
+        quiet(state, core)
     }
     Confirm(asking, R.string.clear_all_question, R.string.clear_all_detail, { asking = false }) { core.clearNotifications() }
 }
@@ -146,12 +146,7 @@ internal fun NotificationScreen(item: InboxItem?, state: WatchState, core: Watch
 @Composable
 internal fun ago(atMs: Long): String {
     val context = LocalContext.current
-    val now by produceState(System.currentTimeMillis(), atMs) {
-        while (true) {
-            value = System.currentTimeMillis()
-            delay(30_000)
-        }
-    }
+    val now by ticking(30_000, atMs) { System.currentTimeMillis() }
     val minutes = (now - atMs) / DateUtils.MINUTE_IN_MILLIS
     return when {
         minutes < 1 -> stringResource(R.string.just_now)

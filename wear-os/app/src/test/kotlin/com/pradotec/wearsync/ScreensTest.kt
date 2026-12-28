@@ -149,6 +149,7 @@ class ScreensTest {
         picture("activity", 1) { ActivityScreen(full) {} }
         picture("health", 1) { HealthScreen(full, false, core) {} }
         picture("cards") { CardsScreen(full) {} }
+        picture("find") { FindScreen(full.copy(ringingPhone = true), core) }
         picture("face", 1) { FaceScreen() }
         picture("lists") { ListsScreen(full) {} }
         picture("tasks") { TasksScreen(0, full, core) }
@@ -174,8 +175,8 @@ class ScreensTest {
             listOf("Asia/Tokyo", "America/New_York", "Asia/Kolkata"), stopwatch = Stopwatch(null, 83_400, listOf(41_200, 83_400)),
         )
         picture("clock", 1) { ClockScreen(clock) {} }
-        picture("timers", 1) { TimersScreen(clock, core.clock) }
-        picture("alarms", 1) { AlarmsScreen(clock, core.clock) {} }
+        picture("timers", 1) { TimersScreen(clock, core.clock, false) {} }
+        picture("alarms", 1) { AlarmsScreen(clock, core.clock, true, {}) {} }
         picture("alarm", 1) { AlarmScreen(clock.alarms[0], core.clock) {} }
         picture("stopwatch", 1) { StopwatchScreen(clock, core.clock) }
         picture("world") { WorldClockScreen(clock) {} }

@@ -22,14 +22,14 @@
     <string name="help_bluetooth_off">Activez le Bluetooth.</string>
     <string name="help_permission">Autorisez l’accès aux appareils à proximité.</string>
     <string name="help_advertising">Cette montre ne peut pas s’annoncer en Bluetooth LE, ce dont WearSync a besoin.</string>
-    <string name="help_bonding">L’association Bluetooth a échoué : il faut l’accepter sur les deux appareils dans les 30 secondes. Sur l’iPhone, oubliez cette montre dans Réglages > Bluetooth, puis recommencez.</string>
+    <string name="help_bonding">L’association Bluetooth a échoué : il faut l’accepter sur les deux appareils dans les 30 secondes. Sur l’iPhone, oubliez cette montre dans Réglages > Bluetooth, puis recommencez.</string>
     <string name="help_bond_lost">Cette montre a perdu son association Bluetooth. Éteignez puis rallumez le Bluetooth de la montre. Si cela ne suffit pas, oubliez-la dans les réglages Bluetooth de l’iPhone et recommencez l’association.</string>
     <string name="help_not_shared">Sur l’iPhone, ouvrez Réglages > Bluetooth, touchez le bouton d’information à côté de cette montre et activez le partage des notifications système.</string>
     <string name="help_setup">La connexion n’a pas pu aboutir.</string>
-    <string name="same_code">L’iPhone affiche-t-il ce code ?</string>
+    <string name="same_code">L’iPhone affiche-t-il ce code ?</string>
     <string name="yes_pair">Oui, associer</string>
     <string name="no">Non</string>
-    <string name="pair_with_app">Sur l’iPhone, ouvrez WearSync, touchez « Associer votre montre », puis choisissez cette montre. Quand le Bluetooth le demande, acceptez sur les deux dans les 30 secondes.</string>
+    <string name="pair_with_app">Sur l’iPhone, ouvrez WearSync, touchez « Associer votre montre », puis choisissez cette montre. Quand le Bluetooth le demande, acceptez sur les deux dans les 30 secondes.</string>
     <string name="pair_without_app">Sur l’iPhone, ouvrez Réglages > Bluetooth et touchez cette montre. Si elle n’y est pas, connectez-vous-y une fois avec une app Bluetooth comme nRF Connect. Quand le Bluetooth le demande, acceptez sur les deux dans les 30 secondes.</string>
     <string name="no_iphone_app">Sans l’app iPhone</string>
     <string name="without_app_limits">Notifications, appels et musique seulement, sans Santé.</string>
@@ -70,7 +70,7 @@
     <string name="end_call">Raccrocher</string>
     <string name="calls_permission">Pour appeler et parler sur la montre, WearSync doit pouvoir gérer les appels.</string>
     <string name="calls_not_connected">L’iPhone n’utilise pas encore cette montre pour les appels.</string>
-    <string name="calls_connect">Sur l’iPhone, ouvrez Réglages > Bluetooth et touchez cette montre si elle est « Non connecté ». Pendant ce temps, gardez les réglages Bluetooth ouverts sur la montre. Si rien ne change ici, redémarrez la montre, plusieurs fois si besoin : Wear OS ne lance pas toujours ses appels.</string>
+    <string name="calls_connect">Sur l’iPhone, ouvrez Réglages > Bluetooth et touchez cette montre si elle est « Non connecté ». Pendant ce temps, gardez les réglages Bluetooth ouverts sur la montre. Si rien ne change ici, redémarrez la montre, plusieurs fois si besoin : Wear OS ne lance pas toujours ses appels.</string>
     <string name="calls_ready">C’est l’iPhone qui passe ces appels, et le son peut être sur la montre.</string>
     <string name="calls_internet">WhatsApp, Snapchat et les autres appels Internet sonnent ici, mais iOS garde leur son sur l’iPhone.</string>
     <string name="not_connected">L’iPhone n’est pas connecté.</string>
@@ -86,11 +86,11 @@
     <string name="reconnect">Reconnecter</string>
     <string name="forget_iphone">Oublier l’iPhone</string>
     <string name="events">Événements</string>
-    <string name="phone_battery">iPhone %1$d %%</string>
-    <string name="phone_charging">iPhone %1$d %%, en charge</string>
+    <string name="phone_battery">iPhone %1$d %%</string>
+    <string name="phone_charging">iPhone %1$d %%, en charge</string>
     <string name="on_iphone">%1$d sur l’iPhone</string>
-    <string name="health_line">%1$s : %2$s</string>
-    <string name="health_pending">En attente de l’iPhone : %1$d.</string>
+    <string name="health_line">%1$s : %2$s</string>
+    <string name="health_pending">En attente de l’iPhone : %1$d.</string>
     <string name="phone_call">Appel téléphonique</string>
     <string name="notifications_strong">Notifications, vibration forte</string>
     <string name="connection">Connexion</string>
@@ -124,7 +124,7 @@
     <string name="sample_event">Réunion</string>
     <string name="separation_alert">iPhone oublié</string>
     <string name="separation_detail">Vibre quand il est hors de portée</string>
-    <string name="left_behind">Avez-vous votre iPhone ?</string>
+    <string name="left_behind">Avez-vous votre iPhone ?</string>
     <string name="left_behind_detail">Il est hors de portée depuis presque une minute.</string>
     <string name="activity">Activité</string>
     <string name="steps_today">%1$d pas aujourd’hui</string>
@@ -132,23 +132,23 @@
     <string name="ring_steps">%1$d pas sur %2$d</string>
     <string name="ring_active">%1$d min actives sur %2$d</string>
     <string name="ring_hours">%1$d h avec mouvement sur %2$d</string>
-    <string name="rings_meaning">Active : marche rapide ou entraînement. Heure avec mouvement : au moins 250 pas. Ce ne sont pas les anneaux d’Apple.</string>
+    <string name="rings_meaning">Active : marche rapide ou entraînement. Heure avec mouvement : au moins 250 pas. Ce ne sont pas les anneaux d’Apple.</string>
     <string name="heart_zones">Zones cardiaques</string>
     <string name="zone">Zone %1$d</string>
-    <string name="zone_time">Zone %1$d : %2$s</string>
+    <string name="zone_time">Zone %1$d : %2$s</string>
     <string name="splits">Temps par étape</string>
-    <string name="split">Km %1$d : %2$s</string>
+    <string name="split">Km %1$d : %2$s</string>
     <string name="set_max_heart_rate">Régler mon maximum</string>
-    <string name="max_heart_rate">Maximum : %1$d BPM</string>
+    <string name="max_heart_rate">Maximum : %1$d BPM</string>
     <string name="no_zones">Sans zones</string>
     <string name="zones_meaning">Cinq zones au-dessus de la moitié de votre fréquence maximale. 220 moins votre âge est une estimation courante, sans valeur médicale.</string>
     <string name="weather">Météo</string>
-    <string name="weather_off">Activez « Météo sur la montre » dans les réglages de WearSync sur l’iPhone.</string>
+    <string name="weather_off">Activez « Météo sur la montre » dans les réglages de WearSync sur l’iPhone.</string>
     <string name="weather_needs_app">La météo vient de l’app iPhone. Ouvrez-la une fois pour la connecter.</string>
     <string name="feels_like">Ressenti %1$s</string>
     <string name="next_hours">Prochaines heures</string>
     <string name="next_days">Prochains jours</string>
-    <string name="rain_chance">pluie %1$d %%</string>
+    <string name="rain_chance">pluie %1$d %%</string>
     <string name="weather_from">Open-Meteo.com, à %1$s</string>
     <string name="sky_clear">Dégagé</string>
     <string name="sky_partly">Éclaircies</string>
@@ -164,29 +164,29 @@
     <string name="no_cards">Ajoutez vos cartes de fidélité et billets dans WearSync sur l’iPhone.</string>
     <string name="pay">Payer</string>
     <string name="wallet_missing">Pour payer, installez Google Wallet depuis le Play Store de la montre.</string>
-    <string name="no_nfc">Cette montre ne peut pas payer : elle n’a pas le NFC nécessaire.</string>
+    <string name="no_nfc">Cette montre ne peut pas payer : elle n’a pas le NFC nécessaire.</string>
     <string name="check">Bilan de la montre</string>
     <string name="check_intro">Ce que WearSync a vraiment constaté sur cette montre.</string>
     <string name="check_shared">Aussi dans WearSync sur l’iPhone, dans Accueil, en touchant votre montre.</string>
     <string name="check_pair_first">Associez d’abord l’iPhone.</string>
     <string name="check_bluetooth">Bluetooth</string>
     <string name="check_bluetooth_good">L’iPhone peut trouver cette montre.</string>
-    <string name="check_bluetooth_missing">Cette montre ne peut pas se rendre visible : WearSync ne peut pas marcher avec elle.</string>
+    <string name="check_bluetooth_missing">Cette montre ne peut pas se rendre visible : WearSync ne peut pas marcher avec elle.</string>
     <string name="check_notifications_allow">Autorisez les notifications de WearSync sur la montre.</string>
     <string name="check_notifications_good">Elles arrivent de l’iPhone.</string>
     <string name="check_notifications_wait">Prêt. Faites-vous envoyer un message.</string>
-    <string name="check_notifications_share">Sur l’iPhone, activez « Partager les notifications système » pour la montre, dans Bluetooth.</string>
+    <string name="check_notifications_share">Sur l’iPhone, activez « Partager les notifications système » pour la montre, dans Bluetooth.</string>
     <string name="check_calls">Appels avec le son</string>
     <string name="check_calls_good">L’iPhone utilise la montre comme kit mains libres.</string>
     <string name="check_calls_silent">Pas de micro ou pas de haut-parleur.</string>
-    <string name="check_calls_allow">Autorisez les appels : WearSync > Appels.</string>
+    <string name="check_calls_allow">Autorisez les appels : WearSync > Appels.</string>
     <string name="check_calls_partial">Les appels s’affichent, mais le son reste sur l’iPhone pour l’instant. Redémarrer la montre peut aider.</string>
     <string name="check_sleep_good">Une autre app de la montre partage les nuits, avec leurs détails.</string>
     <string name="check_sleep_partial">Seulement endormi ou éveillé, sans les phases.</string>
     <string name="check_sleep_missing">Cette montre ne donne aucun sommeil aux apps.</string>
     <string name="check_sleep_wait">Rien vu pour l’instant. Dormez une nuit avec la montre, puis revenez ici.</string>
     <string name="check_health_wait">Vérification en cours…</string>
-    <string name="check_health_allow">À autoriser : WearSync > Santé.</string>
+    <string name="check_health_allow">À autoriser : WearSync > Santé.</string>
     <string name="check_heart">Cœur</string>
     <string name="check_steps">Comptage des pas</string>
     <string name="check_measured">Mesuré, pour l’app Santé.</string>
@@ -198,31 +198,31 @@
     <string name="check_pay_card">Possible avec Google Wallet. Ajouter une carte demande un téléphone Android.</string>
     <string name="check_store">Play Store</string>
     <string name="check_store_good">Installé. Il demande un compte Google.</string>
-    <string name="check_store_missing">Absent de cette montre : les apps s’installent avec ADB.</string>
+    <string name="check_store_missing">Absent de cette montre : les apps s’installent avec ADB.</string>
     <string name="check_background">Marche en arrière-plan</string>
     <string name="check_background_good">Pas de restriction de la montre.</string>
-    <string name="check_background_missing">La montre limite WearSync : autorisez son usage de la batterie dans les réglages de l’app.</string>
+    <string name="check_background_missing">La montre limite WearSync : autorisez son usage de la batterie dans les réglages de l’app.</string>
     <string name="login_codes">Codes de connexion</string>
     <string name="no_login_codes">Ajoutez vos comptes dans WearSync sur l’iPhone.</string>
-    <string name="login_codes_need_lock">Mettez un verrouillage d’écran sur la montre pour voir vos codes : sans lui, n’importe qui pourrait les lire.</string>
+    <string name="login_codes_need_lock">Mettez un verrouillage d’écran sur la montre pour voir vos codes : sans lui, n’importe qui pourrait les lire.</string>
     <string name="on_average">%1$s en moyenne</string>
     <string name="ascent">%1$d m de dénivelé</string>
-    <string name="repetitions">Répétitions : %1$d</string>
+    <string name="repetitions">Répétitions : %1$d</string>
     <string name="set_done">Série terminée</string>
     <string name="skip_rest">Passer le repos</string>
-    <string name="sets_done">Séries : %1$d</string>
+    <string name="sets_done">Séries : %1$d</string>
     <string name="resting">Repos %1$s</string>
     <string name="rest_over">Repos terminé</string>
-    <string name="rest_time">Repos entre les séries : %1$d s</string>
+    <string name="rest_time">Repos entre les séries : %1$d s</string>
     <string name="spoken">Kilomètres annoncés</string>
     <string name="spoken_detail">Avec la voix de la montre, sur son haut-parleur ou vos écouteurs</string>
     <string name="no_voice">Cette montre n’a pas de voix installée.</string>
     <string name="spoken_split">Kilomètre %1$d. %2$d minutes %3$d.</string>
     <string name="calls_reserved">Cette version de Wear OS peut réserver les appels de la montre à un téléphone Android. Les appels reçus s’affichent quand même ici, avec leurs boutons, mais le son reste sur l’iPhone.</string>
-    <string name="check_calls_reserved">Les appels s’affichent avec leurs boutons. Le son reste sur l’iPhone : cette version de Wear OS peut le réserver à Android.</string>
+    <string name="check_calls_reserved">Les appels s’affichent avec leurs boutons. Le son reste sur l’iPhone : cette version de Wear OS peut le réserver à Android.</string>
     <string name="home">Maison</string>
     <string name="home_off">Configurez Home Assistant dans WearSync sur l’iPhone, dans Réglages.</string>
-    <string name="home_needs_app">L’app iPhone n’est pas connectée : la maison n’est pas joignable.</string>
+    <string name="home_needs_app">L’app iPhone n’est pas connectée : la maison n’est pas joignable.</string>
     <string name="home_unreachable">L’iPhone n’arrive pas à joindre Home Assistant. Hors de chez vous, il lui faut son adresse https.</string>
     <string name="home_refused">Home Assistant refuse la clé. Refaites-en une dans l’app iPhone.</string>
     <string name="home_empty">Choisissez ce qui s’affiche ici dans WearSync sur l’iPhone.</string>
@@ -251,14 +251,14 @@
     <string name="route_chosen">Choisi. Touchez pour l’enlever.</string>
     <string name="routes_detail">Pour la prochaine sortie. La montre vibre si vous quittez l’itinéraire. Elle ne connaît ni les routes ni leurs dangers.</string>
     <string name="route_remaining">%1$.1f km restants</string>
-    <string name="route_off">Hors tracé : %1$d m</string>
+    <string name="route_off">Hors tracé : %1$d m</string>
     <string name="route_join">Tracé à %1$d m</string>
     <string name="route_on">De retour sur le tracé</string>
     <string name="route_arrived">Fin du tracé</string>
     <string name="goals">Objectifs</string>
-    <string name="goal_steps">Pas : %1$d</string>
-    <string name="goal_active">Minutes actives : %1$d</string>
-    <string name="goal_hours">Heures avec mouvement : %1$d</string>
+    <string name="goal_steps">Pas : %1$d</string>
+    <string name="goal_active">Minutes actives : %1$d</string>
+    <string name="goal_hours">Heures avec mouvement : %1$d</string>
     <string name="workout">Entraînement</string>
     <string name="workout_running">Entraînement en cours</string>
     <string name="running">Course</string>
@@ -279,7 +279,7 @@
     <string name="average_heart_rate">%1$d BPM en moyenne</string>
     <string name="total_kilocalories">%1$d kcal au total</string>
     <string name="workout_saved">Il ira dans l’app Santé dès que l’app iPhone sera connectée.</string>
-    <string name="workout_too_short">Moins d’une minute : non conservé.</string>
+    <string name="workout_too_short">Moins d’une minute : non conservé.</string>
     <string name="workout_unsupported">Cette montre ne propose pas cet entraînement.</string>
     <string name="workout_other_app">Une autre app enregistre un entraînement. Terminez-le d’abord dans cette app.</string>
     <string name="workout_permission">Autorisez l’activité physique pour enregistrer des entraînements.</string>
@@ -323,7 +323,7 @@
     <string name="breathe">Respirer</string>
     <string name="breathe_title">Une minute pour respirer</string>
     <string name="breathe_text">Touchez pour lancer une courte séance de respiration.</string>
-    <string name="high_heart_title">Cœur : %1$d BPM</string>
+    <string name="high_heart_title">Cœur : %1$d BPM</string>
     <string name="high_heart_text">Il est élevé depuis dix minutes, sans que vous marchiez. Ce n’est pas une mesure médicale. Si vous vous sentez mal, demandez de l’aide.</string>
     <string name="remind_stand">Se lever</string>
     <string name="remind_stand_detail">Après 1 h assis, de 9 h à 21 h</string>
@@ -349,7 +349,7 @@
     <string name="camera_preview">Ce que voit l’appareil photo de l’iPhone</string>
     <string name="try_again">Réessayer</string>
     <string name="phone_battery_low">Batterie de l’iPhone faible</string>
-    <string name="phone_battery_left">Il reste %1$d %%</string>
+    <string name="phone_battery_left">Il reste %1$d %%</string>
     <string name="battery_alert">Batterie iPhone faible</string>
     <string name="battery_alert_detail">Prévient à 20 %</string>
     <string name="new_message">Nouveau message</string>
@@ -386,7 +386,7 @@
     <string name="note_copied">sur l’iPhone</string>
     <string name="note_waiting">attend l’iPhone</string>
     <string name="note_only_here">Seulement sur cette montre pour l’instant. Elle ira dans WearSync sur l’iPhone dès leur connexion.</string>
-    <string name="notes_empty">Enregistrez sur la montre : la note part ensuite dans WearSync sur l’iPhone.</string>
+    <string name="notes_empty">Enregistrez sur la montre : la note part ensuite dans WearSync sur l’iPhone.</string>
     <string name="notes_full">%1$d notes attendent l’iPhone. Connectez-le, ou supprimez-en une.</string>
     <string name="note_failed">La note n’a pas été enregistrée. Une autre app utilise peut-être le micro.</string>
     <string name="note_needs_access">Autorisez le micro pour WearSync dans les réglages de la montre.</string>
@@ -395,10 +395,10 @@
     <string name="respiratory_rate">Fréquence respiratoire</string>
     <string name="remind_workout">Remarquer mes sorties</string>
     <string name="remind_workout_detail">Propose d’enregistrer une marche de 10 min ou une course de 5 min</string>
-    <string name="walking_noticed">Vous marchez ?</string>
-    <string name="running_noticed">Vous courez ?</string>
+    <string name="walking_noticed">Vous marchez ?</string>
+    <string name="running_noticed">Vous courez ?</string>
     <string name="exercise_text">Touchez pour l’enregistrer à partir de maintenant.</string>
-    <string name="vo2_max_value">VO₂ max : %1$.1f ml/kg/min</string>
+    <string name="vo2_max_value">VO₂ max : %1$.1f ml/kg/min</string>
     <string name="computer">Ordinateur</string>
     <string name="remote_unsupported">Cette montre ne laisse pas les apps servir de clavier.</string>
     <string name="remote_connecting">Connexion à %1$s…</string>
@@ -426,14 +426,14 @@
     <string name="assistant_model">Ce modèle n’est plus proposé. Choisissez-en un autre sur l’iPhone.</string>
     <string name="assistant_unreachable">Pas de réponse. L’iPhone doit être proche et avoir accès à Internet.</string>
     <string name="mail">Mails</string>
-    <string name="mail_unread">Non lus : %1$d</string>
+    <string name="mail_unread">Non lus : %1$d</string>
     <string name="mail_none">Ajoutez votre compte Gmail, Yahoo ou autre dans les réglages de WearSync sur l’iPhone.</string>
     <string name="mail_loading">Chargement…</string>
     <string name="mail_unreachable">Le serveur de mail n’a pas répondu à l’iPhone.</string>
     <string name="mail_refused">Un mot de passe est refusé. Vérifiez le compte sur l’iPhone.</string>
     <string name="mail_empty">Aucun mail</string>
     <string name="mail_no_subject">(Sans objet)</string>
-    <string name="mail_no_text">Pas de texte : ouvrez-le sur l’iPhone.</string>
+    <string name="mail_no_text">Pas de texte : ouvrez-le sur l’iPhone.</string>
     <string name="mail_failed">Cela n’a pas marché. Réessayez.</string>
     <string name="mail_sent">Réponse envoyée</string>
     <string name="mail_archive">Archiver</string>
@@ -452,19 +452,19 @@
     <string name="tools">Outils</string>
     <string name="steps_short">%1$s pas</string>
     <string name="iphone_rings">L’iPhone sonne</string>
-    <string name="volume_at">Volume %1$d %%</string>
+    <string name="volume_at">Volume %1$d %%</string>
     <string name="all_read">Tout est lu</string>
     <string name="clear_all">Tout effacer</string>
-    <string name="clear_all_question">Effacer toutes les notifications ?</string>
+    <string name="clear_all_question">Effacer toutes les notifications ?</string>
     <string name="clear_all_detail">Sur l’iPhone aussi.</string>
     <string name="just_now">à l’instant</string>
     <string name="minutes_short">%1$d min</string>
     <string name="reminder_done">Fait</string>
     <string name="agenda_week">Vos sept prochains jours s’affichent ici.</string>
-    <string name="forget_question">Oublier cet iPhone ?</string>
+    <string name="forget_question">Oublier cet iPhone ?</string>
     <string name="forget_detail">Ses données sur la montre sont effacées, notes vocales comprises.</string>
-    <string name="delete_note_question">Supprimer cette note ?</string>
-    <string name="delete_mail_question">Supprimer ce mail ?</string>
+    <string name="delete_note_question">Supprimer cette note ?</string>
+    <string name="delete_mail_question">Supprimer ce mail ?</string>
     <string name="needs_iphone_app">Ouvrez WearSync sur l’iPhone, et restez près de lui.</string>
     <string name="unread">Non lu</string>
     <string name="bpm">BPM</string>
@@ -477,7 +477,7 @@
     <string name="other_duration">Autre durée</string>
     <string name="alarm_sound">Son</string>
     <string name="alarm_sound_detail">Sinon, vibration seulement</string>
-    <string name="alarm_again">Réveil, bientôt de retour</string>
+    <string name="alarm_again">Réveil reporté</string>
     <string name="timer_of">sur %1$s</string>
     <string name="no_alarms">Les réveils sonnent sur la montre, même sans l’iPhone.</string>
     <string name="off">Désactivé</string>
@@ -493,7 +493,7 @@
     <string name="no_cities">L’heure ailleurs, d’un coup d’œil.</string>
     <string name="choose_cities">Choisir des villes</string>
     <string name="timer_over">Minuteur terminé</string>
-    <string name="snooze">9 min</string>
+    <string name="snooze">Dans 9 min</string>
     <string name="one_more_minute">+ 1 min</string>
     <string name="alarms_with_sound">Réveils et minuteurs</string>
     <string name="alarms_without_sound">Réveils et minuteurs, vibration seulement</string>
@@ -502,9 +502,9 @@
     <string name="calculator">Calculatrice</string>
     <string name="no_result">Impossible</string>
     <string name="lists">Listes</string>
-    <string name="lists_empty">Sur l’iPhone, activez l’agenda sur la montre : vos listes de l’app Rappels viennent avec.</string>
+    <string name="lists_empty">Sur l’iPhone, activez l’agenda sur la montre : vos listes de l’app Rappels s’afficheront ici.</string>
     <string name="all_done">Tout est fait</string>
-    <string name="ticked_later">Coché ici, c’est retiré de l’iPhone à son retour.</string>
+    <string name="ticked_later">Ce que vous cochez sera retiré de l’iPhone à son retour.</string>
     <string name="water">Eau</string>
     <string name="litres">%1$.2f L</string>
     <string name="water_today">aujourd’hui</string>
@@ -519,11 +519,11 @@
     <string name="forget_place">Oublier</string>
     <string name="keep_place">Mémoriser ici</string>
     <string name="quiet">Silence</string>
-    <string name="quiet_detail">Les notifications ne vibrent pas, les appels si</string>
+    <string name="quiet_detail">Les notifications ne vibrent plus, sauf les appels</string>
     <string name="mute_always">Toujours en silence</string>
     <string name="muted_always">%1$s ne vibre pas.</string>
-    <string name="wrong_time_title">La montre est-elle à l’heure ?</string>
-    <string name="wrong_time">Son horloge diffère de celle de l’iPhone. Réglez-la, ou connectez la montre au Wi-Fi : les réveils et la santé en dépendent.</string>
+    <string name="wrong_time_title">La montre est-elle à l’heure ?</string>
+    <string name="wrong_time">Son horloge diffère de celle de l’iPhone. Réglez-la, ou connectez la montre au Wi-Fi : les réveils et la santé en dépendent.</string>
     <string name="wrong_zone">Son fuseau horaire diffère de celui de l’iPhone.</string>
     <string name="rain_now">Il pleut</string>
     <string name="rain_soon">Pluie dans %1$d min</string>
@@ -560,14 +560,24 @@
     <string name="watch_face_again">Réinstaller</string>
     <string name="watch_face_failed">La montre ne l’a pas accepté.</string>
     <string name="intervals">Fractionné</string>
-    <string name="interval_rounds">Répétitions : %1$d</string>
-    <string name="interval_effort">Effort : %1$d s</string>
-    <string name="interval_recovery">Récupération : %1$d s</string>
+    <string name="interval_rounds">Répétitions : %1$d</string>
+    <string name="interval_effort">Effort : %1$d s</string>
+    <string name="interval_recovery">Récupération : %1$d s</string>
     <string name="effort">Effort %1$d sur %2$d</string>
     <string name="recovery">Récupération</string>
     <string name="intervals_done">Fractionné terminé</string>
     <string name="average_month">%1$s pas par jour sur 30 jours</string>
     <string name="average_quarter">%1$s pas par jour sur 90 jours</string>
+    <string name="alarms_need_notifications">Sans les notifications, rien ne peut sonner sur le cadran.</string>
+    <string name="snooze_long">Rappel dans 9 min</string>
+    <string name="unlock_watch">Déverrouillez la montre pour le reste.</string>
+    <string name="quiet_phone">Silence demandé par l’iPhone.</string>
+    <string name="vibrate_again">Vibrer à nouveau</string>
+    <string name="erase_last">Effacer le dernier</string>
+    <string name="find_away">Il est hors de portée, ou son app WearSync est fermée.</string>
+    <string name="undo">Annuler</string>
+    <string name="forget_place_question">Oublier ce lieu ?</string>
+    <string name="compass_unsure">Faites un 8 avec le poignet</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>
@@ -579,12 +589,12 @@
     </string-array>
     <string-array name="assistant_questions">
         <item>Quel temps fera-t-il demain ?</item>
-        <item>Quoi de neuf dans l’actualité ?</item>
-        <item>Une idée pour le dîner ?</item>
+        <item>Quoi de neuf dans l’actualité ?</item>
+        <item>Une idée pour le dîner ?</item>
     </string-array>
     <string-array name="home_questions">
         <item>Éteins toutes les lumières</item>
-        <item>Une fenêtre est-elle ouverte ?</item>
-        <item>Quelle température fait-il ?</item>
+        <item>Une fenêtre est-elle ouverte ?</item>
+        <item>Quelle température fait-il ?</item>
     </string-array>
 </resources>

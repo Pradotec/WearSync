@@ -17,6 +17,8 @@ final class MailModel {
     private static let lifetime: TimeInterval = 600
     private static let total = 40
 
+    var isRefused: Bool { failures.values.contains(.refused) }
+
     init(storage: Storage, log: DiagnosticsLog, send: @escaping (MessageType, Data) -> Void) {
         self.storage = storage
         self.log = log
@@ -118,10 +120,6 @@ final class MailModel {
 
     /// The watch may have woken the app only for this: ask for the time to finish.
     private func background(_ work: @escaping @MainActor () async -> Void) {
-        let task = UIApplication.shared.beginBackgroundTask(withName: "mail")
-        Task {
-            await work()
-            UIApplication.shared.endBackgroundTask(task)
-        }
+        BackgroundTime.run("mail", work)
     }
 }

@@ -65,13 +65,19 @@ import WearSyncCore
     }
 
     /// A unit that does not fit its type makes HealthKit raise an exception.
-    @Test(arguments: HealthKind.allCases.filter { ![.sleep, .workout, .recordedWorkout].contains($0) })
+    @Test(arguments: HealthKind.allCases.filter { ![.mindfulness, .sleep, .workout, .recordedWorkout].contains($0) })
     func quantitiesKeepTheirTimesAndAreIdentified(_ kind: HealthKind) throws {
         let items = [Quantity(start: 1_000, end: 2_000, value: 0.97), Quantity(start: 3_000, end: 3_000, value: .nan)]
         let sample = try #require(HealthWriter.samples(kind, items, device: device).first)
         #expect(HealthWriter.samples(kind, items, device: device).count == 1)
         #expect(sample.startDate == Date(timeIntervalSince1970: 1) && sample.endDate == Date(timeIntervalSince1970: 2))
         #expect(sample.metadata?[HKMetadataKeySyncIdentifier] as? String == "wearsync-\(kind.rawValue)-1000-2000")
+    }
+
+    @Test func breathingBecomesMindfulMinutes() {
+        let samples = HealthWriter.mindfulness([Quantity(start: 1_000, end: 61_000, value: 1), Quantity(start: 5_000, end: 5_000, value: 0)], device: device)
+        #expect(samples.count == 1 && samples[0].sampleType == HKCategoryType(.mindfulSession))
+        #expect(samples[0].endDate == Date(timeIntervalSince1970: 61))
     }
 
     @Test func sleepStagesAreTranslated() throws {

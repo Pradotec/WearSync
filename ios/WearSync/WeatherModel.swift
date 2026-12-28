@@ -3,8 +3,7 @@ import Observation
 import UIKit
 import WearSyncCore
 
-/// Fetches the weather for the watch, if the user turns it on. This is the only thing WearSync does on the Internet, and
-/// the only data that leaves is a position rounded to about ten kilometres.
+/// Fetches the weather for the watch, if the user turns it on. Only a position rounded to about ten kilometres leaves.
 @MainActor @Observable
 final class WeatherModel: NSObject {
     private(set) var isEnabled: Bool
@@ -74,10 +73,7 @@ final class WeatherModel: NSObject {
     private func fetch() {
         guard let place = storage.weatherPlace, place.count == 2, let url = Weather.request(latitude: place[0], longitude: place[1]) else { return }
         update?.cancel()
-        // The watch may have woken the app only for this: ask for the time to finish.
-        let background = UIApplication.shared.beginBackgroundTask(withName: "weather")
-        update = Task {
-            defer { UIApplication.shared.endBackgroundTask(background) }
+        update = BackgroundTime.run("weather") { [self] in
             do {
                 let data = try await Self.load(url)
                 let weather = try Weather(openMeteo: data, now: .now).encoded()

@@ -1,5 +1,7 @@
 package com.pradotec.wearsync.ui
 
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
+import androidx.wear.compose.material3.Dialog
 import android.icu.text.TimeZoneNames
 import android.os.Bundle
 import android.os.SystemClock
@@ -20,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +62,6 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlinx.coroutines.delay
 
 @Composable
 internal fun ClockScreen(clock: ClockState, open: (String) -> Unit) {
@@ -78,14 +78,14 @@ internal fun ClockScreen(clock: ClockState, open: (String) -> Unit) {
 }
 
 @Composable
-internal fun TimersScreen(state: ClockState, clock: Clock) {
+internal fun TimersScreen(state: ClockState, clock: Clock, mayRing: Boolean, allow: () -> Unit) {
     var choosing by remember { mutableStateOf(false) }
-    if (choosing) return Picker(LocalTime.of(0, 10), TimePickerType.HoursMinutesSeconds24H) {
-        choosing = false
+    Picker(choosing, LocalTime.of(0, 10), TimePickerType.HoursMinutesSeconds24H, { choosing = false }) {
         if (it.toSecondOfDay() > 0) clock.startTimer(it.toSecondOfDay() * 1_000L)
     }
     val now by ticking(250) { System.currentTimeMillis() }
     ListScreen(R.string.timer) {
+        if (!mayRing) mayNotRing(allow)
         items(state.timers, key = { it.id }) { TimerCard(it, now, clock) }
         items(PRESETS) { minutes -> Entry(stringResource(R.string.minutes_short, minutes)) { clock.startTimer(minutes * DateUtils.MINUTE_IN_MILLIS) } }
         action(R.string.other_duration, icon = R.drawable.ic_plus) { choosing = true }
@@ -95,7 +95,7 @@ internal fun TimersScreen(state: ClockState, clock: Clock) {
 
 @Composable
 private fun TransformingLazyColumnItemScope.TimerCard(timer: Countdown, now: Long, clock: Clock) =
-    Card({ clock.toggleTimer(timer.id) }, full(), transformation = edge(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card({ if (timer.alarmMinute == null) clock.toggleTimer(timer.id) }, full(), transformation = edge(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(duration(timer.leftAt(now)), style = MaterialTheme.typography.numeralSmall, color = if (timer.endsAtMs == null) Orange else MaterialTheme.colorScheme.primaryDim, maxLines = 1)
@@ -104,20 +104,20 @@ private fun TransformingLazyColumnItemScope.TimerCard(timer: Countdown, now: Lon
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Round(R.drawable.ic_delete, stringResource(R.string.cancel), size = 44) { clock.cancelTimer(timer.id) }
+            Round(R.drawable.ic_delete, stringResource(R.string.cancel), size = 52) { clock.cancelTimer(timer.id) }
         }
     }
 
 @Composable
-internal fun AlarmsScreen(state: ClockState, clock: Clock, open: (Int) -> Unit) {
+internal fun AlarmsScreen(state: ClockState, clock: Clock, mayRing: Boolean, allow: () -> Unit, open: (Int) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
-    if (choosing) return Picker(LocalTime.of(7, 0), hourType()) {
-        choosing = false
+    Picker(choosing, LocalTime.of(7, 0), hourType(), { choosing = false }) {
         val id = (state.alarms.maxOfOrNull { alarm -> alarm.id } ?: 0) + 1
         clock.setAlarm(Alarm(id, it.hour * 60 + it.minute))
         open(id)
     }
     ListScreen(R.string.alarms) {
+        if (!mayRing) mayNotRing(allow)
         if (state.alarms.isEmpty()) empty(R.drawable.ic_alarm, null, R.string.no_alarms)
         items(state.alarms, key = { it.id }) { alarm ->
             Entry(clockTime(alarm.minute), if (alarm.enabled) days(alarm.days) else stringResource(R.string.off), icon = if (alarm.enabled) R.drawable.ic_alarm else R.drawable.ic_bell_off) { open(alarm.id) }
@@ -131,16 +131,15 @@ internal fun AlarmsScreen(state: ClockState, clock: Clock, open: (Int) -> Unit) 
 internal fun AlarmScreen(alarm: Alarm?, clock: Clock, close: () -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     if (alarm == null) return ListScreen(R.string.alarms) { waiting() }
-    if (choosing) return Picker(LocalTime.of(alarm.minute / 60, alarm.minute % 60), hourType()) {
-        choosing = false
-        clock.setAlarm(alarm.copy(minute = it.hour * 60 + it.minute, enabled = true))
+    Picker(choosing, LocalTime.of(alarm.minute / 60, alarm.minute % 60), hourType(), { choosing = false }) {
+        clock.editAlarm(alarm.id) { alarm -> alarm.copy(minute = it.hour * 60 + it.minute, enabled = true) }
     }
     ListScreen(null) {
         action({ clockTime(alarm.minute) }, { stringResource(R.string.change_time) }, icon = R.drawable.ic_alarm) { choosing = true }
         item {
-            SwitchButton(alarm.enabled, { clock.setAlarm(alarm.copy(enabled = it)) }, full(), transformation = edge(), secondaryLabel = { Text(days(alarm.days)) }) { Text(stringResource(R.string.alarm_on)) }
+            SwitchButton(alarm.enabled, { on -> clock.editAlarm(alarm.id) { it.copy(enabled = on) } }, full(), transformation = edge(), secondaryLabel = { Text(days(alarm.days)) }) { Text(stringResource(R.string.alarm_on)) }
         }
-        item { Days(bare(), alarm.days) { clock.setAlarm(alarm.copy(days = it, enabled = true)) } }
+        item { Days(bare(), alarm.days) { day, on -> clock.editAlarm(alarm.id) { it.copy(days = if (on) it.days + day else it.days - day, enabled = true) } } }
         action(R.string.delete, icon = R.drawable.ic_delete, danger = true) {
             close()
             clock.deleteAlarm(alarm.id)
@@ -149,14 +148,14 @@ internal fun AlarmScreen(alarm: Alarm?, clock: Clock, close: () -> Unit) {
 }
 
 @Composable
-private fun Days(modifier: Modifier, chosen: Set<DayOfWeek>, change: (Set<DayOfWeek>) -> Unit) {
+private fun Days(modifier: Modifier, chosen: Set<DayOfWeek>, change: (DayOfWeek, Boolean) -> Unit) {
     val haptics = LocalHapticFeedback.current
     FlowRow(modifier.padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(6.dp), maxItemsInEachRow = 4) {
         DayOfWeek.entries.forEach { day ->
             val name = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
             IconToggleButton(day in chosen, {
                 haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-                change(if (it) chosen + day else chosen - day)
+                change(day, it)
             }, Modifier.size(42.dp).semantics { contentDescription = name }) { Text(day.getDisplayName(TextStyle.NARROW, Locale.getDefault()), style = MaterialTheme.typography.labelMedium) }
         }
     }
@@ -166,7 +165,7 @@ private fun Days(modifier: Modifier, chosen: Set<DayOfWeek>, change: (Set<DayOfW
 internal fun StopwatchScreen(state: ClockState, clock: Clock) {
     val watch = state.stopwatch
     val running = watch.startedAtMs != null
-    val now by if (running) ticking(50) { SystemClock.elapsedRealtime() } else remember(watch) { mutableStateOf(SystemClock.elapsedRealtime()) }
+    val now by if (running) ticking(100) { SystemClock.elapsedRealtime() } else remember(watch) { mutableStateOf(SystemClock.elapsedRealtime()) }
     val haptics = LocalHapticFeedback.current
     val touch = { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     ListScreen(R.string.stopwatch) {
@@ -221,7 +220,17 @@ internal fun CitiesScreen(state: ClockState, clock: Clock) {
 private fun city(zone: String): String = TimeZoneNames.getInstance(android.icu.util.ULocale.getDefault()).getExemplarLocationName(zone) ?: zone.substringAfterLast('/').replace('_', ' ')
 
 @Composable
-private fun Picker(initial: LocalTime, type: TimePickerType, picked: (LocalTime) -> Unit) = ScreenScaffold { TimePicker(initial, picked, Modifier.fillMaxSize(), type) }
+private fun Picker(visible: Boolean, initial: LocalTime, type: TimePickerType, dismiss: () -> Unit, picked: (LocalTime) -> Unit) = Dialog(visible, dismiss) {
+    TimePicker(initial, {
+        dismiss()
+        picked(it)
+    }, Modifier.fillMaxSize(), type)
+}
+
+private fun TransformingLazyColumnScope.mayNotRing(allow: () -> Unit) {
+    note(R.string.alarms_need_notifications)
+    action(R.string.allow, primary = true, onClick = allow)
+}
 
 @Composable
 private fun hourType() = if (DateFormat.is24HourFormat(LocalContext.current)) TimePickerType.HoursMinutes24H else TimePickerType.HoursMinutesAmPm12H
@@ -245,14 +254,6 @@ internal fun duration(ms: Long): String = DateUtils.formatElapsedTime((ms + 999)
 
 private fun precise(ms: Long) = DateUtils.formatElapsedTime(ms / 1_000) + "," + ms / 100 % 10
 
-@Composable
-private fun ticking(everyMs: Long, read: () -> Long) = produceState(read()) {
-    while (true) {
-        value = read()
-        delay(everyMs)
-    }
-}
-
 /** Over the watch face, only while a timer or an alarm rings. */
 class RingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -268,6 +269,13 @@ class RingActivity : ComponentActivity() {
             WearSyncTheme { AppScaffold { ring?.let { RingScreen(it, core.clock) } } }
         }
     }
+
+    /** Swiped away, it must not go on without its buttons: an alarm comes back later, a timer is over. */
+    override fun onDestroy() {
+        val ringing = core.state.value.clock.ringing
+        if (isFinishing && ringing != null) if (ringing.alarmMinute != null) core.clock.again() else core.clock.stopRinging()
+        super.onDestroy()
+    }
 }
 
 @Composable
@@ -278,7 +286,7 @@ internal fun RingScreen(ring: Ring, clock: Clock) = ScreenScaffold {
         Text(ring.alarmMinute?.let { clockTime(it) } ?: duration(ring.totalMs), style = MaterialTheme.typography.displayLarge, maxLines = 1)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
             Labelled(stringResource(if (ring.alarmMinute != null) R.string.snooze else R.string.one_more_minute)) {
-                Round(R.drawable.ic_reset, stringResource(if (ring.alarmMinute != null) R.string.snooze else R.string.one_more_minute), size = 58) { clock.again() }
+                Round(R.drawable.ic_reset, stringResource(if (ring.alarmMinute != null) R.string.snooze_long else R.string.one_more_minute), size = 58) { clock.again() }
             }
             Labelled(stringResource(R.string.stop)) { Round(R.drawable.ic_stop, stringResource(R.string.stop), filled = true, size = 58) { clock.stopRinging() } }
         }

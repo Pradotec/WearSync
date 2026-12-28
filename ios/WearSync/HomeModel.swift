@@ -122,10 +122,6 @@ final class HomeModel {
 
     /// The watch may have woken the app only for this: ask for the time to finish.
     private func background(_ work: @escaping @MainActor (HomeModel) async -> Void) {
-        let task = UIApplication.shared.beginBackgroundTask(withName: "home")
-        Task {
-            await work(self)
-            UIApplication.shared.endBackgroundTask(task)
-        }
+        BackgroundTime.run("home") { [self] in await work(self) }
     }
 }

@@ -21,6 +21,12 @@ struct RootView: View {
                 hasSeenWelcome = true
             }
         }
+        .onAppear {
+            // Someone already paired knows the app, also after forgetting the watch.
+            guard model.link.watch != nil else { return }
+            UserDefaults.standard.set(true, forKey: "hasSeenWelcome")
+            hasSeenWelcome = true
+        }
         .sheet(isPresented: .constant(model.link.pairingCode != nil)) {
             PairingCodeView(code: model.link.pairingCode ?? "")
         }

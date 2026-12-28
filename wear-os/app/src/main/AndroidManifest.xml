@@ -283,6 +283,12 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".LockedClockReceiver" android:directBootAware="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <receiver android:name=".ActionReceiver" android:exported="false" />
     </application>
 </manifest>

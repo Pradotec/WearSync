@@ -1,5 +1,15 @@
 package com.pradotec.wearsync.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -27,11 +37,20 @@ internal fun ListsScreen(state: WatchState, open: (Int) -> Unit) = ListScreen(R.
 internal fun TasksScreen(index: Int?, state: WatchState, core: WatchCore) {
     val list = index?.let(state.lists::getOrNull) ?: return ListScreen(R.string.lists) { empty(R.drawable.ic_list, null, R.string.lists_empty) }
     val haptics = LocalHapticFeedback.current
+    // Ticked for a moment first, which a second touch takes back.
+    val ticked = remember { mutableStateMapOf<String, Long>() }
+    LaunchedEffect(ticked.toMap()) {
+        val first = ticked.minByOrNull { it.value } ?: return@LaunchedEffect
+        delay(first.value - SystemClock.elapsedRealtime())
+        core.completeReminder(first.key)
+        ticked.remove(first.key)
+    }
+    DisposableEffect(Unit) { onDispose { ticked.keys.forEach(core::completeReminder) } }
     ListScreen(list.name) {
         items(list.items, key = { it.id }) { item ->
-            CheckboxButton(false, {
-                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                core.completeReminder(item.id)
+            CheckboxButton(item.id in ticked, {
+                haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                if (it) ticked[item.id] = SystemClock.elapsedRealtime() + UNDO_MS else ticked.remove(item.id)
             }, full(), transformation = edge()) { Text(item.title, maxLines = 3, overflow = TextOverflow.Ellipsis) }
         }
         if (list.items.isEmpty()) empty(R.drawable.ic_list, R.string.all_done) { "" }
@@ -43,14 +62,26 @@ internal fun TasksScreen(index: Int?, state: WatchState, core: WatchCore) {
 @Composable
 internal fun WaterScreen(state: WatchState, core: WatchCore) {
     val haptics = LocalHapticFeedback.current
+    var added by remember { mutableIntStateOf(0) }
+    val latest by rememberUpdatedState(added)
+    LaunchedEffect(added) {
+        if (added == 0) return@LaunchedEffect
+        delay(UNDO_MS)
+        core.drink(added)
+        added = 0
+    }
+    DisposableEffect(Unit) { onDispose { if (latest > 0) core.drink(latest) } }
     ListScreen(R.string.water) {
-        line(style = { androidx.wear.compose.material3.MaterialTheme.typography.displayMedium }) { stringResource(R.string.litres, state.water.today() / 1000.0) }
+        line(style = { androidx.wear.compose.material3.MaterialTheme.typography.displayMedium }) { stringResource(R.string.litres, (state.water.today() + added) / 1000.0) }
         note(R.string.water_today)
+        if (added > 0) action(R.string.undo, icon = R.drawable.ic_reset) { added = 0 }
         items(listOf(R.string.glass to 200, R.string.bottle to 330, R.string.big_bottle to 500)) { (name, millilitres) ->
             Entry(stringResource(name), "$millilitres ml", icon = R.drawable.ic_drop) {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                core.drink(millilitres)
+                added += millilitres
             }
         }
     }
 }
+
+private const val UNDO_MS = 4_000L

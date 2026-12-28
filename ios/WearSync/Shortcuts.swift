@@ -50,7 +50,7 @@ struct StartWatchTimerIntent: AppIntent {
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         try await AppModel.connected().startTimer(seconds: minutes * 60)
-        return .result(dialog: "\(minutes) minutes on your watch.")
+        return .result(dialog: "\(minutes) min on your watch.")
     }
 }
 
@@ -64,6 +64,7 @@ struct QuietWatchIntent: AppIntent {
     @MainActor func perform() async throws -> some IntentResult {
         guard let model = AppModel.running else { throw WatchUnavailable.notPaired }
         model.isQuiet = quiet
+        await model.reachWatch()
         return .result()
     }
 }
@@ -80,7 +81,9 @@ struct WatchFocusFilter: SetFocusFilterIntent {
     }
 
     @MainActor func perform() async throws -> some IntentResult {
-        AppModel.running?.isQuiet = quiet
+        guard let model = AppModel.running else { throw WatchUnavailable.noAnswer }
+        model.followFocus(quiet)
+        await model.reachWatch()
         return .result()
     }
 }
@@ -112,6 +115,11 @@ extension AppModel {
         guard let model = running, model.link.watch != nil else { throw WatchUnavailable.notPaired }
         guard await model.wait(until: { $0.link.isEstablished }) else { throw WatchUnavailable.noAnswer }
         return model
+    }
+
+    /// Without this, iOS would suspend the app before a change has left. When the watch is away, it gets it later.
+    fileprivate func reachWatch() async {
+        if link.watch != nil { _ = await wait(until: { $0.link.isEstablished }) }
     }
 
     /// iOS gives an intent about thirty seconds.

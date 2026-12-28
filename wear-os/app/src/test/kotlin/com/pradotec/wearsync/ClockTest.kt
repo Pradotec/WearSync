@@ -49,6 +49,7 @@ class ClockTest {
         val now = at(12, 28, 12)
         val off = ClockState(alarms = listOf(Alarm(1, 420)), timers = listOf(Countdown(1, 5_000, now - 3_600_000, 5_000)), checkedMs = now - 86_400_000).tick(now, paris)
         assertNull(off.ringing)
+        assertEquals(Ring(5_000, null), off.missed)
         assertEquals(false, off.alarms.single().enabled)
         val back = ClockState(alarms = listOf(Alarm(1, 420, DayOfWeek.entries.toSet())), checkedMs = now).tick(at(12, 28, 6, 59), paris)
         assertNull(back.ringing)

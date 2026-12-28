@@ -1,5 +1,6 @@
 package com.pradotec.wearsync
 
+import androidx.core.content.edit
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -49,6 +50,8 @@ data class ClockState(
     val checkedMs: Long = 0,
     val stopwatch: Stopwatch = Stopwatch(),
     val ringing: Ring? = null,
+    /** Too late to ring: the wearer is only told. */
+    val missed: Ring? = null,
 ) {
     fun nextMs(zone: ZoneId): Long? = (alarms.mapNotNull { it.next(checkedMs, zone) } + timers.mapNotNull { it.endsAtMs }).minOrNull()
 
@@ -60,12 +63,12 @@ data class ClockState(
         val since = if (checkedMs == 0L || checkedMs > nowMs) nowMs else checkedMs
         val alarmsDue = alarms.mapNotNull { alarm -> alarm.next(since, zone)?.takeIf { it <= nowMs }?.let { alarm to it } }
         val timersDue = timers.filter { it.endsAtMs != null && it.endsAtMs <= nowMs }
-        val rings = alarmsDue.filter { nowMs - it.second < LATE_MS }.map { Ring(0, it.first.minute) } +
-            timersDue.filter { nowMs - it.endsAtMs!! < LATE_MS }.map { Ring(it.totalMs, it.alarmMinute) }
+        val due = alarmsDue.map { Ring(0, it.first.minute) to it.second } + timersDue.map { Ring(it.totalMs, it.alarmMinute) to it.endsAtMs!! }
+        val (rings, late) = due.partition { nowMs - it.second < LATE_MS }
         val once = alarmsDue.map { it.first }.filter { it.days.isEmpty() }
         return copy(
             alarms = alarms.map { if (it in once) it.copy(enabled = false) else it }, timers = timers - timersDue.toSet(), checkedMs = nowMs,
-            ringing = rings.firstOrNull() ?: ringing,
+            ringing = rings.firstOrNull()?.first ?: ringing, missed = late.maxByOrNull { it.second }?.first,
         )
     }
 
@@ -114,6 +117,8 @@ class Clock(
 
     fun load() = handler.post {
         state = storage.clock
+        // What rang while the watch was still locked after a restart must not ring again.
+        LockedClock.rungMs(context).takeIf { it > state.checkedMs }?.let { state = state.tick(it, ZoneId.systemDefault()).copy(ringing = null, missed = null) }
         followClock()
         check()
     }
@@ -142,6 +147,9 @@ class Clock(
     fun setAlarm(alarm: Alarm) = change { state ->
         state.copy(alarms = (state.alarms.filter { it.id != alarm.id } + alarm).sortedBy { it.minute }.take(MAX))
     }
+
+    /** From its present state: two quick touches must not undo each other. */
+    fun editAlarm(id: Int, edit: (Alarm) -> Alarm) = change { state -> state.copy(alarms = state.alarms.map { if (it.id == id) edit(it) else it }.sortedBy { it.minute }) }
 
     fun deleteAlarm(id: Int) = change { state -> state.copy(alarms = state.alarms.filter { it.id != id }) }
     fun setSound(sound: Boolean) = change { it.copy(sound = sound) }
@@ -189,36 +197,41 @@ class Clock(
             handler.removeCallbacks(tooLong)
             handler.postDelayed(tooLong, Notifier.ALARM_MS)
         }
+        state.missed?.let(missed)
+        state = state.copy(missed = null)
+        // Drawn first: writing takes a moment.
+        onChange(state)
         save()
         schedule()
     }
 
     private fun stop(answered: Boolean) {
+        // Also what a former process left ringing.
+        ring(null, state.sound)
         val ringing = state.ringing ?: return
         handler.removeCallbacks(tooLong)
         state = state.copy(ringing = null)
-        ring(null, state.sound)
         if (!answered) missed(ringing)
         onChange(state)
     }
 
-    private var saved: ByteArray? = null
+    private var saved: Pair<ClockState, Long?>? = null
 
+    /** Not for the stopwatch, nor for the time of the check alone, unless something became due since the last one. */
     private fun save() {
-        // The time of the check alone is not worth writing: it only matters with something to wait for.
-        val bytes = state.encode()
-        if (saved?.contentEquals(bytes) != true && (state.alarms.isNotEmpty() || state.timers.isNotEmpty() || state.cities.isNotEmpty() || saved != null)) {
-            storage.clock = state
-            saved = bytes
-        }
-        onChange(state)
+        val kept = ClockState(state.alarms, state.timers, state.cities, state.sound) to state.nextMs(ZoneId.systemDefault())
+        if (kept == saved) return
+        saved = kept
+        storage.clock = state
     }
 
     private fun schedule() {
         val pending = PendingIntent.getBroadcast(
             context, 0, Intent(context, ActionReceiver::class.java).setAction(ActionReceiver.CLOCK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val next = state.nextMs(ZoneId.systemDefault()) ?: return alarms.cancel(pending)
+        val next = state.nextMs(ZoneId.systemDefault())
+        LockedClock.remember(context, next, state.sound)
+        if (next == null) return alarms.cancel(pending)
         val show = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_CLOCK), PendingIntent.FLAG_IMMUTABLE)
         try {
             alarms.setAlarmClock(AlarmManager.AlarmClockInfo(next, show), pending)
@@ -234,4 +247,22 @@ class Clock(
         const val SNOOZE_MS = 9 * 60_000L
         const val MORE_MS = 60_000L
     }
+}
+
+/**
+ * After a restart, nothing of WearSync can be read until the first unlock, and Android has forgotten its alarms. The time of
+ * the next one alone is kept where it can be read, so that it rings all the same.
+ */
+object LockedClock {
+    private const val NEXT = "next"
+    private const val SOUND = "sound"
+    private const val RUNG = "rung"
+
+    private fun store(context: Context) = context.createDeviceProtectedStorageContext().getSharedPreferences("next-alarm", Context.MODE_PRIVATE)
+
+    fun remember(context: Context, nextMs: Long?, sound: Boolean) = store(context).edit { putLong(NEXT, nextMs ?: 0).putBoolean(SOUND, sound) }
+    fun nextMs(context: Context) = store(context).getLong(NEXT, 0)
+    fun hasSound(context: Context) = store(context).getBoolean(SOUND, true)
+    fun rungMs(context: Context) = store(context).getLong(RUNG, 0)
+    fun rung(context: Context) = store(context).edit { putLong(RUNG, System.currentTimeMillis()).putLong(NEXT, 0) }
 }

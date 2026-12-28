@@ -32,12 +32,22 @@
         }
       }
     },
-    "%lld minutes on your watch.": {
+    "%lld min on your watch.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld minutes sur votre montre."
+            "value": "%lld min sur votre montre."
+          }
+        }
+      }
+    },
+    "%lld min started": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min : lancé"
           }
         }
       }
@@ -59,6 +69,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il reste %lld %%"
+          }
+        }
+      }
+    },
+    "A mail password is refused": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mot de passe de mail est refusé"
           }
         }
       }
@@ -91,6 +111,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clé d’accès"
+          }
+        }
+      }
+    },
+    "Access needed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès requis"
           }
         }
       }
@@ -223,12 +253,42 @@
         }
       }
     },
+    "Allow the calendar and reminders": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser l’agenda et les rappels"
+          }
+        }
+      }
+    },
+    "Allow the health data in Apple Health": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser les données dans l’app Santé"
+          }
+        }
+      }
+    },
     "Allow the location in Settings": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Autoriser la position dans Réglages"
+          }
+        }
+      }
+    },
+    "Allow the new data types": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser les nouvelles données"
           }
         }
       }
@@ -284,6 +344,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apps"
+          }
+        }
+      }
+    },
+    "Asked for by a Focus": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demandé par une Concentration"
           }
         }
       }
@@ -396,17 +466,6 @@
         }
       }
     },
-    "Calendar and reminders": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agenda et rappels"
-          }
-        }
-      }
-    },
     "Camera remote": {
       "extractionState": "manual",
       "localizations": {
@@ -456,17 +515,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les changements s’appliquent quand la montre est connectée. Les appels vibrent et affichent toujours l’appelant."
-          }
-        }
-      }
-    },
-    "Charging": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En charge"
           }
         }
       }
@@ -971,6 +1019,16 @@
         }
       }
     },
+    "Home Assistant refuses its key": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant refuse sa clé"
+          }
+        }
+      }
+    },
     "Home Assistant refuses this key.": {
       "localizations": {
         "fr": {
@@ -1120,23 +1178,32 @@
         }
       }
     },
-    "Last sync": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dernière synchro"
-          }
-        }
-      }
-    },
     "Last update": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Dernière mise à jour"
+          }
+        }
+      }
+    },
+    "Lists of Reminders": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listes de Rappels"
+          }
+        }
+      }
+    },
+    "Location refused": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position refusée"
           }
         }
       }
@@ -1505,12 +1572,12 @@
         }
       }
     },
-    "Notifications arrive on the watch without vibrating. Calls still ring. To follow a Focus: iOS Settings > Focus, choose one, then Add Filter > WearSync.": {
+    "Notifications arrive on the watch without vibrating. Calls still ring. To follow a Focus: iOS Settings > Focus, choose one, then Add Filter > WearSync, and turn on Quiet.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les notifications arrivent sur la montre sans vibrer. Les appels sonnent toujours. Pour suivre une Concentration : Réglages d’iOS > Concentration, choisissez-en une, puis Ajouter un filtre > WearSync."
+            "value": "Les notifications arrivent sur la montre sans vibrer. Les appels sonnent toujours. Pour suivre une Concentration : Réglages d’iOS > Concentration, choisissez-en une, puis Ajouter un filtre > WearSync, et activez Silence."
           }
         }
       }
@@ -1822,6 +1889,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Montre silencieuse"
+          }
+        }
+      }
+    },
+    "Quiet, from a Focus": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silence, par une Concentration"
           }
         }
       }
@@ -2788,6 +2865,16 @@
         }
       }
     },
+    "To finish": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À terminer"
+          }
+        }
+      }
+    },
     "Today, from your watch": {
       "extractionState": "manual",
       "localizations": {
@@ -3205,12 +3292,12 @@
         }
       }
     },
-    "Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. WearSync sends nothing else to a service on the Internet, and only when this is on.": {
+    "Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service, only when this is on.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre position, arrondie à environ 10 kilomètres, va à Open-Meteo, un service météo. WearSync n’envoie rien d’autre à un service sur Internet, et seulement si ce réglage est activé."
+            "value": "Votre position, arrondie à environ 10 kilomètres, va à Open-Meteo, un service météo, seulement si ce réglage est activé."
           }
         }
       }

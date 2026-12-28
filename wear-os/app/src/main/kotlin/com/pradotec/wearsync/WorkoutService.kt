@@ -115,7 +115,7 @@ class WorkoutService : Service() {
         val plan = core.state.value.goals.intervals
         if (!active || plan.rounds == 0) return
         intervals = scope.launch {
-            val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:intervals")
+            val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "wearsync:intervals").apply { setReferenceCounted(false) }
             try {
                 var last: Pair<Int, Boolean>? = null
                 while (true) {

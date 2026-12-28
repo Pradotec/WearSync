@@ -1,5 +1,7 @@
 package com.pradotec.wearsync
 
+import androidx.wear.ongoing.Status
+import androidx.wear.ongoing.OngoingActivity
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -451,10 +453,12 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
+            .setTimeoutAfter(ALARM_MS)
+            .setDeleteIntent(stop)
             .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
             .addAction(0, context.getString(R.string.stop), stop)
-            .addAction(0, context.getString(if (ring.alarmMinute != null) R.string.snooze else R.string.one_more_minute), broadcast(ActionReceiver.SNOOZE, 0))
+            .addAction(0, context.getString(if (ring.alarmMinute != null) R.string.snooze_long else R.string.one_more_minute), broadcast(ActionReceiver.SNOOZE, 0))
             .build()
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
         manager.cancel(MISSED_ID)
@@ -464,6 +468,29 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         } catch (e: RuntimeException) {
             LinkLog.add("the alarm screen did not open: ${e.javaClass.simpleName}")
         }
+    }
+
+    /** A way back to it from the watch face, with the time left. */
+    @SuppressLint("MissingPermission")
+    fun runningTimer(timer: Countdown?) {
+        val ends = timer?.endsAtMs ?: return manager.cancel(TIMER_ID)
+        if (!allowed) return
+        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_TIMER), PendingIntent.FLAG_IMMUTABLE)
+        val left = Status.TimerPart(SystemClock.elapsedRealtime() + ends - System.currentTimeMillis())
+        val builder = NotificationCompat.Builder(context, LINK)
+            .setSmallIcon(R.drawable.ic_timer)
+            .setContentTitle(context.getString(R.string.timer))
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setOngoing(true)
+            .setSilent(true)
+            .setGroup("timer")
+            .setContentIntent(open)
+        OngoingActivity.Builder(context, TIMER_ID, builder)
+            .setStaticIcon(R.drawable.ic_timer)
+            .setTouchIntent(open)
+            .setStatus(Status.Builder().addTemplate("#left#").addPart("left", left).build())
+            .build().apply(context)
+        manager.notify(TIMER_ID, builder.build())
     }
 
     /** Nobody stopped it: say so once, in silence. */
@@ -554,6 +581,28 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val EXERCISE_ID = 1_000_000_014
         private const val ALARM_ID = 1_000_000_015
         private const val SHOWN_ID = 1_000_000_017
+        private const val TIMER_ID = 1_000_000_019
+
+        /** With what Android itself keeps, such as the channels: nothing else can be read yet. */
+        @SuppressLint("MissingPermission") // Without it, Android drops the notification.
+        fun alarmWhileLocked(context: Context, stop: PendingIntent) {
+            val notification = NotificationCompat.Builder(context, if (LockedClock.hasSound(context)) ALARM else ALARM_QUIET)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.alarm))
+                .setContentText(context.getString(R.string.unlock_watch))
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setTimeoutAfter(ALARM_MS)
+                .setDeleteIntent(stop)
+                .setContentIntent(stop)
+                .addAction(0, context.getString(R.string.stop), stop)
+                .setLocalOnly(true)
+                .build()
+            notification.flags = notification.flags or Notification.FLAG_INSISTENT
+            NotificationManagerCompat.from(context).notify(ALARM_ID, notification)
+        }
+
+        fun stopAlarm(context: Context) = NotificationManagerCompat.from(context).cancel(ALARM_ID)
         private const val TIME_ID = 1_000_000_018
         private const val MISSED_ID = 1_000_000_016
         private const val GROUP = "notifications"

@@ -69,9 +69,7 @@ final class HealthModel {
             name: watch?.name, manufacturer: nil, model: watch?.info?.model, hardwareVersion: nil, firmwareVersion: nil,
             softwareVersion: watch?.info?.osVersion, localIdentifier: nil, udiDeviceIdentifier: nil
         )
-        // iOS may have woken the app only for this packet: ask for the time to finish.
-        let background = UIApplication.shared.beginBackgroundTask(withName: "health")
-        Task {
+        BackgroundTime.run("health") { [self] in
             do {
                 try await writer.save(batch, from: device)
                 saving = false
@@ -82,7 +80,6 @@ final class HealthModel {
                 saving = false
                 report(error)
             }
-            UIApplication.shared.endBackgroundTask(background)
         }
     }
 

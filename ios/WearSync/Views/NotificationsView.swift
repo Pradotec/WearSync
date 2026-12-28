@@ -22,8 +22,9 @@ struct NotificationsView: View {
             }
             Section {
                 Toggle("Quiet watch", isOn: $model.isQuiet)
+                if model.isQuiet, model.isQuietFromFocus { Text("Asked for by a Focus").foregroundStyle(.secondary) }
             } footer: {
-                Text("Notifications arrive on the watch without vibrating. Calls still ring. To follow a Focus: iOS Settings > Focus, choose one, then Add Filter > WearSync.")
+                Text("Notifications arrive on the watch without vibrating. Calls still ring. To follow a Focus: iOS Settings > Focus, choose one, then Add Filter > WearSync, and turn on Quiet.")
             }
             Section { NavigationLink("Short answers") { QuickRepliesView() } }
             Section {

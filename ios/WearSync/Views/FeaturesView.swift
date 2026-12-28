@@ -4,21 +4,22 @@ import WearSyncCore
 /// Everything the watch can do with this iPhone, each with its state.
 struct FeaturesView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List {
             Section("Every day") {
-                row("Calendar and lists", "calendar", .red, model.agenda.isEnabled ? "On" : "Off") { AgendaSettingsView() }
-                row("Weather", "cloud.sun.fill", .cyan, model.weather.isEnabled ? "On" : "Off") { WeatherSettingsView() }
+                row("Calendar and lists", "calendar", .red, agendaState, isProblem: agendaState == "Access needed") { AgendaSettingsView() }
+                row("Weather", "cloud.sun.fill", .cyan, weatherState, isProblem: weatherState == "Location refused") { WeatherSettingsView() }
                 row("Cards and tickets", "wallet.pass.fill", .orange, count(model.cards.count)) { CardsView() }
                 row("Login codes", "key.fill", .indigo, count(model.loginCodes.count)) { LoginCodesView() }
                 row("Voice notes", "waveform", .pink, count(model.voiceNotes.notes.count)) { VoiceNotesView() }
                 row("Routes", "map.fill", .green, count(model.routes.count)) { RoutesView() }
             }
             Section {
-                row("Mail", "envelope.fill", .blue, count(model.mail.accounts.count)) { MailView() }
+                row("Mail", "envelope.fill", .blue, model.mail.isRefused ? "Password refused" : count(model.mail.accounts.count), isProblem: model.mail.isRefused) { MailView() }
                 row("Assistants", "sparkles", .purple, count(model.assistant.connected.count)) { AssistantsView() }
-                row("Home Assistant", "house.fill", .teal, homeState) { HomeSettingsView() }
+                row("Home Assistant", "house.fill", .teal, homeState, isProblem: model.home.status == .refused || model.home.status == .unreachable) { HomeSettingsView() }
             } header: {
                 Text("Your services")
             } footer: {
@@ -30,6 +31,16 @@ struct FeaturesView: View {
             }
         }
         .navigationTitle("Features")
+    }
+
+    private var agendaState: LocalizedStringKey {
+        guard model.agenda.isEnabled else { return "Off" }
+        return model.agenda.isRefused ? "Access needed" : "On"
+    }
+
+    private var weatherState: LocalizedStringKey {
+        guard model.weather.isEnabled else { return "Off" }
+        return model.weather.isDenied ? "Location refused" : "On"
     }
 
     private var homeState: LocalizedStringKey {
@@ -44,14 +55,18 @@ struct FeaturesView: View {
     private func count(_ number: Int) -> LocalizedStringKey { number == 0 ? "Not set up" : "\(number)" }
 
     private func row<Destination: View>(
-        _ title: LocalizedStringKey, _ symbol: String, _ color: Color, _ state: LocalizedStringKey, @ViewBuilder destination: () -> Destination
+        _ title: LocalizedStringKey, _ symbol: String, _ color: Color, _ state: LocalizedStringKey, isProblem: Bool = false, @ViewBuilder destination: () -> Destination
     ) -> some View {
         NavigationLink(destination: destination) {
             HStack(spacing: 14) {
                 SymbolTile(symbol: symbol, color: color)
-                Text(title)
-                Spacer(minLength: 8)
-                Text(state).foregroundStyle(.secondary)
+                // One above the other when the text is very large.
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                layout {
+                    Text(title)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    Text(state).foregroundStyle(isProblem ? Color.orange : .secondary)
+                }
             }
         }
     }
@@ -89,7 +104,17 @@ struct AgendaSettingsView: View {
                 Text("The next seven days go to your watch, nowhere else. You can add and complete reminders there.")
             }
             Section {
-                Label("Your lists of the Reminders app, such as the shopping, are on the watch too. Tick there, even far from this iPhone.", systemImage: "checklist")
+                if model.agenda.isEnabled {
+                    ForEach(model.agenda.lists) { list in
+                        Toggle(list.tasks.name, isOn: Binding { !model.agenda.hidden.contains(list.id) } set: { shown in
+                            if shown { model.agenda.hidden.remove(list.id) } else { model.agenda.hidden.insert(list.id) }
+                        })
+                    }
+                }
+            } header: {
+                Text("Lists of Reminders")
+            } footer: {
+                Text("Your lists of the Reminders app, such as the shopping, are on the watch too. Tick there, even far from this iPhone.")
             }
         }
         .navigationTitle("Calendar and lists")
@@ -117,7 +142,7 @@ struct WeatherSettingsView: View {
                     }
                 }
             } footer: {
-                Text("Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service. WearSync sends nothing else to a service on the Internet, and only when this is on.")
+                Text("Your position, rounded to about 10 kilometres, goes to Open-Meteo, a weather service, only when this is on.")
             }
             Section { Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!) }
         }

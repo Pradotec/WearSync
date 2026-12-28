@@ -63,6 +63,12 @@ class CallRinger(context: Context, private val handler: Handler, private val onC
         handler.postDelayed(::wakeScreen, wakeInMs)
     }
 
+    /** For an alarm that no notification may announce. */
+    fun buzz(on: Boolean) {
+        if (on) vibrator.vibrate(VibrationEffect.createWaveform(PATTERN, 0), VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        else if (ringing == null) vibrator.cancel()
+    }
+
     /** The call screen keeps it on afterwards. */
     @Suppress("DEPRECATION") // Its replacement needs an activity already on screen.
     private fun wakeScreen() = power

@@ -16,7 +16,8 @@ public struct TaskList: Equatable, Sendable {
 
     static let maxLists = 30
     static let maxItems = 100
-    static let maxText = 100
+    /// In bytes: a single character may take many.
+    static let maxText = 200
     /// Well under one packet.
     static let maxBytes = 50_000
 
@@ -25,10 +26,11 @@ public struct TaskList: Equatable, Sendable {
         var kept: [TaskList] = [], bytes = 1
         for list in lists.prefix(maxLists) where !list.items.isEmpty {
             var items: [Item] = []
-            let name = String(list.name.prefix(maxText))
+            let name = list.name.cut(toBytes: maxText)
+            guard bytes + 4 + name.utf8.count <= maxBytes else { break }
             bytes += 4 + name.utf8.count
             for item in list.items.prefix(maxItems) {
-                let short = Item(id: item.id, title: String(item.title.prefix(maxText)))
+                let short = Item(id: item.id, title: item.title.cut(toBytes: maxText))
                 let size = 4 + short.id.utf8.count + short.title.utf8.count
                 guard bytes + size <= maxBytes else { break }
                 bytes += size
@@ -56,8 +58,8 @@ public enum EverydayMessages {
 
     public static func text(_ text: String, title: String) -> Data {
         var writer = ByteWriter()
-        writer.string(String(title.prefix(100)))
-        writer.string(String(text.prefix(2000)))
+        writer.string(title.cut(toBytes: 200))
+        writer.string(text.cut(toBytes: 6000))
         return writer.data
     }
 

@@ -106,13 +106,7 @@ private fun volumeText(media: NowPlaying, touched: Int): String? {
 @Composable
 private fun Progress(media: NowPlaying) {
     val duration = media.durationMs?.takeIf { it > 0 } ?: return
-    val now by produceState(SystemClock.elapsedRealtime(), media) {
-        while (true) {
-            value = SystemClock.elapsedRealtime()
-            if (!media.playing) break
-            delay(1_000)
-        }
-    }
+    val now by ticking(if (media.playing) 1_000 else Long.MAX_VALUE, media) { SystemClock.elapsedRealtime() }
     val position = media.positionMs + if (media.playing) ((now - media.positionAtMs) * media.rate).toLong() else 0
     CircularProgressIndicator(
         progress = { (position.toFloat() / duration).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxSize().padding(2.dp), strokeWidth = 4.dp,

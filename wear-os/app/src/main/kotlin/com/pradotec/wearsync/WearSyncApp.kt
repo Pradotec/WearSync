@@ -1,5 +1,8 @@
 package com.pradotec.wearsync
 
+import android.os.UserManager
+import android.app.PendingIntent
+import android.app.AlarmManager
 import android.app.Application
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Service
@@ -155,5 +158,29 @@ class ClockReceiver : BroadcastReceiver() {
 
     private companion object {
         val ACTIONS = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)
+    }
+}
+
+/** Only between a restart of the watch and its first unlock. It must not touch [WatchCore], whose storage is still closed. */
+class LockedClockReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val ring = PendingIntent.getBroadcast(context, 1, Intent(context, LockedClockReceiver::class.java).setAction(RING), PendingIntent.FLAG_IMMUTABLE)
+        when (intent.action) {
+            Intent.ACTION_LOCKED_BOOT_COMPLETED -> {
+                val next = LockedClock.nextMs(context)
+                if (next > System.currentTimeMillis()) alarms.setAlarmClock(AlarmManager.AlarmClockInfo(next, ring), ring)
+            }
+            RING -> if (context.getSystemService(UserManager::class.java).isUserUnlocked) goAsync().let { pending -> context.core.clock.tick(pending::finish) } else {
+                LockedClock.rung(context)
+                Notifier.alarmWhileLocked(context, PendingIntent.getBroadcast(context, 2, Intent(context, LockedClockReceiver::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE))
+            }
+            STOP -> Notifier.stopAlarm(context)
+        }
+    }
+
+    private companion object {
+        const val RING = "com.pradotec.wearsync.LOCKED_RING"
+        const val STOP = "com.pradotec.wearsync.LOCKED_STOP"
     }
 }
