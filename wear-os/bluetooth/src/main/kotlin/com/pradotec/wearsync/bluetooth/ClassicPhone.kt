@@ -7,10 +7,12 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothServerSocket
 import com.pradotec.wearsync.messages.ObexClient
 import com.pradotec.wearsync.messages.PhoneSessions
+import java.io.FilterInputStream
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 /** Short classic Bluetooth sessions with the bonded iPhone, as a car opens them. Nothing stays connected between two. */
 @SuppressLint("MissingPermission") // A missing permission is reported as an I/O error.
@@ -35,10 +37,17 @@ class ClassicPhone(private val adapter: BluetoothAdapter?, private val address: 
             val phone = address()?.let { adapter?.getRemoteDevice(it) }
             if (phone?.bondState != BluetoothDevice.BOND_BONDED) throw IOException("no bonded iPhone")
             return phone.createRfcommSocketToServiceRecord(service).use { socket ->
-                // Reads have no timeout of their own: closing the socket is what ends them.
-                watchdog.schedule({ runCatching { socket.close() } }, TIMEOUT_S, TimeUnit.SECONDS)
+                // Reads have no timeout of their own: closing the socket is what ends them. A long phone book may take
+                // minutes, as long as it keeps coming.
+                val heardAt = AtomicLong(System.nanoTime())
+                watchdog.scheduleWithFixedDelay(
+                    { if (System.nanoTime() - heardAt.get() > TimeUnit.SECONDS.toNanos(TIMEOUT_S)) runCatching { socket.close() } }, 1, 1, TimeUnit.SECONDS,
+                )
                 socket.connect()
-                val client = ObexClient(socket.inputStream, socket.outputStream)
+                val input = object : FilterInputStream(socket.inputStream) {
+                    override fun read(b: ByteArray, off: Int, len: Int) = super.read(b, off, len).also { heardAt.set(System.nanoTime()) }
+                }
+                val client = ObexClient(input, socket.outputStream)
                 client.connect(target)
                 use(client).also { runCatching { client.disconnect() } }
             }

@@ -1,9 +1,12 @@
 package com.pradotec.wearsync.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,6 +21,7 @@ import com.pradotec.wearsync.LinkService
 import com.pradotec.wearsync.OngoingCall
 import com.pradotec.wearsync.WorkoutService
 import com.pradotec.wearsync.bluetooth.LinkController
+import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.core
 import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.health.WorkoutChoice
@@ -35,8 +39,21 @@ class MainActivity : ComponentActivity() {
     private var requestedWorkout: WorkoutChoice? = null
     private var missingHealth by mutableStateOf(emptyList<String>())
 
+    private var heartAllowed by mutableStateOf(false)
+
+    /** Background access is asked for after these, and must not wait for those refused. */
+    private var healthAnswered = false
+
+    /** Asked for by a button that has no other purpose, and not refused before as far as Android tells. */
+    private var insisting = emptyList<String>()
+
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        // After a second refusal, Android does not ask any more: only its settings can change that.
+        val silent = insisting.isNotEmpty() && insisting.none { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED || shouldShowRequestPermissionRationale(it) }
+        insisting = emptyList()
+        if (HealthSync.HEART_RATE_PERMISSION in it) healthAnswered = true
         onPermissions()
+        if (silent) openSettings()
         // Whatever the answers: a workout does without what was refused, if it can.
         requestedWorkout?.let(::startWorkout)
         requestedWorkout = null
@@ -51,18 +68,32 @@ class MainActivity : ComponentActivity() {
                 WatchApp(
                     core = core,
                     missingPermissions = missingPermissions,
-                    onRequestPermissions = { permissions.launch(missingPermissions.toTypedArray()) },
+                    onRequestPermissions = { request(missingPermissions) },
                     missingHealth = missingHealth,
-                    onRequestHealth = { permissions.launch(missingHealth.toTypedArray()) },
+                    onRequestHealth = { request(missingHealth) },
                     onStartWorkout = ::requestWorkout,
                     openScreen = openScreen,
                     onScreenOpened = { openScreen = null },
+                    heartAllowed = heartAllowed,
                     callsAllowed = callsAllowed,
-                    onRequestCalls = { permissions.launch(HandsFree.PERMISSIONS.toTypedArray()) },
+                    onRequestCalls = { request(HandsFree.PERMISSIONS) },
                     openItem = openItem,
                     onItemOpened = { openItem = null },
                 )
             }
+        }
+    }
+
+    private fun request(missing: List<String>) {
+        insisting = if (missing.any(::shouldShowRequestPermissionRationale)) emptyList() else missing
+        permissions.launch(missing.toTypedArray())
+    }
+
+    private fun openSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        } catch (e: ActivityNotFoundException) {
+            LinkLog.add("no settings page: ${e.javaClass.simpleName}")
         }
     }
 
@@ -105,16 +136,26 @@ class MainActivity : ComponentActivity() {
     private fun onPermissions() {
         missingPermissions = REQUIRED.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         // Background access can only be asked once the rest has been answered.
-        val foreground = HealthSync.PERMISSIONS.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        val known = HealthSync.PERMISSIONS.filter(::exists)
+        val foreground = known.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         val background = checkSelfPermission(HealthSync.BACKGROUND_PERMISSION) != PackageManager.PERMISSION_GRANTED
         missingHealth = when {
-            HealthSync.PERMISSIONS.size == foreground.size -> foreground
+            foreground.size == known.size || foreground.isNotEmpty() && !healthAnswered -> foreground
             background -> listOf(HealthSync.BACKGROUND_PERMISSION)
             else -> foreground
         }
+        heartAllowed = checkSelfPermission(HealthSync.HEART_RATE_PERMISSION) == PackageManager.PERMISSION_GRANTED
         callsAllowed = core.handsFree.allowed
         LinkService.start(this)
         core.permissionsChanged()
+    }
+
+    /** Those of Health Connect depend on the version of the watch. */
+    private fun exists(permission: String) = try {
+        packageManager.getPermissionInfo(permission, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 
     private fun readIntent(intent: Intent) {

@@ -137,12 +137,17 @@ public struct HomeAssistant: Sendable {
         case (.cover, .stop): return ("cover/stop_cover", [:])
         case (.climate, .main): return ("climate/toggle", [:])
         case (.climate, .up), (.climate, .down):
-            guard let target = item.target else { return nil }
-            let wanted = target + (command == .up ? item.step : -item.step)
-            return ("climate/set_temperature", ["temperature": min(max(wanted, item.range.lowerBound), item.range.upperBound)])
+            guard let wanted = target(command, item) else { return nil }
+            return ("climate/set_temperature", ["temperature": wanted])
         case (.lock, .main): return ("lock/lock", [:])
         default: return nil
         }
+    }
+
+    /// What a thermostat will aim at after the command.
+    public static func target(_ command: HomeCommand, _ item: HomeItem) -> Double? {
+        guard item.kind == .climate, command == .up || command == .down, let target = item.target else { return nil }
+        return min(max(target + (command == .up ? item.step : -item.step), item.range.lowerBound), item.range.upperBound)
     }
 
     static func items(_ data: Data) throws -> [HomeItem] {

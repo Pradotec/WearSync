@@ -101,6 +101,7 @@ final class AppModel {
         voiceNotes = VoiceNotesModel(log: log) { [weak link] in link?.send($0, $1) }
         camera = CameraModel(log: log) { [weak link] in link?.send($0, $1) }
         link.onEstablished = { [weak self] in self?.sendEverything() }
+        link.onLost = { [weak self] in self?.camera.watchLost() }
         link.onMessage = { [weak self] in self?.receive($0) }
         ringer.onSilenced = { [weak self] in self?.link.send(.findStop) }
     }
@@ -169,6 +170,7 @@ final class AppModel {
 
     private func sendEverything() {
         ringingWatch = false
+        camera.watchBack()
         let device = UIDevice.current
         let info = DeviceInfo(model: device.model, osVersion: "\(device.systemName) \(device.systemVersion)", appVersion: Self.version)
         link.send(.deviceInfo, info.encoded())
@@ -228,7 +230,9 @@ final class AppModel {
             case .healthBatch: health.receive(try HealthBatch(decoding: message.payload), from: link.watch)
             case .voiceNote: try voiceNotes.offered(message.payload)
             case .voiceNotePart: try voiceNotes.received(message.payload)
-            case .findStart: ringer.start()
+            case .findStart:
+                camera.dismiss() // it would cover the button that stops the sound
+                ringer.start()
             case .findStop:
                 ringer.stop()
                 ringingWatch = false

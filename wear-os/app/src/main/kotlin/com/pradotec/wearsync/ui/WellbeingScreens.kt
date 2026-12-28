@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -36,6 +37,7 @@ import androidx.wear.compose.material3.Slider
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import com.pradotec.wearsync.R
+import kotlinx.coroutines.withContext
 import com.pradotec.wearsync.WatchCore
 import com.pradotec.wearsync.WatchState
 import com.pradotec.wearsync.health.HeartReading
@@ -115,6 +117,10 @@ internal fun BreatheScreen() {
     }
 }
 
+private object RealTime : MotionDurationScale {
+    override val scaleFactor = 1f
+}
+
 @Composable
 private fun Breathing(minutes: Int, finish: () -> Unit) {
     val vibrator = LocalContext.current.getSystemService(VibratorManager::class.java).defaultVibrator
@@ -126,13 +132,16 @@ private fun Breathing(minutes: Int, finish: () -> Unit) {
         onDispose { view.keepScreenOn = false }
     }
     LaunchedEffect(minutes) {
-        repeat(minutes * 60_000 / (INHALE_MS + EXHALE_MS)) {
-            inhaling = true
-            vibrator.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE))
-            size.animateTo(1f, tween(INHALE_MS, easing = FastOutSlowInEasing))
-            inhaling = false
-            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 40, 80, 40), -1))
-            size.animateTo(SMALL, tween(EXHALE_MS, easing = FastOutSlowInEasing))
+        // The circle gives the rhythm, so it lasts as long as it should even when animations are turned off.
+        withContext(RealTime) {
+            repeat(minutes * 60_000 / (INHALE_MS + EXHALE_MS)) {
+                inhaling = true
+                vibrator.vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE))
+                size.animateTo(1f, tween(INHALE_MS, easing = FastOutSlowInEasing))
+                inhaling = false
+                vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 40, 80, 40), -1))
+                size.animateTo(SMALL, tween(EXHALE_MS, easing = FastOutSlowInEasing))
+            }
         }
         vibrator.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE))
         finish()

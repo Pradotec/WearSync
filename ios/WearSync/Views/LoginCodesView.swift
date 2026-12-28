@@ -52,7 +52,7 @@ private struct AddLoginCodeView: View {
         NavigationStack {
             Form {
                 Section {
-                    if CodeScanner.isAvailable { Button("Scan with the camera", systemImage: "qrcode.viewfinder") { isScanning = true } }
+                    if CodeScanner.isAvailable { ScanButton(isScanning: $isScanning, systemImage: "qrcode.viewfinder") }
                     PhotosPicker(selection: $photo, matching: .images) { Label("Choose a picture or screenshot", systemImage: "photo") }
                     if foundNothing { Text("This is not the code of a login that changes with time.").foregroundStyle(.orange) }
                 } footer: {

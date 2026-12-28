@@ -11,8 +11,9 @@ final class Ringer: NSObject {
     private(set) var isRinging = false
     @ObservationIgnored var onSilenced: () -> Void = {}
     @ObservationIgnored private var player: AVAudioPlayer?
+    @ObservationIgnored private var end: Task<Void, Never>?
 
-    private static let identifier = "find-my-phone"
+    nonisolated private static let identifier = "find-my-phone"
     private static let soundName = "find-my-phone.wav"
 
     override init() {
@@ -25,14 +26,22 @@ final class Ringer: NSObject {
     }
 
     func start() {
-        guard !isRinging else { return }
+        stop() // asked again, maybe after the first sound was missed
         isRinging = true
         if UIApplication.shared.applicationState == .active { play() } else { notify() }
+        // The watch says when to stop, unless it went out of range meanwhile.
+        end = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(70))
+            if !Task.isCancelled { self?.stop() }
+        }
     }
 
     /// Stops locally. Use `silence` when the user found the iPhone, so the watch stops waiting.
     func stop() {
+        guard isRinging else { return }
         isRinging = false
+        end?.cancel()
+        end = nil
         player?.stop()
         player = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -98,9 +107,23 @@ final class Ringer: NSObject {
 }
 
 extension Ringer: UNUserNotificationCenterDelegate {
+    /// UIKit insists on being answered on the main thread, which the `async` form of this method does not do.
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
-        await silence()
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let isRinging = response.notification.request.identifier == Self.identifier
+        nonisolated(unsafe) let answer = completionHandler
+        DispatchQueue.main.async {
+            if isRinging { MainActor.assumeIsolated { self.silence() } }
+            answer()
+        }
+    }
+
+    /// Without this, iOS hides the notifications of the app that is open.
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
     }
 }

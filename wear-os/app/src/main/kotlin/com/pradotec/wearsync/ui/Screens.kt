@@ -158,6 +158,7 @@ fun WatchApp(
     onStartWorkout: (WorkoutChoice) -> Unit,
     openScreen: String?,
     onScreenOpened: () -> Unit,
+    heartAllowed: Boolean,
     callsAllowed: Boolean,
     onRequestCalls: () -> Unit,
     openItem: Int?,
@@ -202,7 +203,7 @@ fun WatchApp(
             composable(Route.HEALTH) { HealthScreen(state, missingHealth.isNotEmpty(), core, navigation::navigate) }
             composable(Route.BREATHE) { BreatheScreen() }
             composable(Route.REMINDERS) { RemindersScreen(state, core) }
-            composable(Route.HEART) { HeartScreen(HealthSync.HEART_RATE_PERMISSION !in missingHealth) { navigation.navigate(Route.HEALTH_SYNC) } }
+            composable(Route.HEART) { HeartScreen(heartAllowed) { navigation.navigate(Route.HEALTH_SYNC) } }
             composable(Route.NEW_REMINDER) { NewReminderScreen(state, core) }
             composable(Route.CAMERA) { CameraScreen(state, core) }
             composable(Route.HEALTH_SYNC) { HealthSyncScreen(state, missingHealth, onRequestHealth) }
@@ -311,10 +312,11 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
             action(R.string.allow, primary = true, onClick = onRequestPermissions)
         } else {
             help(state)?.let { note(it) }
-            if (!state.paired) action(R.string.pair_iphone, primary = true) {
-                core.startPairing(Pairing.WITH_APP)
-                open(Route.PAIRING)
-            }
+        }
+        // Notifications may be refused: the rest works without them.
+        if (!state.paired && state.problem != LinkProblem.PERMISSION_MISSING) action(R.string.pair_iphone, primary = !permissionsMissing) {
+            core.startPairing(Pairing.WITH_APP)
+            open(Route.PAIRING)
         }
         if (state.paired) {
             action(R.string.notifications, detail = { stringResource(R.string.on_iphone, state.notifications.size) }) { open(Route.NOTIFICATIONS) }
@@ -666,8 +668,10 @@ private fun AgendaScreen(state: WatchState, core: WatchCore, add: () -> Unit) {
 @Composable
 private fun AgendaCard(item: AgendaItem, now: Long, complete: (() -> Unit)?) {
     val context = LocalContext.current
+    // Without a time, a reminder is for the whole day.
+    val late = if (item.allDay) LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() else now
     val hours = when {
-        item.reminder && item.startMs < now -> stringResource(R.string.overdue)
+        item.reminder && item.startMs < late -> stringResource(R.string.overdue)
         item.allDay -> stringResource(R.string.all_day)
         item.reminder -> DateFormat.getTimeFormat(context).format(item.startMs)
         else -> DateUtils.formatDateRange(context, item.startMs, item.endMs, DateUtils.FORMAT_SHOW_TIME)

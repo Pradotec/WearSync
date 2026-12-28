@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import Vision
 import VisionKit
@@ -39,6 +40,26 @@ struct ScannedCode: Equatable, Sendable {
             #endif
             return try detect(in: image, revision: VNDetectBarcodesRequest.currentRevision)
         }.value
+    }
+}
+
+/// Opens the scanner once iOS lets the camera be used: before that, it would stay black.
+struct ScanButton: View {
+    @Binding var isScanning: Bool
+    let systemImage: String
+    @Environment(\.openURL) private var openURL
+    @State private var isRefused = false
+
+    var body: some View {
+        Button("Scan with the camera", systemImage: systemImage) {
+            Task {
+                if await AVCaptureDevice.requestAccess(for: .video) { isScanning = true } else { isRefused = true }
+            }
+        }
+        .alert("WearSync has no access to the camera.", isPresented: $isRefused) {
+            Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }
 

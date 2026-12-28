@@ -21,11 +21,16 @@ confirmed.*
 - VO2 max et fréquence respiratoire vers Apple Santé, si la montre les mesure / VO2 max and respiratory rate to Apple
   Health, if the watch measures them.
 - Transcription des notes vocales sur l'iPhone, sans serveur / Voice notes written down on the iPhone, without a server.
-- Corrigé après une relecture : la montre devenait muette au-delà de 50 notifications en attente ; un fichier coupé par une
+- Corrigé après deux relectures : la montre devenait muette au-delà de 50 notifications en attente ; un fichier coupé par une
   batterie vide bloquait l'app ; un enregistrement refusé par Santé retenait les suivants ; l'iPhone oubliait la montre
-  s'il lançait l'app avant son premier déverrouillage / Fixed after a review: the watch went silent beyond 50 waiting
+  s'il lançait l'app avant son premier déverrouillage / Fixed after two reviews: the watch went silent beyond 50 waiting
   notifications; a file cut short by an empty battery blocked the app; data refused by Health held back the next ones; the
   iPhone forgot the watch if it started the app before its first unlock.
+- Corrigé aussi : l'app iPhone pouvait se fermer quand on touchait sa notification ; un iPhone perdu ne sonnait plus après une
+  coupure ; un bouton « Autoriser » sans effet après deux refus ; l'écran allumé pendant tout un appel ; des rappels du jour
+  marqués en retard ; les touches répétées d'un thermostat / Also fixed: the iPhone app could close when its notification was
+  tapped; a lost iPhone no longer rang after a cut; an "Allow" button without effect after two refusals; the screen lit during
+  a whole call; reminders of the day marked overdue; repeated presses on a thermostat.
 
 ## Nouveau dans la 0.23.0 / New in 0.23.0
 

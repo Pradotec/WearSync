@@ -41,7 +41,7 @@ private struct AddCardView: View {
         NavigationStack {
             Form {
                 Section {
-                    if CodeScanner.isAvailable { Button("Scan with the camera", systemImage: "barcode.viewfinder") { isScanning = true } }
+                    if CodeScanner.isAvailable { ScanButton(isScanning: $isScanning, systemImage: "barcode.viewfinder") }
                     PhotosPicker(selection: $photo, matching: .images) { Label("Choose a picture or screenshot", systemImage: "photo") }
                     if foundNothing { Text("No code that the watch can show was found.").foregroundStyle(.orange) }
                 }

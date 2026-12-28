@@ -16,7 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.material3.MaterialTheme
 import com.pradotec.wearsync.R
 import com.pradotec.wearsync.WatchCore
@@ -32,6 +34,7 @@ internal fun CameraScreen(state: WatchState, core: WatchCore) {
     val status = state.camera
     val open = status != null && status.state != CameraStatus.State.UNAVAILABLE
     val view = LocalView.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LifecycleResumeEffect(state.appConnected) {
         if (state.appConnected) core.camera(CameraAction.OPEN)
         onPauseOrDispose { core.camera(CameraAction.CLOSE) }
@@ -42,9 +45,11 @@ internal fun CameraScreen(state: WatchState, core: WatchCore) {
     }
     // The next picture is asked for once this one is here, or again when it does not come.
     LaunchedEffect(open, frame) {
-        while (open) {
-            core.requestCameraFrame()
-            delay(FRAME_TIMEOUT_MS)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (open) {
+                core.requestCameraFrame()
+                delay(FRAME_TIMEOUT_MS)
+            }
         }
     }
     ListScreen(R.string.camera) {

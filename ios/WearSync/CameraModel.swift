@@ -20,6 +20,7 @@ final class CameraModel {
     @ObservationIgnored private let log: DiagnosticsLog
     @ObservationIgnored private let send: (MessageType, Data) -> Void
     @ObservationIgnored private var openedByWatch = false
+    @ObservationIgnored private var closing: Task<Void, Never>?
     @ObservationIgnored private var shooting: Task<Void, Never>?
     @ObservationIgnored private(set) lazy var engine = CameraEngine { [weak self] frame in
         Task { @MainActor in self?.deliver(frame) }
@@ -44,6 +45,20 @@ final class CameraModel {
         }
     }
 
+    /// Out of range, the watch can no longer close what it opened. Short losses are common, though.
+    func watchLost() {
+        guard isPresented, openedByWatch else { return }
+        closing = Task {
+            try? await Task.sleep(for: .seconds(30))
+            if !Task.isCancelled { dismiss() }
+        }
+    }
+
+    func watchBack() {
+        closing?.cancel()
+        closing = nil
+    }
+
     func present() {
         guard !isPresented else { return }
         isPresented = true
@@ -53,6 +68,7 @@ final class CameraModel {
 
     func dismiss() {
         guard isPresented else { return }
+        watchBack()
         isPresented = false
         isRunning = false
         openedByWatch = false

@@ -44,6 +44,7 @@ final class WatchLink: NSObject {
     let log: DiagnosticsLog
 
     @ObservationIgnored var onEstablished: () -> Void = {}
+    @ObservationIgnored var onLost: () -> Void = {}
     @ObservationIgnored var onMessage: (Message) -> Void = { _ in }
 
     @ObservationIgnored private let storage: Storage
@@ -163,6 +164,7 @@ final class WatchLink: NSObject {
             outgoing = []
             writing = false
             pairingCode = nil
+            if isEstablished { onLost() }
             isEstablished = false
             rotationTimer?.cancel()
         case .startSetupTimer:

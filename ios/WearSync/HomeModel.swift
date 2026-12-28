@@ -18,6 +18,7 @@ final class HomeModel {
         }
     }
 
+    @ObservationIgnored private var commands = 0
     @ObservationIgnored private let storage: Storage
     @ObservationIgnored private let log: DiagnosticsLog
     @ObservationIgnored private let send: (MessageType, Data) -> Void
@@ -68,11 +69,17 @@ final class HomeModel {
             guard let home = model.home else { return }
             do {
                 if model.available.isEmpty { await model.load() }
-                guard let item = model.available.first(where: { $0.id == id }) else { return }
+                guard let index = model.available.firstIndex(where: { $0.id == id }) else { return }
+                let item = model.available[index]
+                // Known at once, so that pressing three times makes three steps.
+                if let target = HomeAssistant.target(command, item) { model.available[index].target = target }
+                model.commands += 1
+                let number = model.commands
                 try await home.perform(command, on: item)
-                // Devices take a moment to tell their new state.
+                // Devices take a moment to tell their new state. After several commands, only the last one asks.
                 for delay in [400, 1_500] {
                     try? await Task.sleep(for: .milliseconds(delay))
+                    guard number == model.commands else { return }
                     await model.load()
                 }
             } catch {
