@@ -330,6 +330,8 @@ final class Imap {
                     var depth = 0
                     // Names such as BODY[HEADER.FIELDS (FROM SUBJECT)]<0> hold spaces and brackets.
                     while at < line.count, depth > 0 || ![32, 40, 41].contains(line[at]) {
+                        // Some servers leave no space before the {123} of the bytes that follow.
+                        if depth == 0, line[at] == 123, line.last == 125 { break }
                         if line[at] == 91 { depth += 1 } else if line[at] == 93 { depth -= 1 }
                         text.append(line[at])
                         at += 1

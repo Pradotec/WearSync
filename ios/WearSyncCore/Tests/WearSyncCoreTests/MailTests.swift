@@ -24,7 +24,7 @@ private final class Script: MailTransport, @unchecked Sendable {
         let script = Script([
             "* OK Gimap ready\r\n", "* CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR\r\nW1 OK\r\n", "+ \r\n", "* CAPABILITY IMAP4rev1\r\nW2 OK done (Success)\r\n",
             "* FLAGS (\\Answered \\Seen)\r\n* 3 EXISTS\r\n* OK [UIDNEXT 9] :(\r\nW3 OK [READ-WRITE] INBOX\r\n",
-            "* 3 FETCH (UID 8 FLAGS () INTERNALDATE \"17-Jul-2026 02:44:25 -0700\" BODY[HEADER.FIELDS (FROM SUBJECT)] {\(head.utf8.count)}\r\n" + head.prefix(30),
+            "* 3 FETCH (UID 8 FLAGS () INTERNALDATE \"17-Jul-2026 02:44:25 -0700\" BODY[HEADER.FIELDS (FROM SUBJECT)]{\(head.utf8.count)}\r\n" + head.prefix(30),
             head.dropFirst(30) + ")\r\n* 2 FETCH (UID 5 FLAGS (\\Seen $Phishing) INTERNALDATE \" 1-Jul-2026 02:44:25 +0000\" BODY[HEADER.FIELDS (FROM SUBJECT)] \"\")\r\nW4 OK Success\r\n",
             "* BYE\r\nW5 OK\r\n",
         ])

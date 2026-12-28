@@ -82,7 +82,11 @@ final class WearSyncUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
         open("Réglages", in: app)
-        app.switches["Afficher sur la montre"].switches.firstMatch.tap()
+        // A tap may be lost while the simulator is still busy.
+        for _ in 0..<3 where !springboard.alerts.firstMatch.exists {
+            app.switches["Afficher sur la montre"].switches.firstMatch.tap()
+            if springboard.alerts.firstMatch.waitForExistence(timeout: 15) { break }
+        }
         for name in ["13-calendar", "14-reminders"] {
             let alert = springboard.alerts.firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 30), "iOS did not ask: \(name)")
