@@ -246,7 +246,7 @@ final class WatchLink: NSObject {
             switch event {
             case .transmit(let packet):
                 guard let peripheral else { continue }
-                guard packet.count <= Packet.maxSize else {
+                guard packet.count <= Fragmenter.maxPacket else {
                     log.add("a message was too long to be sent")
                     continue
                 }

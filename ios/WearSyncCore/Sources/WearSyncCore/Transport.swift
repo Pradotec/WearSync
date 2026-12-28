@@ -61,6 +61,7 @@ public struct Fragmenter {
 
     /// ATT_MTU 23 minus the 3-byte ATT header.
     public static let minFragment = 20
+    public static let maxPacket = Packet.maxSize
 
     /// The longest attribute value Bluetooth allows. The MTU may leave room for more, which iOS would refuse to write.
     static let longestFragment = 512
