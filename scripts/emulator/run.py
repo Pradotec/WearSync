@@ -1121,7 +1121,52 @@ async def computer_remote(phone):
     await phone.remove(message)
 
 
-PARTS = {"outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+def memory():
+    """Of the app, in megabytes."""
+    return int(re.search(r"TOTAL PSS: +(\d+)", shell(f"dumpsys meminfo {PACKAGE}"))[1]) // 1024
+
+
+async def load(phone):
+    """Hundreds of notifications, then a link that is lost again and again: the same process must hold, without growing."""
+    await open_home()
+    process, before = await aside(alive), await aside(memory)
+    log(f"process {process}, {before} MB")
+    shown = []
+    for burst in range(6):
+        began = time.monotonic()
+        for number in range(50):
+            text = "Un message assez long pour prendre plusieurs paquets. " * (1 + number % 8)
+            shown.append(await phone.post(Notification(f"org.example.app{number % 12}", f"Rafale {burst}-{number}", text)))
+        await until(f"burst {burst} is shown to its end", lambda: is_posted(f"Rafale {burst}-49"), 90)
+        log(f"50 notifications in {time.monotonic() - began:.1f} s, {await aside(memory)} MB")
+        while len(shown) > 60:
+            await phone.remove(shown.pop(0))
+    for loss in range(10):
+        await phone.disconnect()
+        await asyncio.sleep(1 + loss % 3)
+        # What happens meanwhile must be true on the watch afterwards.
+        await phone.remove(shown.pop())
+        shown.append(await phone.post(Notification("org.example.app1", f"Pendant la coupure {loss}", "…")))
+        phone.subscribed.clear()
+        await phone.connect()
+        await asyncio.wait_for(phone.subscribed.wait(), 60)
+        await until(f"after loss {loss}, the watch is up to date", lambda: is_posted(f"Pendant la coupure {loss}"), 60)
+    call = await phone.post(Notification("com.apple.mobilephone", "Élodie Martin", "Appel entrant", category=1, positive="Répondre", negative="Refuser"))
+    await until("a call still rings", lambda: is_posted("Élodie Martin"), 15)
+    await phone.remove(call)
+    for identifier in shown:
+        await phone.remove(identifier)
+    await until("nothing is left", lambda: not is_posted("Rafale") and not is_posted("Pendant la coupure"), 60)
+    await asyncio.sleep(10)
+    after = await aside(memory)
+    log(f"{before} MB before, {after} MB after")
+    assert await aside(alive) == process, "the app was restarted"
+    assert after < before + 60, "the app keeps memory"
+    trouble = [line for line in (await aside(shell, "logcat -d -b crash,main,system", False)).splitlines() if f"ANR in {PACKAGE}" in line or f"Process: {PACKAGE}" in line]
+    assert not trouble, trouble
+
+
+PARTS = {"load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():
