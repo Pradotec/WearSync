@@ -231,18 +231,32 @@ final class WearSyncUITests: XCTestCase {
         XCTAssertTrue(all.waitForNonExistence(timeout: 10))
     }
 
-    /// Up to the two system screens, where iOS itself writes and reads the file.
-    func testBackupOpensTheFiles() {
+    /// Through iOS's own screens: saved on the iPhone, then read back.
+    func testBackupIsSavedAndRestored() {
         let app = launch()
         XCTAssertTrue(app.tabBars.buttons["Réglages"].waitForExistence(timeout: 30))
         open("Réglages", in: app)
         let save = app.buttons["Sauvegarder mes réglages"]
         for _ in 0..<4 where !(save.exists && save.isHittable) { app.swipeUp() }
         save.tap()
-        XCTAssertTrue(app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Enregistrer', 'Déplacer', 'Exporter', 'Save', 'Move', 'Export'}")).firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        let write = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Enregistrer', 'Déplacer', 'Save', 'Move'}")).firstMatch
+        XCTAssertTrue(write.waitForExistence(timeout: 30))
         picture("31-backup")
-        app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Annuler', 'Cancel', 'Fermer', 'Close'}")).firstMatch.tap()
-        XCTAssertTrue(app.buttons["Restaurer mes réglages"].waitForExistence(timeout: 10))
+        write.tap()
+        let restore = app.buttons["Restaurer mes réglages"]
+        XCTAssertTrue(write.waitForNonExistence(timeout: 20))
+        XCTAssertTrue(restore.waitForExistence(timeout: 10))
+        restore.tap()
+        let file = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'WearSync' AND (label CONTAINS 'json' OR elementType == \(XCUIElement.ElementType.cell.rawValue))")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 30), app.debugDescription)
+        picture("32-restore")
+        file.tap()
+        let replace = app.buttons["Remplacer"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 20))
+        picture("33-replace")
+        replace.tap()
+        XCTAssertTrue(replace.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.alerts.firstMatch.exists)
     }
 
     func testLargeText() {
