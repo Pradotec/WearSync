@@ -7,8 +7,10 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.pradotec.wearsync.protocol.HealthBatch
@@ -50,6 +52,12 @@ internal class HealthConnectImporter(private val context: Context, private val q
             HealthKind.OXYGEN_SATURATION -> store(new(OxygenSaturationRecord::class)) { records ->
                 quantities(kind, records) { at(it.time, it.percentage.value / 100) }
             }
+            HealthKind.VO2_MAX -> store(new(Vo2MaxRecord::class)) { records ->
+                quantities(kind, records) { at(it.time, it.vo2MillilitersPerMinuteKilogram) }
+            }
+            HealthKind.RESPIRATORY_RATE -> store(new(RespiratoryRateRecord::class)) { records ->
+                quantities(kind, records) { at(it.time, it.rate) }
+            }
             HealthKind.ACTIVE_ENERGY -> store(new(ActiveCaloriesBurnedRecord::class)) { records ->
                 quantities(kind, records) { Quantity(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), it.energy.inKilocalories) }
             }
@@ -84,6 +92,8 @@ internal class HealthConnectImporter(private val context: Context, private val q
             HealthKind.RESTING_HEART_RATE to RestingHeartRateRecord::class,
             HealthKind.OXYGEN_SATURATION to OxygenSaturationRecord::class,
             HealthKind.ACTIVE_ENERGY to ActiveCaloriesBurnedRecord::class,
+            HealthKind.VO2_MAX to Vo2MaxRecord::class,
+            HealthKind.RESPIRATORY_RATE to RespiratoryRateRecord::class,
         )
 
         private val Record.version get() = metadata.lastModifiedTime.toEpochMilli()

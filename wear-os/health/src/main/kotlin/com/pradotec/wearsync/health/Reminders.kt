@@ -11,6 +11,8 @@ data class ReminderSettings(
     val breatheAt: Int? = null,
     /** Beats per minute at rest from which to warn. */
     val heartRateAbove: Int? = null,
+    /** Offer to record a walk or a run that goes on. */
+    val workouts: Boolean = false,
 ) {
     companion object {
         val HEART_RATES = 100..150 step 10
@@ -22,6 +24,7 @@ sealed interface HealthReminder {
     data object Stand : HealthReminder
     data object Breathe : HealthReminder
     data class HighHeartRate(val bpm: Int) : HealthReminder
+    data class Exercise(val running: Boolean) : HealthReminder
 }
 
 /**

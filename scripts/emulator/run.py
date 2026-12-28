@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ElementTree
 
 import iphone_app
 import real_app
+from computer import Computer
 from fake_iphone import FakeIphone, Notification
 
 PACKAGE = "com.pradotec.wearsync"
@@ -1006,7 +1007,80 @@ async def written_messages(phone):
     await aside(screenshot, "26-written")
 
 
-PARTS = {"everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+async def outing(phone):
+    """The watch notices by itself that its wearer runs, and offers to record it."""
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.HEALTH")
+    await tap("Rappels de santé")
+    await tap("Remarquer mes sorties", scrolls=12)
+    await aside(screenshot, "80-outings")
+    for action in ("USE_SYNTHETIC_PROVIDERS", "synthetic.user.START_RUNNING"):
+        await aside(shell, f"am broadcast -a whs.{action} com.google.android.wearable.healthservices", False)
+    await open_home()
+    await until("the watch noticed the outing", lambda: is_posted("Vous courez") or is_posted("Vous marchez"), 700)
+    await aside(screenshot, "81-noticed")
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.WORKOUT")
+    await tap("Course")
+    await until("the workout runs", lambda: any(text == "Pause" for text, *_ in screen()), 30)
+
+
+async def accept_dialog(what, words):
+    """A dialog of the system, whose text depends on the version of Wear OS."""
+    for _ in range(20):
+        shown = await aside(screen)
+        if accept := next((s for s in shown if re.fullmatch(words, s[0])), None):
+            log(f"{what}: {[text for text, *_ in shown]}")
+            await aside(shell, f"input tap {accept[1]} {accept[2]}")
+            return True
+        await asyncio.sleep(1)
+    log(f"{what}: nothing to accept in {[text for text, *_ in shown]}")
+    await aside(screenshot, f"no-{what}")
+    return False
+
+
+async def computer_remote(phone):
+    """A computer pairs with the watch, which then turns its slides and moves its pointer."""
+    computer = Computer(log)
+    await computer.start("android-netsim:name=pc")
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.REMOTE")
+    await until("the watch answers", lambda: any("Ajouter un ordinateur" in text or "ne laisse pas" in text for text, *_ in screen()), 30)
+    await aside(screenshot, "85-remote")
+    log(f"profile: {(await aside(shell, 'getprop bluetooth.profile.hid.device.enabled')).strip()!r}")
+    await tap("Ajouter un ordinateur")
+    await accept_dialog("visible", r"(?i)(allow|ok|yes|accept|autoriser|oui).*")
+    address = await computer.find_watch()
+    pairing = asyncio.ensure_future(computer.pair(address))
+    await accept_dialog("pairing", r"(?i)(pair|ok|yes|accept|allow|confirm|done).*")
+    await asyncio.wait_for(pairing, 60)
+    await aside(shell, f"am start -W -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.REMOTE")
+    await computer.use_keyboard()
+    await see("Pavé tactile", 20)
+    await aside(screenshot, "86-connected")
+
+    async def pressed(what, report):
+        await until(f"the computer gets « {what} »", lambda: report in computer.reports, 10)
+        computer.reports.clear()
+
+    await tap("Suivant", exact=True)
+    await pressed("next slide", bytes([1, 0, 0, 0x4F, 0, 0, 0, 0, 0]))
+    await tap("Lecture ou pause")
+    await pressed("play", bytes([2, 0xCD, 0]))
+    await aside(screenshot, "87-keys")
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.REMOTE")
+    await tap("Pavé tactile")
+    await see("Glissez pour bouger", 10)
+    await aside(screenshot, "88-pad")
+    await aside(shell, "input swipe 150 227 330 227 500")
+    await until("the pointer moves right", lambda: sum(int.from_bytes(r[2:3], signed=True) for r in computer.reports if r[0] == 3) > 100, 10)
+    computer.reports.clear()
+    await aside(shell, "input tap 227 227")
+    await pressed("click", bytes([3, 1, 0, 0, 0]))
+    # The iPhone's link never suffered from it.
+    message = await phone.post(Notification("com.apple.MobileSMS", "Hugo Petit", "Toujours là ?"))
+    await until("notifications still arrive", lambda: is_posted("Hugo Petit"), 15)
+    await phone.remove(message)
+
+
+PARTS = {"outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():

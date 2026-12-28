@@ -152,9 +152,11 @@ class Storage(context: Context) : Vault {
             preferences.getBoolean(REMIND_STAND, false),
             preferences.getInt(REMIND_BREATHE, OFF).takeIf { it != OFF },
             preferences.getInt(REMIND_HEART, OFF).takeIf { it != OFF },
+            preferences.getBoolean(REMIND_WORKOUT, false),
         )
         set(value) = preferences.edit {
             putBoolean(REMIND_STAND, value.stand).putInt(REMIND_BREATHE, value.breatheAt ?: OFF).putInt(REMIND_HEART, value.heartRateAbove ?: OFF)
+                .putBoolean(REMIND_WORKOUT, value.workouts)
         }
 
     var batteryAlert: Boolean
@@ -251,6 +253,7 @@ class Storage(context: Context) : Vault {
         const val REMIND_STAND = "remindStand"
         const val REMIND_BREATHE = "remindBreathe"
         const val REMIND_HEART = "remindHeart"
+        const val REMIND_WORKOUT = "remindWorkout"
         const val OFF = -1
         const val BATTERY_ALERT = "batteryAlert"
         const val GOAL_STEPS = "goalSteps"

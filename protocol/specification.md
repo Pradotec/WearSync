@@ -165,6 +165,8 @@ highest i16, rain u8.
 | 3 distance | metres | same |
 | 5 active energy | kilocalories | same |
 | 7 oxygen saturation | 0 to 1 | same |
+| 11 VO2 max | millilitres per kilogram and minute | same |
+| 12 respiratory rate | breaths per minute | same |
 | 8 sleep | | id string, version u64, detailed u8, count u16, then stage u8 (0 asleep, 1 awake, 2 light, 3 deep, 4 REM), start u64, end u64 |
 | 9 workout | | id string, version u64, activity u8, start u64, end u64 |
 | 10 workout recorded by WearSync | | see below, one per batch |

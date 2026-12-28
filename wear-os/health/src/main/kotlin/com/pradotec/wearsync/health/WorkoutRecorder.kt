@@ -87,6 +87,8 @@ data class WorkoutState(
     val sets: Int = 0,
     val restUntilMs: Long? = null,
     val guidance: Guidance? = null,
+    /** Millilitres per kilogram and minute, when the watch works it out. */
+    val vo2Max: Double? = null,
 ) {
     enum class Phase { STARTING, ACTIVE, PAUSED, SAVED, TOO_SHORT, FAILED }
     enum class Gps { OFF, SEARCHING, FOUND }
@@ -109,6 +111,7 @@ class WorkoutRecorder internal constructor(
         fun onStarted(startMs: Long, heartRate: Boolean, distance: Boolean)
         fun onFinished(workout: RecordedWorkout, splits: List<Split>, zoneMs: List<Long>)
         fun onDiscarded(startMs: Long)
+        fun onVo2Max(items: List<Quantity>)
     }
 
     private val dispatcher = Dispatchers.Default.limitedParallelism(1)
@@ -168,6 +171,7 @@ class WorkoutRecorder internal constructor(
             if (choice.activity in WITH_DISTANCE) add(DataType.SPEED)
             if (!choice.indoor) add(DataType.ELEVATION_GAIN)
             if (choice.activity == WorkoutActivity.STRENGTH) add(DataType.REP_COUNT)
+            if (choice.activity in WITH_DISTANCE && granted(HealthSync.HEART_RATE_PERMISSION)) add(DataType.VO2_MAX)
         }
         val able = capabilities.getExerciseTypeCapabilities(choice.type)
         val types = wanted intersect able.supportedDataTypes
@@ -200,6 +204,16 @@ class WorkoutRecorder internal constructor(
         listener.onStarted(now, DataType.HEART_RATE_BPM in types, DataType.DISTANCE in types && choice.activity != WorkoutActivity.CYCLING)
         update { it.copy(gps = if (DataType.LOCATION in types) WorkoutState.Gps.SEARCHING else WorkoutState.Gps.OFF) }
         save()
+    }
+
+    /** Few watches do, and only while running or walking outdoors. */
+    internal suspend fun measuresVo2Max(): Boolean = try {
+        val capabilities = client.getCapabilitiesAsync().await()
+        capabilities.supportedExerciseTypes.any { DataType.VO2_MAX in capabilities.getExerciseTypeCapabilities(it).supportedDataTypes }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
     }
 
     fun pause() = run("pause") { client.pauseExerciseAsync().await() }
@@ -286,6 +300,10 @@ class WorkoutRecorder internal constructor(
         })
         log.onAscent(metrics.getData(DataType.ELEVATION_GAIN).sumOf { it.value })
         val repetitions = metrics.getData(DataType.REP_COUNT).sumOf { it.value }
+        val vo2Max = metrics.getData(DataType.VO2_MAX).filter { it.value > 0 }.map { point ->
+            point.getTimeInstant(boot).toEpochMilli().let { Quantity(it, it, point.value) }
+        }
+        if (vo2Max.isNotEmpty()) listener.onVo2Max(vo2Max)
         val speed = metrics.getData(DataType.SPEED).lastOrNull()?.value
         val track = metrics.getData(DataType.LOCATION).map { point ->
             TrackPoint(
@@ -321,6 +339,7 @@ class WorkoutRecorder internal constructor(
                 ascentMetres = log.ascentMetres,
                 repetitions = it.repetitions + repetitions,
                 guidance = guidance ?: it.guidance,
+                vo2Max = vo2Max.lastOrNull()?.value ?: it.vo2Max,
             )
         }
         update { state ->

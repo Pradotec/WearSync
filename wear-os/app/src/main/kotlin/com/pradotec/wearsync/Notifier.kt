@@ -337,11 +337,14 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             HealthReminder.Breathe -> context.getString(R.string.breathe_title) to context.getString(R.string.breathe_text)
             is HealthReminder.HighHeartRate ->
                 context.getString(R.string.high_heart_title, reminder.bpm) to context.getString(R.string.high_heart_text)
+            is HealthReminder.Exercise ->
+                context.getString(if (reminder.running) R.string.running_noticed else R.string.walking_noticed) to context.getString(R.string.exercise_text)
         }
         val (id, screen) = when (reminder) {
             HealthReminder.Stand -> STAND_ID to MainActivity.ACTION_ACTIVITY
             HealthReminder.Breathe -> BREATHE_ID to MainActivity.ACTION_BREATHE
             is HealthReminder.HighHeartRate -> HEART_ID to MainActivity.ACTION_HEALTH
+            is HealthReminder.Exercise -> EXERCISE_ID to MainActivity.ACTION_WORKOUT
         }
         val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(screen), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(
@@ -443,6 +446,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val BATTERY_ID = 1_000_000_011
         private const val SUMMARY_ID = 1_000_000_012
         const val SPLIT_ID = 1_000_000_013
+        private const val EXERCISE_ID = 1_000_000_014
         private const val GROUP = "notifications"
 
         @StringRes

@@ -97,6 +97,8 @@ struct HealthView: View {
         case .activeEnergy: "Active energy"
         case .restingHeartRate: "Resting heart rate"
         case .oxygenSaturation: "Blood oxygen"
+        case .vo2Max: "VO₂ max"
+        case .respiratoryRate: "Respiratory rate"
         case .sleep: "Sleep"
         case .workout, .recordedWorkout: "Workouts"
         }

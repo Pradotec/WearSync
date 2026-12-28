@@ -17,6 +17,8 @@ final class HealthWriter {
         .activeEnergy: HKQuantityType(.activeEnergyBurned),
         .restingHeartRate: HKQuantityType(.restingHeartRate),
         .oxygenSaturation: HKQuantityType(.oxygenSaturation),
+        .vo2Max: HKQuantityType(.vo2Max),
+        .respiratoryRate: HKQuantityType(.respiratoryRate),
         .sleep: HKCategoryType(.sleepAnalysis),
         .workout: HKObjectType.workoutType(),
         .recordedWorkout: HKObjectType.workoutType(),
@@ -131,7 +133,8 @@ final class HealthWriter {
 
     private static func unit(_ kind: HealthKind) -> HKUnit? {
         switch kind {
-        case .heartRate, .restingHeartRate: .count().unitDivided(by: .minute())
+        case .vo2Max: .literUnit(with: .milli).unitDivided(by: .gramUnit(with: .kilo).unitMultiplied(by: .minute()))
+        case .heartRate, .restingHeartRate, .respiratoryRate: .count().unitDivided(by: .minute())
         case .steps, .floors: .count()
         case .distance: .meter()
         case .activeEnergy: .kilocalorie()

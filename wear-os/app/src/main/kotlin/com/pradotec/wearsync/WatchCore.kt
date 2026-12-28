@@ -27,6 +27,9 @@ import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
 import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.health.DayActivity
+import com.pradotec.wearsync.bluetooth.ComputerRemote
+import com.pradotec.wearsync.bluetooth.MouseButton
+import com.pradotec.wearsync.bluetooth.RemoteKey
 import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.health.History
@@ -170,6 +173,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         },
         onProblem = { problem -> update { it.copy(callProblem = problem) } },
     )
+    val remote = ComputerRemote(context, handler) { storage.phoneAddress }
     private val separation = Separation(context, handler, notifier::phoneLeftBehind)
     private val phoneBattery = LowBattery()
 
@@ -433,6 +437,14 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
 
     /** Each picture is asked for, so that the link never fills up with old ones. */
     fun requestCameraFrame() = handler.post { if (channel.isEstablished) perform(channel.send(MessageType.CAMERA_FRAME_REQUEST)) }
+
+    fun openRemote() = handler.post { remote.open() }
+    fun closeRemote() = handler.post { remote.close() }
+    fun connectComputer(address: String) = handler.post { remote.connect(address) }
+    fun disconnectComputer() = handler.post { remote.disconnect() }
+    fun remoteKey(key: RemoteKey) = handler.post { remote.press(key) }
+    fun click(button: MouseButton) = handler.post { remote.click(button) }
+    fun movePointer(x: Int, y: Int, wheel: Int = 0) = handler.post { remote.move(x, y, wheel) }
 
     fun recordNote() = handler.post { notes.record() }
     fun stopRecordingNote() = handler.post { notes.stopRecording() }

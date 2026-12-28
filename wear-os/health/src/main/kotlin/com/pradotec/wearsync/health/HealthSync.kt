@@ -76,6 +76,7 @@ class HealthSync(
             override fun onStarted(startMs: Long, heartRate: Boolean, distance: Boolean) = run("workout") {
                 queue.setWindow(HealthQueue.Window(startMs, Long.MAX_VALUE, heartRate, distance))
             }
+            override fun onVo2Max(items: List<Quantity>) = run("workout") { store(HealthKind.VO2_MAX, items) }
             override fun onDiscarded(startMs: Long) = run("workout") { queue.removeWindow(startMs) }
             override fun onFinished(workout: RecordedWorkout, splits: List<Split>, zoneMs: List<Long>) = run("workout") {
                 queue.windows().firstOrNull { it.startMs == workout.startMs }?.let { queue.setWindow(it.copy(endMs = workout.endMs)) }
@@ -94,6 +95,7 @@ class HealthSync(
     private val heartRate = SampleThinner()
     private val sums = SUMMED.keys.associateWith { IncrementSummer() }
     private val reminders = Reminders(System.currentTimeMillis())
+    private val detector = ActivityDetector()
     private val sleep = SleepTracker(
         load = { SleepTracker.State(queue.state(ASLEEP_SINCE), queue.state(LAST_SEEN) ?: 0) },
         save = {
@@ -204,6 +206,10 @@ class HealthSync(
             val kept = if (kind == HealthKind.DISTANCE) points.filter { point -> windows.none { it.distance && point in it } } else points
             store(kind, sums.getValue(kind).add(kept))
             if (kind == HealthKind.STEPS) reminders.onSteps(points)
+            if (kind == HealthKind.STEPS) {
+                val recording = windows.any { it.endMs == Long.MAX_VALUE }
+                detector.onSteps(points, System.currentTimeMillis(), recording)?.takeIf { reminders.settings.workouts }?.let(onReminder)
+            }
             if (kind == HealthKind.STEPS) setDay(today().withSteps(points, ZoneId.systemDefault(), windows.map { it.startMs..it.endMs }))
         }
         windows.forEach { reminders.onMoved(minOf(it.endMs, System.currentTimeMillis())) }
@@ -251,8 +257,8 @@ class HealthSync(
         val connect = if (importer.available) HealthConnectImporter.TYPES.keys else emptySet()
         val permitted = importer.permitted()
         status = HealthStatus(
-            available = supported.keys + connect + listOfNotNull(HealthKind.SLEEP.takeIf { knowsSleep }),
-            permitted = allowed.keys + permitted + listOfNotNull(HealthKind.SLEEP.takeIf { maySleep }),
+            available = supported.keys + connect + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() }) + listOfNotNull(HealthKind.SLEEP.takeIf { knowsSleep }),
+            permitted = allowed.keys + permitted + listOfNotNull(HealthKind.VO2_MAX.takeIf { workouts.measuresVo2Max() && isGranted(HEART_RATE_PERMISSION) }) + listOfNotNull(HealthKind.SLEEP.takeIf { maySleep }),
             sleep = if (maySleep) SleepSource.SYSTEM_STATE else SleepSource.NONE,
             pending = 0,
         )
@@ -368,7 +374,7 @@ class HealthSync(
             add(Manifest.permission.ACTIVITY_RECOGNITION)
             add(HEART_RATE_PERMISSION)
             if (Build.VERSION.SDK_INT >= 34) {
-                listOf("SLEEP", "EXERCISE", "RESTING_HEART_RATE", "OXYGEN_SATURATION", "ACTIVE_CALORIES_BURNED")
+                listOf("SLEEP", "EXERCISE", "RESTING_HEART_RATE", "OXYGEN_SATURATION", "ACTIVE_CALORIES_BURNED", "VO2_MAX", "RESPIRATORY_RATE")
                     .forEach { add("android.permission.health.READ_$it") }
             }
         }

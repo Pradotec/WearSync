@@ -59,6 +59,7 @@ internal fun RemindersScreen(state: WatchState, core: WatchCore) {
         current.heartRateAbove?.let { rate ->
             slider(rate, R.string.remind_from, ReminderSettings.HEART_RATES) { core.setReminders(current.copy(heartRateAbove = it)) }
         }
+        toggle(current.workouts, R.string.remind_workout, R.string.remind_workout_detail) { core.setReminders(current.copy(workouts = it)) }
         note(R.string.reminders_note)
     }
 }

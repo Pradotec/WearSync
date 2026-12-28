@@ -291,6 +291,7 @@ private fun TransformingLazyColumnScope.totals(workout: WorkoutState, activeMs: 
     if (workout.ascentMetres >= 1) figure { stringResource(R.string.ascent, workout.ascentMetres.toInt()) }
     if (workout.repetitions > 0) figure { stringResource(R.string.repetitions, workout.repetitions) }
     if (workout.sets > 0 && !workout.running) figure { stringResource(R.string.sets_done, workout.sets) }
+    workout.vo2Max?.let { value -> figure { stringResource(R.string.vo2_max_value, value) } }
     if (workout.kilocalories >= 1) figure { stringResource(R.string.total_kilocalories, workout.kilocalories.toInt()) }
 }
 

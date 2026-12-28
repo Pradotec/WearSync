@@ -391,6 +391,29 @@
     <string name="note_failed">La note n’a pas été enregistrée. Une autre app utilise peut-être le micro.</string>
     <string name="note_needs_access">Autorisez le micro pour WearSync dans les réglages de la montre.</string>
     <string name="delete">Supprimer</string>
+    <string name="vo2_max">VO₂ max</string>
+    <string name="respiratory_rate">Fréquence respiratoire</string>
+    <string name="remind_workout">Remarquer mes sorties</string>
+    <string name="remind_workout_detail">Propose d’enregistrer une marche de 10 min ou une course de 5 min</string>
+    <string name="walking_noticed">Vous marchez ?</string>
+    <string name="running_noticed">Vous courez ?</string>
+    <string name="exercise_text">Touchez pour l’enregistrer à partir de maintenant.</string>
+    <string name="vo2_max_value">VO₂ max : %1$.1f ml/kg/min</string>
+    <string name="computer">Ordinateur</string>
+    <string name="remote_unsupported">Cette montre ne laisse pas les apps servir de clavier.</string>
+    <string name="remote_connecting">Connexion à %1$s…</string>
+    <string name="remote_visible">Ajouter un ordinateur</string>
+    <string name="remote_pairing">Pendant deux minutes, la montre apparaît alors dans les réglages Bluetooth de votre ordinateur ou téléviseur. Associez-la là-bas.</string>
+    <string name="remote_pad">Pavé tactile</string>
+    <string name="remote_slides">Diapositives</string>
+    <string name="remote_start_slides">Lancer le diaporama</string>
+    <string name="remote_escape">Échap</string>
+    <string name="remote_previous_track">Morceau précédent</string>
+    <string name="remote_next_track">Morceau suivant</string>
+    <string name="remote_play">Lecture ou pause</string>
+    <string name="remote_mute">Couper le son</string>
+    <string name="remote_disconnect">Déconnecter</string>
+    <string name="remote_pad_help">Glissez pour bouger, touchez pour cliquer, restez appuyé pour le clic droit, tournez la couronne pour défiler</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Oui</item>

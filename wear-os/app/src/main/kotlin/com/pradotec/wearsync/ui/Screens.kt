@@ -144,6 +144,8 @@ internal object Route {
     const val DIAGNOSTICS = "diagnostics"
     const val NOTES = "notes"
     const val NOTE = "note"
+    const val REMOTE = "remote"
+    const val REMOTE_PAD = "remotePad"
 }
 
 @Composable
@@ -227,6 +229,8 @@ fun WatchApp(
             composable(Route.CALLEE) { CalleeScreen(callee, state, core) }
             composable(Route.SETTINGS) { SettingsScreen(state, core, navigation::navigate) }
             composable(Route.DIAGNOSTICS) { DiagnosticsScreen(state) }
+            composable(Route.REMOTE) { RemoteScreen(core) { navigation.navigate(Route.REMOTE_PAD) } }
+            composable(Route.REMOTE_PAD) { RemotePadScreen(core) { navigation.popBackStack() } }
             composable(Route.NOTES) { NotesScreen(state, core) { navigation.navigate("${Route.NOTE}/$it") } }
             composable("${Route.NOTE}/{id}") { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()
@@ -331,6 +335,7 @@ private fun HomeScreen(state: WatchState, core: WatchCore, permissionsMissing: B
         action(R.string.workout) { open(Route.WORKOUT) }
         action(R.string.health) { open(Route.HEALTH) }
         action(R.string.voice_notes) { open(Route.NOTES) }
+        action(R.string.computer) { open(Route.REMOTE) }
         action(R.string.settings) { open(Route.SETTINGS) }
     }
 
@@ -549,6 +554,8 @@ private fun label(kind: HealthKind): Int = when (kind) {
     HealthKind.ACTIVE_ENERGY -> R.string.active_energy
     HealthKind.RESTING_HEART_RATE -> R.string.resting_heart_rate
     HealthKind.OXYGEN_SATURATION -> R.string.blood_oxygen
+    HealthKind.VO2_MAX -> R.string.vo2_max
+    HealthKind.RESPIRATORY_RATE -> R.string.respiratory_rate
     HealthKind.SLEEP -> R.string.sleep
     HealthKind.WORKOUT, HealthKind.RECORDED_WORKOUT -> R.string.workouts
 }

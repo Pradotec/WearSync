@@ -12,6 +12,8 @@ enum class HealthKind(val code: Int) {
     SLEEP(8),
     WORKOUT(9),
     RECORDED_WORKOUT(10), // by WearSync itself, with its details
+    VO2_MAX(11), // millilitres per kilogram and minute
+    RESPIRATORY_RATE(12), // breaths per minute
     ;
 
     val bit: Long get() = 1L shl (code - 1)

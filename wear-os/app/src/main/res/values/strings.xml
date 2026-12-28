@@ -403,6 +403,29 @@
     <string name="note_failed">The note was not recorded. Another app may be using the microphone.</string>
     <string name="note_needs_access">Allow the microphone for WearSync in the watch settings.</string>
     <string name="delete">Delete</string>
+    <string name="vo2_max">VO₂ max</string>
+    <string name="respiratory_rate">Respiratory rate</string>
+    <string name="remind_workout">Notice my outings</string>
+    <string name="remind_workout_detail">Offers to record a walk of 10 min or a run of 5 min</string>
+    <string name="walking_noticed">Out for a walk?</string>
+    <string name="running_noticed">Out for a run?</string>
+    <string name="exercise_text">Tap to record it from now on.</string>
+    <string name="vo2_max_value">VO₂ max: %1$.1f ml/kg/min</string>
+    <string name="computer">Computer</string>
+    <string name="remote_unsupported">This watch does not let apps act as a keyboard.</string>
+    <string name="remote_connecting">Connecting to %1$s…</string>
+    <string name="remote_visible">Add a computer</string>
+    <string name="remote_pairing">For two minutes, the watch then shows up in the Bluetooth settings of your computer or television. Pair it there.</string>
+    <string name="remote_pad">Touchpad</string>
+    <string name="remote_slides">Slides</string>
+    <string name="remote_start_slides">Start the slides</string>
+    <string name="remote_escape">Escape</string>
+    <string name="remote_previous_track">Previous track</string>
+    <string name="remote_next_track">Next track</string>
+    <string name="remote_play">Play or pause</string>
+    <string name="remote_mute">Mute the sound</string>
+    <string name="remote_disconnect">Disconnect</string>
+    <string name="remote_pad_help">Slide to move, tap to click, hold for the right button, turn the crown to scroll</string>
     <string-array name="quick_replies">
         <item>OK</item>
         <item>Yes</item>

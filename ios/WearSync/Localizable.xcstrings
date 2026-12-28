@@ -1500,6 +1500,17 @@
         }
       }
     },
+    "Respiratory rate": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence respiratoire"
+          }
+        }
+      }
+    },
     "Resting heart rate": {
       "extractionState": "manual",
       "localizations": {
@@ -2130,6 +2141,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utilisez le code QR que le site affiche quand vous activez la connexion en deux étapes avec une app d’authentification."
+          }
+        }
+      }
+    },
+    "VO₂ max": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VO₂ max"
           }
         }
       }
