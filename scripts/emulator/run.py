@@ -1339,6 +1339,18 @@ async def icons(phone):
         await asyncio.sleep(0.6)
         await aside(screenshot, f"131-arrives-{step}")
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    # The list of apps keeps WearSync's own icon.
+    await aside(shell, "input keyevent KEYCODE_HOME")
+    await asyncio.sleep(2)
+    await aside(shell, "input keyevent KEYCODE_HOME")
+    await asyncio.sleep(2)
+    for step in range(8):
+        found = [s for s in await aside(screen) if s[0] == "WearSync"]
+        if found and found[0][2] < 400:
+            break
+        await aside(shell, "input swipe 227 320 227 170 400")
+        await asyncio.sleep(1)
+    await aside(screenshot, "134-apps")
     await open_home()
     await tap("Notifications")
     await aside(screenshot, "132-list")

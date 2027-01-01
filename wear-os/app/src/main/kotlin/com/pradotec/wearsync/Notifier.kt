@@ -26,7 +26,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.drawable.IconCompat
 import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
@@ -236,10 +235,9 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             settings.vibration == Vibration.STRONG -> STRONG
             else -> NORMAL
         }
-        val real = icon(notification.appId)
         return NotificationCompat.Builder(context, channel)
-            .apply { if (real != null) setSmallIcon(IconCompat.createWithBitmap(real)) else setSmallIcon(R.drawable.ic_notification) }
-            .setLargeIcon(real ?: monogram(item.appName, notification.appId))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(icon(notification.appId) ?: monogram(item.appName, notification.appId))
             .setColor(ACCENT)
             .setSubText(item.appName)
             .setContentTitle(title)
