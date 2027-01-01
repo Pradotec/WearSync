@@ -1341,7 +1341,10 @@ async def faces(phone):
         await aside(shell, "input keyevent KEYCODE_WAKEUP")
         await asyncio.sleep(1)
         await aside(screenshot, f"141-{face}")
-    for face in ("aurora", "diver"):
+    # The emulators run without the always-on display, which the watch may use all day.
+    for setting in ("global ambient_enabled 1", "secure doze_always_on 1"):
+        await aside(shell, f"settings put {setting}")
+    for face in ("essential", "bold", "analog", "rings", "nightred", "aurora", "spectrum", "orbit", "lcd", "diver", "bauhaus", "roman"):
         await app.send(iphone_app.WATCH_FACE_SELECT, len(face).to_bytes(2) + face.encode())
         await asyncio.sleep(6)
         await aside(shell, "input keyevent KEYCODE_SLEEP")
