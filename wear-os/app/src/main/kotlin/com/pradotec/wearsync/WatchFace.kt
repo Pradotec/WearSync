@@ -18,7 +18,9 @@ import java.io.File
  * WearSync's own watch faces. Wear OS 6 lets an app have one on the watch at a time, and put another in its place, which then
  * stays the face in use. They are in the app: nothing is downloaded. No app may change to the face of another app.
  */
-class WatchFace(private val context: Context) {
+class WatchFace(context: Context) {
+    /** Wear OS keeps the first connection for all: tied to a screen, it would end with it. */
+    private val context = context.applicationContext
     private val manager by lazy { WatchFacePushManagerFactory.createWatchFacePushManager(context) }
 
     /** Null when the watch did not answer. */
@@ -95,6 +97,7 @@ class WatchFace(private val context: Context) {
     }
 
     private fun code(error: Exception) = when (error) {
+        is WatchFacePushManager.ListWatchFacesException -> error.errorCode
         is WatchFacePushManager.AddWatchFaceException -> error.errorCode
         is WatchFacePushManager.UpdateWatchFaceException -> error.errorCode
         is WatchFacePushManager.SetWatchFaceAsActiveException -> error.errorCode
