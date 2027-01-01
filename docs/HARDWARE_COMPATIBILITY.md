@@ -27,6 +27,10 @@ Android API 36 is an assumption drawn from "Wear OS 6". No update to Wear OS 7 w
 automated scenarios also run on Google's emulator of Wear OS 7.1, where only calls with their sound on the watch, and calls
 placed from it, are lost.
 
+Reported by the owner of a watch on 1 January 2027, without a picture, the model or the version: notifications show the small
+icon of the notification, white on its colour, where the emulators show the large one. Since 0.27.1 that small icon is
+the app's own logo.
+
 ## To verify on the watch
 
 | Question | Why it matters | Where to look |

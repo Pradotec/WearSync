@@ -1,4 +1,4 @@
-# WearSync 0.27.0
+# WearSync 0.27.1
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,12 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.27.1 / New in 0.27.1
+
+- Sur la montre OnePlus, qui n'affiche que la petite icône des notifications, le logo de chaque app en blanc sur sa
+  couleur remplace celui de WearSync / On the OnePlus watch, which shows only the small icon of notifications, the logo of
+  each app, white on its colour, replaces WearSync's.
 
 ## Nouveau dans la 0.27.0 / New in 0.27.0
 

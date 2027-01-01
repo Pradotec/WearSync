@@ -201,7 +201,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val handler = Handler(thread.looper)
     private val storage = Storage(context)
     private val icons = AppIcons(context, storage)
-    private val notifier = Notifier(context, ::quickReplies, icons::get)
+    private val notifier = Notifier(context, ::quickReplies, icons::get, icons::mark)
     private val ringer = CallRinger(context, handler) { id ->
         update { it.copy(ringingCall = id) }
         if (id == null) notifier.restore(inbox::find, storage.settings)

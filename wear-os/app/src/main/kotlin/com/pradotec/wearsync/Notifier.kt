@@ -26,6 +26,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.IconCompat
 import com.pradotec.wearsync.ancs.Category
 import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
@@ -41,7 +42,7 @@ import com.pradotec.wearsync.ui.MainActivity
 import com.pradotec.wearsync.ui.RingActivity
 
 /** Turns inbox changes into Wear OS notifications. */
-class Notifier(private val context: Context, private val quickReplies: () -> List<String>, private val icon: (String) -> Bitmap? = { null }) {
+class Notifier(private val context: Context, private val quickReplies: () -> List<String>, private val icon: (String) -> Bitmap? = { null }, private val mark: (String) -> AppMark? = { null }) {
     private val manager = NotificationManagerCompat.from(context)
 
     /** What is on screen, to avoid reposting identical content: Android rate-limits updates. */
@@ -159,7 +160,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         manager.notify(
             SUMMARY_ID,
             NotificationCompat.Builder(context, NORMAL)
-                .setSmallIcon(R.drawable.ic_notification)
+                .setSmallIcon(R.drawable.ic_bell)
                 .setContentTitle(context.getString(R.string.notifications))
                 .setGroup(GROUP)
                 .setGroupSummary(true)
@@ -235,10 +236,12 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             settings.vibration == Vibration.STRONG -> STRONG
             else -> NORMAL
         }
+        // OnePlus's watch shows this small one, where others show the large one.
+        val mark = mark(notification.appId) ?: AppMark.letter(item.appName, appColor(notification.appId))
         return NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(IconCompat.createWithBitmap(mark.drawing))
             .setLargeIcon(icon(notification.appId) ?: monogram(item.appName, notification.appId))
-            .setColor(ACCENT)
+            .setColor(mark.color)
             .setSubText(item.appName)
             .setContentTitle(title)
             .setContentText(text)
@@ -630,7 +633,6 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val MAX_QUIET = 40
         /** Android drops what an app posts faster than a few times a second. */
         private const val MAX_REDRAWN = 4
-        private const val ACCENT = 0xFF1E90FF.toInt()
         private const val NORMAL = "notifications"
         private const val STRONG = "notifications_strong"
         /** How long an alert may stay on screen. */
