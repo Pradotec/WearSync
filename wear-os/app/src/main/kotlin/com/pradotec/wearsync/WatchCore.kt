@@ -742,10 +742,23 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
             update { it.copy(paired = isPaired) }
         }
 
+    override var keysLost: Boolean
+        get() = storage.keysLost
+        set(value) { storage.keysLost = value }
+
+    /** The link often comes back by itself: only what lasts is worth a notification. */
+    private val keysLostAlert = Runnable { notifier.keysLost(true) }
+
     override fun onLinkChanged(state: LinkStateMachine.State, problem: LinkProblem?) {
         val changed = mutable.value.link != state || mutable.value.problem != problem
         update { it.copy(link = state, problem = problem, mtu = link.mtu) }
         if (changed) sendStatus()
+        if (changed) {
+            val lost = problem == LinkProblem.BOND_LOST && isPaired
+            handler.removeCallbacks(keysLostAlert)
+            if (lost && !state.isLinked) handler.postDelayed(keysLostAlert, KEYS_LOST_MS)
+            if (!lost) notifier.keysLost(false)
+        }
         val connected = state == LinkStateMachine.State.READY || state == LinkStateMachine.State.LIMITED
         // On its charger, the watch is not on a wrist.
         separation.update(connected, expected = !storage.separationAlert || problem == LinkProblem.BLUETOOTH_OFF || pluggedIn || !isPaired)
@@ -1012,6 +1025,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private fun erasePhone() {
         channel.reset()
         storage.forgetPhone()
+        storage.keysLost = false
         health.clear()
         notes.clear()
         icons.clear()
@@ -1217,6 +1231,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         const val ACTION_COMMAND = 2
         const val ANSWER_CHECK_MS = 3_000L
         const val MEDIA_REGISTRATION_MS = 4_000L
+        const val KEYS_LOST_MS = 20_000L
         const val RENAME_MS = 3_000L
         const val REPOST_MS = 250L
         const val PACKET_MS = 5_000L

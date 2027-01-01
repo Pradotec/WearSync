@@ -335,6 +335,30 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         )
     }
 
+    /** Android lets no app switch Bluetooth off and on, so the notification opens its settings. */
+    @SuppressLint("MissingPermission")
+    fun keysLost(active: Boolean) {
+        if (!active) return manager.cancel(KEYS_ID)
+        if (!allowed) return
+        val text = context.getString(R.string.keys_lost_detail)
+        val settings = PendingIntent.getActivity(context, KEYS_ID, Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        manager.notify(
+            KEYS_ID,
+            NotificationCompat.Builder(context, STRONG)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(R.string.keys_lost))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setOnlyAlertOnce(true)
+                .setLocalOnly(true)
+                .setContentIntent(settings)
+                .addAction(0, context.getString(R.string.keys_lost_open), settings)
+                .build(),
+        )
+    }
+
     @SuppressLint("MissingPermission")
     fun phoneBatteryLow(percent: Int?) {
         if (percent == null) return manager.cancel(BATTERY_ID)
@@ -591,6 +615,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         private const val ALARM_ID = 1_000_000_015
         private const val SHOWN_ID = 1_000_000_017
         private const val TIMER_ID = 1_000_000_019
+        private const val KEYS_ID = 1_000_000_020
 
         /** With what Android itself keeps, such as the channels: nothing else can be read yet. */
         @SuppressLint("MissingPermission") // Without it, Android drops the notification.

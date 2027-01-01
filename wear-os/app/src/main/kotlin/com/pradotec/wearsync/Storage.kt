@@ -196,6 +196,11 @@ class Storage(context: Context) : Vault {
             writer.toByteArray()
         })
 
+    /** Android removed the keys of the iPhone. */
+    var keysLost: Boolean
+        get() = preferences.getBoolean("keys_lost", false)
+        set(value) = preferences.edit { putBoolean("keys_lost", value) }
+
     var separationAlert: Boolean
         get() = preferences.getBoolean(SEPARATION, false)
         set(value) = preferences.edit { putBoolean(SEPARATION, value) }

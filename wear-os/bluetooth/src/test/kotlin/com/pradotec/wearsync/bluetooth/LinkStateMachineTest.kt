@@ -53,6 +53,28 @@ class LinkStateMachineTest {
     }
 
     @Test
+    fun `an iPhone that was bonded is never asked to bond again`() {
+        val effects = play(Event.Start(null), Event.CentralConnected(bonded = false, known = true), Event.TimerFired)
+        assertTrue(effects.none { it == Effect.RequestBond })
+        assertEquals(LinkProblem.BOND_LOST, link.problem)
+        // iOS may ask for it, when it was told to forget the watch.
+        play(Event.TimerFired, Event.CentralConnected(bonded = false, known = true), Event.Bonded)
+        assertEquals(State.OPENING, link.state)
+    }
+
+    @Test
+    fun `missing keys are told while waiting, and until they are back`() {
+        play(Event.Start(null), Event.Keys(present = false))
+        assertEquals(State.ADVERTISING, link.state)
+        assertEquals(LinkProblem.BOND_LOST, link.problem)
+        play(Event.Keys(present = true))
+        assertNull(link.problem)
+        ready()
+        play(Event.Keys(present = false))
+        assertNull("the session goes on", link.problem)
+    }
+
+    @Test
     fun `going out of range advertises again immediately`() {
         ready()
         val effects = play(Event.CentralDisconnected)

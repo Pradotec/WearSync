@@ -1,4 +1,4 @@
-# WearSync 0.28.1
+# WearSync 0.29.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,14 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.29.0 / New in 0.29.0
+
+- Reconnexion : la montre ne redemande plus d'association à un iPhone qu'elle connaît, ne prend plus une tablette pour lui, et
+  l'iPhone continue d'essayer / Reconnection: the watch no longer asks an iPhone it knows for a new bond, no longer takes a
+  tablet for it, and the iPhone goes on trying.
+- Si la montre perd la clé de l'iPhone, elle le dit et ouvre les réglages Bluetooth / If the watch loses the iPhone's key, it
+  says so and opens the Bluetooth settings.
 
 ## Nouveau dans la 0.28.1 / New in 0.28.1
 

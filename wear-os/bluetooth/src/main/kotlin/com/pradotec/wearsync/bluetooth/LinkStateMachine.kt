@@ -41,7 +41,10 @@ class LinkStateMachine {
         data object RadioOn : Event
         data object RadioOff : Event
         data class AdvertisingFailed(val unsupported: Boolean) : Event
+        /** [known]: the paired iPhone, outside of pairing. Its keys are then missing if it is not [bonded]. */
         data class CentralConnected(val bonded: Boolean, val known: Boolean = false) : Event
+        /** The watch has, or no longer has, the keys of the paired iPhone. */
+        data class Keys(val present: Boolean) : Event
         data object CentralDisconnected : Event
         data object Bonded : Event
         data object BondFailed : Event
@@ -113,10 +116,17 @@ class LinkStateMachine {
                 // The iPhone app starts bonding by reading an encrypted characteristic. Doing it from
                 // both ends at once makes pairing fail, so the watch only steps in if nothing happens.
                 state = State.BONDING
-                bondRequested = false
+                // Nor does it ask an iPhone it was bonded with: iOS refuses, and the keys that OnePlus and Oppo watches
+                // only lost from memory would be lost for good. iOS may still ask, if it was told to forget the watch.
+                bondRequested = event.known
                 knownPhone = event.known
-                listOf(Effect.StopAdvertising, Effect.StartTimer(BOND_GRACE_MS))
+                listOf(Effect.StopAdvertising, Effect.StartTimer(if (event.known) BOND_TIMEOUT_MS else BOND_GRACE_MS))
             }
+        }
+        is Event.Keys -> {
+            if (event.present && problem == LinkProblem.BOND_LOST) problem = null
+            if (!event.present && (state == State.ADVERTISING || state == State.RECOVERING)) problem = LinkProblem.BOND_LOST
+            emptyList()
         }
         Event.CentralDisconnected -> if (state.isLinked) linkLost() else emptyList()
         Event.Bonded -> if (state == State.BONDING) open() else emptyList()

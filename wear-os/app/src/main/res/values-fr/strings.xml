@@ -23,6 +23,9 @@
     <string name="help_permission">Autorisez l’accès aux appareils à proximité.</string>
     <string name="help_advertising">Cette montre ne peut pas s’annoncer en Bluetooth LE, ce dont WearSync a besoin.</string>
     <string name="help_bonding">L’association Bluetooth a échoué : il faut l’accepter sur les deux appareils dans les 30 secondes. Sur l’iPhone, oubliez cette montre dans Réglages > Bluetooth, puis recommencez.</string>
+    <string name="keys_lost">iPhone injoignable</string>
+    <string name="keys_lost_detail">Coupez le Bluetooth de la montre, attendez cinq secondes, puis rallumez-le. L’iPhone devrait revenir tout seul : n’oubliez pas la montre avant d’avoir essayé.</string>
+    <string name="keys_lost_open">Réglages Bluetooth</string>
     <string name="help_bond_lost">Cette montre a perdu son association Bluetooth. Éteignez puis rallumez le Bluetooth de la montre. Si cela ne suffit pas, oubliez-la dans les réglages Bluetooth de l’iPhone et recommencez l’association.</string>
     <string name="help_not_shared">Sur l’iPhone, ouvrez Réglages > Bluetooth, touchez le bouton d’information à côté de cette montre et activez le partage des notifications système.</string>
     <string name="help_setup">La connexion n’a pas pu aboutir.</string>

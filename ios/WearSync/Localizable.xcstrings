@@ -2754,6 +2754,17 @@
         }
       }
     },
+    "The watch does not find this iPhone's Bluetooth key. On the watch, turn Bluetooth off, wait five seconds and turn it on again. This iPhone then reconnects by itself. Only if that fails, forget the watch in Settings > Bluetooth and pair it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre ne trouve plus la clé Bluetooth de cet iPhone. Sur la montre, coupez le Bluetooth, attendez cinq secondes, puis rallumez-le. L’iPhone se reconnectera tout seul. Seulement si cela échoue, oubliez la montre dans Réglages > Bluetooth et associez-la de nouveau."
+          }
+        }
+      }
+    },
     "The watch does not vibrate": {
       "localizations": {
         "fr": {
@@ -2801,17 +2812,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La montre n’est pas en mode association. Sur la montre, ouvrez WearSync, touchez « Associer l’iPhone », puis réessayez."
-          }
-        }
-      }
-    },
-    "The watch no longer remembers this iPhone. In Settings > Bluetooth, forget the watch, then pair it again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La montre ne reconnaît plus cet iPhone. Dans Réglages > Bluetooth, oubliez la montre, puis associez-la de nouveau."
           }
         }
       }

@@ -260,6 +260,7 @@ final class WatchLink: NSObject {
             case .established(let peerKey, let newlyPaired):
                 if newlyPaired { storage.trustedPeer = peerKey }
                 pairingCode = nil
+                lastError = nil
                 log.add("secure channel established (new=\(newlyPaired))")
                 scheduleKeyRotation()
                 if state == .securing {
@@ -346,18 +347,21 @@ extension WatchLink: @preconcurrency CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         guard peripheral == self.peripheral else { return }
         log.add("connection failed: \((error as NSError?)?.code ?? 0)")
-        if (error as? CBError)?.code == .peerRemovedPairingInformation {
-            // Connecting again would fail for ever.
-            fail(String(localized: "The watch no longer remembers this iPhone. In Settings > Bluetooth, forget the watch, then pair it again."))
-            submit(.pause)
-        } else {
-            submit(.connectionFailed)
-        }
+        explainMissingKey(error)
+        submit(.connectionFailed)
+    }
+
+    /// OnePlus and Oppo watches lose it from memory only, and have it again once their Bluetooth was off: so this iPhone goes on
+    /// trying, less and less often.
+    private func explainMissingKey(_ error: Error?) {
+        guard (error as? CBError)?.code == .peerRemovedPairingInformation else { return }
+        fail(String(localized: "The watch does not find this iPhone's Bluetooth key. On the watch, turn Bluetooth off, wait five seconds and turn it on again. This iPhone then reconnects by itself. Only if that fails, forget the watch in Settings > Bluetooth and pair it again."))
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         guard peripheral == self.peripheral else { return }
         log.add("disconnected: \((error as NSError?)?.code ?? 0)")
+        explainMissingKey(error)
         submit(.disconnected)
     }
 

@@ -100,7 +100,13 @@ the only phone paired with the watch, so that no other phone makes the call. The
 
 [Watchbridge](https://github.com/Suireos/Watchbridge), developed for these watches, reports that they can drop the
 keys of a bonded iPhone during a working session, which makes the next one fail until Bluetooth is switched off and
-on. Apps may no longer do that themselves, so WearSync recognises the case (`BOND_LOST`) and asks the user to.
+on. Apps may no longer do that themselves, so WearSync recognises the case (`BOND_LOST`) and asks the user to, with a notification.
+
+On 1 January 2027 the owner of a real watch reported that the iPhone no longer reconnects until the watch is forgotten. Until
+0.28, WearSync made it worse: the watch asked such an iPhone for a new bond, which iOS refuses; the iPhone app gave up for good;
+and a tablet that had set the watch up could be taken for the iPhone, which stopped the advertising. Since 0.29 the watch waits
+for iOS, leaves aside a bonded device without ANCS, and the iPhone goes on trying. Whether switching Bluetooth off and on brings
+the keys back on that watch is still to be confirmed.
 
 ## No notification lost
 

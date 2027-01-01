@@ -29,6 +29,9 @@ class LinkController(private val context: Context, private val handler: Handler,
         /** Address of the paired iPhone. Private storage only, never logged. */
         var phoneAddress: String?
 
+        /** Android removed the keys of that iPhone. Kept, as the service may restart meanwhile. */
+        var keysLost: Boolean
+
         fun onLinkChanged(state: LinkStateMachine.State, problem: LinkProblem?)
         fun onAncsReady()
         fun onAncsReset()
@@ -59,6 +62,9 @@ class LinkController(private val context: Context, private val handler: Handler,
         submit(Event.TimerFired)
     }
     private var receiverRegistered = false
+
+    /** Bonded devices that turned out not to be the iPhone. */
+    private val others = mutableSetOf<String>()
 
     val state get() = machine.state
 
@@ -132,6 +138,7 @@ class LinkController(private val context: Context, private val handler: Handler,
             Effect.StartAdvertising -> {
                 peripheral.startAdvertising(pairing)
                 adoptExistingLink()
+                handler.post(::checkKeys)
             }
             Effect.StopAdvertising -> peripheral.stopAdvertising()
             Effect.RequestBond -> device?.createBond()
@@ -189,12 +196,35 @@ class LinkController(private val context: Context, private val handler: Handler,
         bonded = candidate.bondState == BluetoothDevice.BOND_BONDED,
         audio = candidate.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO,
         known = host.phoneAddress,
-        bondedAddresses = manager.adapter?.bondedDevices.orEmpty().mapTo(mutableSetOf()) { it.address },
+        bondedAddresses = bondedAddresses(),
+        others = others,
     )
+
+    private fun bondedAddresses() = manager.adapter?.bondedDevices.orEmpty().mapTo(mutableSetOf()) { it.address }
+
+    private fun keysMissing() = keysAreMissing(
+        host.phoneAddress, bondedAddresses(), host.keysLost,
+    )
+
+    private fun keysAreMissing(known: String?, bonded: Set<String>, lossSeen: Boolean): Boolean {
+        val audio = manager.adapter?.bondedDevices.orEmpty().filter { it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO }.map { it.address }
+        return keysAreMissing(known, bonded, others + audio, lossSeen)
+    }
+
+    /** OnePlus and Oppo watches drop them while the link works. Switching Bluetooth off and on brings them back. */
+    private fun checkKeys() {
+        if (manager.adapter?.isEnabled != true || host.phoneAddress == null) return
+        val missing = pairing == Pairing.CLOSED && keysMissing()
+        if (!missing && host.phoneAddress in bondedAddresses() && host.keysLost) {
+            LinkLog.add("the keys are back")
+            host.keysLost = false
+        }
+        submit(Event.Keys(present = !missing))
+    }
 
     private fun accept(candidate: BluetoothDevice) {
         device = candidate
-        submit(Event.CentralConnected(candidate.bondState == BluetoothDevice.BOND_BONDED, known = candidate.address == host.phoneAddress))
+        submit(Event.CentralConnected(candidate.bondState == BluetoothDevice.BOND_BONDED, known = pairing == Pairing.CLOSED))
     }
 
     private inner class PeripheralEvents : WatchPeripheral.Listener {
@@ -205,7 +235,9 @@ class LinkController(private val context: Context, private val handler: Handler,
                 return
             }
             // Android reports every LE link of the watch here, including those of other apps.
-            if (pairing == Pairing.CLOSED && !mayBePhone(device)) return LinkLog.add("ignored another device")
+            // Without its keys, the iPhone cannot be told from a stranger: iOS alone may then ask for a new bond.
+            val stranger = device.bondState != BluetoothDevice.BOND_BONDED && keysMissing()
+            if (pairing == Pairing.CLOSED && !mayBePhone(device) && !stranger) return LinkLog.add("ignored another device")
             if (machine.state == LinkStateMachine.State.ADVERTISING) accept(device)
         }
 
@@ -246,7 +278,16 @@ class LinkController(private val context: Context, private val handler: Handler,
             submit(Event.ClientLost)
         }
         override fun onDiscovered(hasAncs: Boolean) {
-            if (hasAncs) host.phoneAddress = phone.address
+            if (hasAncs) {
+                host.phoneAddress = phone.address
+                host.keysLost = false
+                others -= phone.address
+            } else if (pairing == Pairing.CLOSED && host.phoneAddress != null && phone.address != host.phoneAddress && appDevice == null) {
+                // The tablet that set the watch up, for example. Waiting for it would keep the iPhone away.
+                LinkLog.add("another device was taken for the iPhone")
+                others += phone.address
+                return submit(Event.Restart)
+            }
             submit(Event.Discovered(hasAncs))
         }
         override fun onServicesChanged() = submit(Event.ServicesChanged)
@@ -264,7 +305,7 @@ class LinkController(private val context: Context, private val handler: Handler,
 
     private fun registerReceiver() {
         if (receiverRegistered) return
-        val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED).apply { addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED) }
+        val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED).apply { addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED); addAction(KEY_MISSING) }
         context.registerReceiver(receiver, filter, null, handler, Context.RECEIVER_EXPORTED)
         receiverRegistered = true
     }
@@ -283,6 +324,7 @@ class LinkController(private val context: Context, private val handler: Handler,
                     }
                 }
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> onBondChanged(intent)
+                KEY_MISSING -> LinkLog.add("the other side no longer has the keys")
             }
         }
     }
@@ -300,11 +342,19 @@ class LinkController(private val context: Context, private val handler: Handler,
             // Reported on OnePlus and Oppo watches. The current session goes on; the next one may fail.
             LinkLog.add("the watch lost the bond while connected")
         }
+        if (changed.address == host.phoneAddress && previous == BluetoothDevice.BOND_BONDED && state == BluetoothDevice.BOND_NONE) {
+            LinkLog.add("Android removed the keys of the iPhone")
+            host.keysLost = true
+            checkKeys()
+        }
     }
 
     companion object {
         /** Longer waits are not worth the energy. */
         private const val AWAKE_MS = 65_000L
+
+        /** `BluetoothDevice.ACTION_KEY_MISSING`, from Android 16. */
+        private const val KEY_MISSING = "android.bluetooth.device.action.KEY_MISSING"
 
         val PERMISSIONS = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
     }
