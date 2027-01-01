@@ -1,4 +1,4 @@
-# WearSync 0.27.2
+# WearSync 0.28.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,12 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.28.0 / New in 0.28.0
+
+- 40 cadrans dessinés pour WearSync : paysages, aiguilles, tactique, cockpit, rétro. On en change d'un toucher, sur la
+  montre ou depuis l'iPhone (Fonctions > Cadrans) / 40 watch faces drawn for WearSync: landscapes, hands, tactical,
+  cockpit, retro. Changed with a tap, on the watch or from the iPhone (Features > Watch faces).
 
 ## Nouveau dans la 0.27.2 / New in 0.27.2
 

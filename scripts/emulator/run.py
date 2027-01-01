@@ -1278,11 +1278,11 @@ async def surfaces(phone):
     """The watch face, installed from the app, then the tiles."""
     app = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}."
     await aside(shell, app + "FACE")
-    await until("the watch says whether it takes faces", lambda: any(text in ("Utiliser ce cadran", "Réinstaller") or "Wear OS 6" in text for text, *_ in screen()), 30)
+    await until("the watch says whether it takes faces", lambda: any(text == "Toucher pour l’utiliser" or "Wear OS 6" in text for text, *_ in screen()), 30)
     await aside(screenshot, "110-face")
-    await tap("Utiliser ce cadran")
-    await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui)", lambda: not any("sur votre montre" in text or "choisissez WearSync" in text or "accepté" in text for text, *_ in screen()))
-    await until("the face is installed", lambda: any("sur votre montre" in text or "choisissez WearSync" in text for text, *_ in screen()), 40)
+    await tap("Essentiel")
+    await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui)", lambda: not any(text == "Sur votre montre" or "choisissez WearSync" in text or "accepté" in text for text, *_ in screen()))
+    await until("the face is installed", lambda: any(text == "Sur votre montre" or "choisissez WearSync" in text for text, *_ in screen()), 40)
     log(f"on screen: {[text for text, *_ in await aside(screen)]}")
     await aside(screenshot, "111-installed")
     await aside(shell, "input keyevent KEYCODE_HOME")
@@ -1311,6 +1311,43 @@ async def surfaces(phone):
         await aside(shell, app + name)
         await see(words, 10)
         await aside(screenshot, f"115-{name.lower()}")
+
+
+async def faces(phone):
+    """Each watch face takes the place of the one before, asked for by the iPhone, and is drawn by Wear OS."""
+    app = iphone_app.IphoneApp(log)
+    await aside(shell, f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}.FACE")
+    await until("the faces are listed", lambda: any(text == "Toucher pour l’utiliser" for text, *_ in screen()), 30)
+    await tap("Essentiel")
+    await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui)", lambda: not any(text == "Sur votre montre" for text, *_ in screen()))
+    await until("the first one is in use", lambda: any(text == "Sur votre montre" for text, *_ in screen()), 40)
+    await aside(screenshot, "140-list")
+    await open_home()
+    await tap("Réglages", scrolls=12)
+    await tap("Associer un autre iPhone")
+    await app.open(phone.connection)
+    await asyncio.sleep(1)
+    await app.approve()
+    await tap("Oui, associer")
+    await until("the watch app trusts the iPhone app", lambda: any(type == 0x20 for type, _ in app.received), 15)
+    await aside(shell, "input keyevent KEYCODE_HOME")
+    answers = lambda: [payload for type, payload in app.received if type == iphone_app.WATCH_FACE]
+    for face in (pathlib.Path(__file__).parents[2] / "wear-os/watchface/faces.txt").read_text().split():
+        count, name = len(answers()), face.encode()
+        await app.send(iphone_app.WATCH_FACE_SELECT, len(name).to_bytes(2) + name)
+        await until(f"{face} is in use", lambda: len(answers()) > count, 40)
+        assert answers()[-1] == b"\x03" + len(name).to_bytes(2) + name, answers()[-1]
+        await asyncio.sleep(3)
+        await aside(shell, "input keyevent KEYCODE_WAKEUP")
+        await asyncio.sleep(1)
+        await aside(screenshot, f"141-{face}")
+    for face in ("aurora", "diver"):
+        await app.send(iphone_app.WATCH_FACE_SELECT, len(face).to_bytes(2) + face.encode())
+        await asyncio.sleep(6)
+        await aside(shell, "input keyevent KEYCODE_SLEEP")
+        await asyncio.sleep(5)
+        await aside(screenshot, f"142-{face}-ambient")
+        await aside(shell, "input keyevent KEYCODE_WAKEUP")
 
 
 async def icons(phone):
@@ -1397,9 +1434,9 @@ async def updated(phone):
     """A new version is installed over the app: everything stays, and the watch face as well."""
     app = f"am start -W -f 0x10008000 -n {PACKAGE}/.ui.MainActivity -a {PACKAGE}."
     await aside(shell, app + "FACE")
-    await tap("Utiliser ce cadran")
+    await tap("Essentiel")
     await accept_dialog("face", r"(?i)(allow|ok|yes|accept|autoriser|oui)")
-    await see("sur votre montre", 40)
+    await see("Sur votre montre", 40)
     await aside(shell, app + "TIMER")
     await tap("3 min", exact=True)
     started = time.monotonic()
@@ -1426,7 +1463,7 @@ async def updated(phone):
     await until("the timer survived", lambda: is_posted("Minuteur terminé"), 200)
     log(f"it rang after {time.monotonic() - started:.0f} s instead of 180")
 
-PARTS = {"icons": icons, "idle": idle, "updated": updated, "locked": locked, "surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+PARTS = {"icons": icons, "faces": faces, "idle": idle, "updated": updated, "locked": locked, "surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():

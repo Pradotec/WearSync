@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by face.py. -->
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="ANALOG" />
+  <Metadata key="PREVIEW_TIME" value="10:08:32" />
+  <Metadata key="STEP_GOAL" value="8000" />
+  <UserConfigurations>
+    <ColorConfiguration id="accent" displayName="accent" defaultValue="gold">
+      <ColorOption id="blue" displayName="blue" colors="#ff1E90FF #ff5CB3FF" />
+      <ColorOption id="green" displayName="green" colors="#ff22C38A #ff6FE3BB" />
+      <ColorOption id="orange" displayName="orange" colors="#ffFF8A2B #ffFFB273" />
+      <ColorOption id="pink" displayName="pink" colors="#ffFF5C8A #ffFF9BB7" />
+      <ColorOption id="violet" displayName="violet" colors="#ff9C7BFF #ffC4B2FF" />
+      <ColorOption id="white" displayName="white" colors="#ffE6EDF7 #ffA9B4C6" />
+      <ColorOption id="red" displayName="red" colors="#ffFF3B3B #ffFF8A80" />
+      <ColorOption id="gold" displayName="gold" colors="#ffE0B354 #ffF0D08A" />
+      <ColorOption id="mint" displayName="mint" colors="#ff7DF0C0 #ffB8FFDF" />
+      <ColorOption id="cyan" displayName="cyan" colors="#ff29D8FF #ff9AEFFF" />
+      <ColorOption id="black" displayName="black" colors="#ff1B1B1B #ff3A3F4A" />
+    </ColorConfiguration>
+    <BooleanConfiguration id="seconds" displayName="seconds" defaultValue="TRUE" />
+  </UserConfigurations>
+  <Scene backgroundColor="#ff000000">
+    <PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Image resource="background" /></PartImage>
+    <PartText x="75" y="295" width="300" height="34">
+      <Text align="CENTER" maxLines="1"><Font family="SYNC_TO_DEVICE" size="20" weight="MEDIUM" color="[CONFIGURATION.accent.1]"><Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template></Font></Text>
+    </PartText>
+    <PartImage x="0" y="0" width="450" height="450" alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" /><Image resource="night" /></PartImage>
+    <Group name="nightHours" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="255" /><Transform target="angle" value="([HOUR_0_11] * 30) + ([MINUTE] * 0.5)" />
+      <PartDraw x="0" y="0" width="450" height="450"><RoundRectangle x="221" y="117" width="8" height="108" cornerRadiusX="4" cornerRadiusY="4"><Fill color="#ffA9B4C6" /></RoundRectangle></PartDraw>
+    </Group>
+    <Group name="nightMinutes" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="255" /><Transform target="angle" value="[MINUTE] * 6" />
+      <PartDraw x="0" y="0" width="450" height="450"><RoundRectangle x="222" y="57" width="6" height="168" cornerRadiusX="3" cornerRadiusY="3"><Fill color="#ffA9B4C6" /></RoundRectangle></PartDraw>
+    </Group>
+    <Group name="hours" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="([HOUR_0_11] * 30) + ([MINUTE] * 0.5)" />
+      <PartImage x="208" y="105" width="34" height="146"><Image resource="hours" /></PartImage>
+    </Group>
+    <Group name="minutes" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="([MINUTE] * 6) + ([SECOND] * 0.1)" />
+      <PartImage x="210" y="49" width="30" height="204"><Image resource="minutes" /></PartImage>
+    </Group>
+    <BooleanConfiguration id="seconds">
+      <BooleanOption id="TRUE">
+    <Group name="seconds" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[SECOND] * 6" />
+      <PartImage x="216" y="39" width="19" height="238" tintColor="[CONFIGURATION.accent.0]"><Image resource="seconds" /></PartImage>
+    </Group>
+      </BooleanOption>
+    </BooleanConfiguration>
+    <PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="216" y="216" width="18" height="18"><Fill color="#ffE0B354" /></Ellipse></PartDraw>
+    <PartDraw x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Ellipse x="221" y="221" width="8" height="8"><Fill color="#ff111317" /></Ellipse></PartDraw>
+  </Scene>
+</WatchFace>

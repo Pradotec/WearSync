@@ -14,6 +14,7 @@ struct FeaturesView: View {
                 row("Cards and tickets", "wallet.pass.fill", .orange, count(model.cards.count)) { CardsView() }
                 row("Login codes", "key.fill", .indigo, count(model.loginCodes.count)) { LoginCodesView() }
                 row("Voice notes", "waveform", .pink, model.voiceNotes.notes.isEmpty ? "None" : count(model.voiceNotes.notes.count)) { VoiceNotesView() }
+                row("Watch faces", "clock.fill", .blue, faceState) { FacesView() }
                 row("Routes", "map.fill", .green, count(model.routes.count)) { RoutesView() }
             }
             Section {
@@ -32,6 +33,8 @@ struct FeaturesView: View {
         }
         .navigationTitle("Features")
     }
+
+    private var faceState: LocalizedStringKey { model.face?.design.map { "\($0.title)" } ?? "\(FaceDesign.allCases.count)" }
 
     private var agendaState: LocalizedStringKey {
         guard model.agenda.isEnabled else { return "Off" }

@@ -93,6 +93,8 @@ version u8 | flags u8 (1: timestamp) | type u16 | id u32 | payload length u32 | 
 | 0x0054 | CLOCK | to watch | time u64, offset from UTC in seconds i32, to compare with the watch's |
 | 0x0055 | APP_ICON_REQUEST | to iPhone | bundle identifier string. One at a time |
 | 0x0056 | APP_ICON | to watch | bundle identifier string, then a JPEG or PNG of 40,000 bytes at most, or nothing when there is none. An empty identifier: the user turned icons off, and the watch erases them |
+| 0x0057 | WATCH_FACE | to iPhone | state u8 (0 not possible, 1 none, 2 installed, 3 in use, 4 refused), design string |
+| 0x0058 | WATCH_FACE_SELECT | to watch | design string, one of those in `wear-os/watchface/faces.txt`. Empty: only asks |
 | 0x0060 | LINK_STATUS | to iPhone | notifications u8 (0 unknown, 1 active, 2 unavailable, 3 not allowed on watch), received u32, MTU u16 |
 | 0x0061 | WATCH_REPORT | to iPhone | count u8, then grade u8 (0 unknown, 1 good, 2 partial, 3 missing), title string, text string |
 | 0x0062 | WATCH_REPORT_REQUEST | to watch | empty |

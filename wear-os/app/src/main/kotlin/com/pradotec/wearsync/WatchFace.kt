@@ -6,56 +6,71 @@ import android.os.ParcelFileDescriptor
 import androidx.wear.watchfacepush.WatchFacePushManager
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
 import com.pradotec.wearsync.bluetooth.LinkLog
+import com.pradotec.wearsync.protocol.FaceStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** WearSync's own watch face, which Wear OS 6 lets an app install. It is in the app: nothing is downloaded. */
+/**
+ * WearSync's own watch faces. Wear OS 6 lets an app have one on the watch at a time, and put another in its place, which then
+ * stays the face in use. They are in the app: nothing is downloaded. No app may change to the face of another app.
+ */
 class WatchFace(private val context: Context) {
-    enum class State { UNSUPPORTED, ABSENT, INSTALLED, ACTIVE }
-
     private val manager by lazy { WatchFacePushManagerFactory.createWatchFacePushManager(context) }
 
     /** Null when the watch did not answer. */
-    suspend fun state(): State? {
-        if (!supported()) return State.UNSUPPORTED
+    suspend fun status(): FaceStatus? {
+        if (!supported()) return FaceStatus(FaceStatus.State.UNSUPPORTED, "")
         return attempt("state") {
+            val design = installed()?.let(::design)
             when {
-                manager.listWatchFaces().installedWatchFaceDetails.none { it.packageName == PACKAGE } -> State.ABSENT
-                manager.isWatchFaceActive(PACKAGE) -> State.ACTIVE
-                else -> State.INSTALLED
+                design == null -> FaceStatus(FaceStatus.State.ABSENT, "")
+                manager.isWatchFaceActive(packageName(design)) -> FaceStatus(FaceStatus.State.ACTIVE, design.id)
+                else -> FaceStatus(FaceStatus.State.INSTALLED, design.id)
             }
         }
     }
 
-    /** Installs or updates it, and puts it on the watch if the wearer allowed that, which Wear OS accepts once only. */
-    suspend fun install(): State? {
-        val installed = attempt("list") { manager.listWatchFaces().installedWatchFaceDetails } ?: return null
-        val before = installed.firstOrNull()
-        put(before) ?: run {
+    /** Puts [design] in place of the one before, and on the watch if the wearer allowed that, which Wear OS accepts once only. Null when it was refused. */
+    suspend fun install(design: FaceDesign): FaceStatus? = installing.withLock {
+        if (!supported()) return status()
+        val list = attempt("list") { manager.listWatchFaces().installedWatchFaceDetails } ?: return null
+        val before = list.firstOrNull()
+        put(design, before) ?: run {
             // One that was signed with another key cannot be updated: it gives way.
             if (before == null || attempt("removal") { manager.removeWatchFace(before.slotId) } == null) return null
-            put(null) ?: return null
+            put(design, null) ?: return null
         }
         if (context.checkSelfPermission(SET_ACTIVE) == PackageManager.PERMISSION_GRANTED) attempt("choice") {
-            if (!manager.isWatchFaceActive(PACKAGE)) manager.setWatchFaceAsActive(manager.listWatchFaces().installedWatchFaceDetails.first { it.packageName == PACKAGE }.slotId)
+            if (!manager.isWatchFaceActive(packageName(design))) installed()?.let { manager.setWatchFaceAsActive(it.slotId) }
         }
-        return state()
+        return status()
     }
 
     /** After an update of the app, the face follows, without touching the wearer's choice. */
     suspend fun refresh() {
         if (!supported()) return
-        attempt("list") { manager.listWatchFaces().installedWatchFaceDetails }?.firstOrNull { it.packageName == PACKAGE }?.let { put(it) }
+        installing.withLock {
+            val before = attempt("list") { manager.listWatchFaces().installedWatchFaceDetails }?.firstOrNull { design(it) != null } ?: return
+            put(design(before) ?: return, before)
+        }
     }
 
-    private suspend fun put(before: WatchFacePushManager.WatchFaceDetails?): Any? = attempt("install") {
+    private suspend fun installed() = manager.listWatchFaces().installedWatchFaceDetails.firstOrNull { design(it) != null }
+
+    private fun packageName(design: FaceDesign) = "$PREFIX${design.id}"
+
+    private fun design(face: WatchFacePushManager.WatchFaceDetails) = FaceDesign.entries.firstOrNull { packageName(it) == face.packageName }
+
+    private suspend fun put(design: FaceDesign, before: WatchFacePushManager.WatchFaceDetails?): Any? = attempt("install") {
             withContext(Dispatchers.IO) {
                 val file = File(context.cacheDir, "watchface.apk")
-                context.assets.open("watchface.apk").use { from -> file.outputStream().use(from::copyTo) }
+                context.assets.open("faces/${design.id}.apk").use { from -> file.outputStream().use(from::copyTo) }
                 ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { apk ->
-                    val token = context.getString(R.string.watch_face_token)
+                    val token = context.getString(design.token)
                     if (before == null) manager.addWatchFace(apk, token) else manager.updateWatchFace(before.slotId, apk, token)
                 }
                 file.delete()
@@ -88,6 +103,9 @@ class WatchFace(private val context: Context) {
 
     companion object {
         const val SET_ACTIVE = "com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"
-        private const val PACKAGE = "com.pradotec.wearsync.watchfacepush.essential"
+        private const val PREFIX = "com.pradotec.wearsync.watchfacepush."
+
+        /** The watch and the iPhone may both ask. */
+        private val installing = Mutex()
     }
 }

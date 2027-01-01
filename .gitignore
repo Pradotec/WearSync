@@ -29,4 +29,4 @@ xcuserdata/
 hardware-reports/
 __pycache__/
 # The watch face, which Wear OS installs from the app: see wear-os/watchface/build.sh.
-!wear-os/app/src/main/assets/watchface.apk
+!wear-os/app/src/main/assets/faces/*.apk

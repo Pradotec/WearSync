@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by face.py. -->
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="ANALOG" />
+  <Metadata key="PREVIEW_TIME" value="10:08:32" />
+  <Metadata key="STEP_GOAL" value="8000" />
+  <UserConfigurations>
+    <ColorConfiguration id="accent" displayName="accent" defaultValue="orange">
+      <ColorOption id="blue" displayName="blue" colors="#ff1E90FF #ff5CB3FF" />
+      <ColorOption id="green" displayName="green" colors="#ff22C38A #ff6FE3BB" />
+      <ColorOption id="orange" displayName="orange" colors="#ffFF8A2B #ffFFB273" />
+      <ColorOption id="pink" displayName="pink" colors="#ffFF5C8A #ffFF9BB7" />
+      <ColorOption id="violet" displayName="violet" colors="#ff9C7BFF #ffC4B2FF" />
+      <ColorOption id="white" displayName="white" colors="#ffE6EDF7 #ffA9B4C6" />
+      <ColorOption id="red" displayName="red" colors="#ffFF3B3B #ffFF8A80" />
+      <ColorOption id="gold" displayName="gold" colors="#ffE0B354 #ffF0D08A" />
+      <ColorOption id="mint" displayName="mint" colors="#ff7DF0C0 #ffB8FFDF" />
+      <ColorOption id="cyan" displayName="cyan" colors="#ff29D8FF #ff9AEFFF" />
+      <ColorOption id="black" displayName="black" colors="#ff1B1B1B #ff3A3F4A" />
+    </ColorConfiguration>
+    <BooleanConfiguration id="seconds" displayName="seconds" defaultValue="TRUE" />
+  </UserConfigurations>
+  <Scene backgroundColor="#ff000000">
+    <PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Image resource="background" /></PartImage>
+    <Group name="hours" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="([HOUR_0_11] * 30) + ([MINUTE] * 0.5)" />
+      <PartImage x="188" y="82" width="74" height="74"><Image resource="hours" /></PartImage>
+    </Group>
+    <Group name="minutes" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="([MINUTE] * 6) + ([SECOND] * 0.1)" />
+      <PartImage x="202" y="31" width="46" height="46"><Image resource="minutes" /></PartImage>
+    </Group>
+    <BooleanConfiguration id="seconds">
+      <BooleanOption id="TRUE">
+    <Group name="seconds" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[SECOND] * 6" />
+      <PartImage x="218" y="4" width="13" height="13"><Image resource="seconds" /></PartImage>
+    </Group>
+      </BooleanOption>
+    </BooleanConfiguration>
+    <DigitalClock x="0" y="305" width="450" height="81">
+      <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="450" height="81" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Font family="quicksand" size="54" color="#ffFFFFFF"></Font>
+      </TimeText>
+      <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="450" height="81" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="255" />
+        <Font family="quicksand" size="54" color="#ffA9B4C6"></Font>
+      </TimeText>
+    </DigitalClock>
+  </Scene>
+</WatchFace>

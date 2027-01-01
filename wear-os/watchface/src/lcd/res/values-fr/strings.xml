@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="face_name">Rétro</string>
+    <string name="accent">Couleur</string>
+    <string name="seconds">Secondes</string>
+    <string name="slot_text">Ligne du milieu</string>
+    <string name="slot_left">Gauche</string>
+    <string name="slot_middle">Milieu</string>
+    <string name="slot_right">Droite</string>
+    <string name="slot_top_left">En haut à gauche</string>
+    <string name="slot_top_right">En haut à droite</string>
+    <string name="red">Rouge</string>
+    <string name="gold">Or</string>
+    <string name="mint">Menthe</string>
+    <string name="cyan">Cyan</string>
+    <string name="black">Noir</string>
+    <string name="blue">Bleu</string>
+    <string name="green">Vert</string>
+    <string name="orange">Orange</string>
+    <string name="pink">Rose</string>
+    <string name="violet">Violet</string>
+    <string name="white">Blanc</string>
+</resources>

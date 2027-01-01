@@ -29,6 +29,9 @@ final class AppModel {
     private(set) var knownApps: [KnownApp]
     private(set) var lastSync: Date?
     private(set) var ringingWatch = false
+    private(set) var face: FaceStatus?
+    /// Asked for, without an answer yet.
+    private(set) var changingFace: FaceDesign?
     private(set) var roundTrip: Duration?
 
     var settings: NotificationSettings {
@@ -156,6 +159,18 @@ final class AppModel {
         ringingWatch = ring
     }
 
+    func requestFace() { link.send(.watchFaceSelect, FaceDesign.select(nil)) }
+
+    func changeFace(_ design: FaceDesign) {
+        changingFace = design
+        link.send(.watchFaceSelect, FaceDesign.select(design))
+        // A watch app from before 0.28 does not answer.
+        Task {
+            try? await Task.sleep(for: .seconds(45))
+            if changingFace == design { changingFace = nil }
+        }
+    }
+
     func requestReport() { link.send(.watchReportRequest) }
 
     func ping() {
@@ -168,6 +183,8 @@ final class AppModel {
         battery = nil
         linkStatus = nil
         report = nil
+        face = nil
+        changingFace = nil
         knownApps = []
         lastSync = nil
         health.forget()
@@ -269,6 +286,9 @@ final class AppModel {
             case .linkStatus: linkStatus = try LinkStatus(decoding: message.payload)
             case .notificationApps: merge(try KnownApp.decodeAll(message.payload))
             case .appIconRequest: icons.answer(try AppIcons.requested(message.payload), known: knownApps.map(\.id))
+            case .watchFace:
+                face = try FaceStatus(decoding: message.payload)
+                changingFace = nil
             case .healthStatus: health.update(try HealthStatus(decoding: message.payload))
             case .healthBatch: health.receive(try HealthBatch(decoding: message.payload), from: link.watch)
             case .assistantAsk: assistant.answer(try AssistantMessages.Question(decoding: message.payload))

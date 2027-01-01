@@ -60,6 +60,8 @@ public struct MessageType: RawRepresentable, Hashable, Sendable {
     public static let clock = Self(rawValue: 0x0054)
     public static let appIconRequest = Self(rawValue: 0x0055)
     public static let appIcon = Self(rawValue: 0x0056)
+    public static let watchFace = Self(rawValue: 0x0057)
+    public static let watchFaceSelect = Self(rawValue: 0x0058)
     public static let linkStatus = Self(rawValue: 0x0060)
     public static let watchReport = Self(rawValue: 0x0061)
     public static let watchReportRequest = Self(rawValue: 0x0062)

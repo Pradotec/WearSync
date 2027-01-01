@@ -3,7 +3,7 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.27.2 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
+> Version 0.28.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
 > it installs, opens and is offered access to Apple Health; nothing else is confirmed there. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
@@ -56,7 +56,7 @@ assistants and your mail servers, and only for those you turn on.
 | Watch face data and three tiles | written | iPhone battery, next event, steps, weather, notifications, shortcuts |
 | Alert when the iPhone is left behind | written | off by default |
 | Timers, alarms, stopwatch, world clocks | written | on the watch, without the iPhone |
-| WearSync's own watch face | written | installed from the watch app, from Wear OS 6; colours and contents can be changed |
+| 40 watch faces of WearSync: landscapes, dials with hands, tactical, retro | written | changed from the watch or the iPhone, from Wear OS 6; Wear OS lets no app change to other apps' faces |
 | Quiet mode, by hand or with a Focus | written | notifications without vibration; calls and alarms go on |
 | Lists of the Reminders app | written | ticked on the watch, also far from the iPhone |
 | Water and breathing minutes to Apple Health | written | |
@@ -91,5 +91,6 @@ open ios/WearSync.xcodeproj
 
 ## License
 
-[MIT](LICENSE). WearSync is not affiliated with Apple, Google or OnePlus. Thanks to the projects studied in
+[MIT](LICENSE). WearSync is not affiliated with Apple, Google or OnePlus. The fonts of the watch faces
+are under the SIL Open Font License: [LICENSES.txt](wear-os/watchface/fonts/LICENSES.txt). Thanks to the projects studied in
 [RESEARCH.md](docs/RESEARCH.md); none of their code is included.

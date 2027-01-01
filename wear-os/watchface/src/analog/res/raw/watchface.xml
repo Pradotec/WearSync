@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by face.py. -->
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="ANALOG" />
+  <Metadata key="PREVIEW_TIME" value="10:08:32" />
+  <Metadata key="STEP_GOAL" value="8000" />
+  <UserConfigurations>
+    <ColorConfiguration id="accent" displayName="accent" defaultValue="blue">
+      <ColorOption id="blue" displayName="blue" colors="#ff1E90FF #ff5CB3FF" />
+      <ColorOption id="green" displayName="green" colors="#ff22C38A #ff6FE3BB" />
+      <ColorOption id="orange" displayName="orange" colors="#ffFF8A2B #ffFFB273" />
+      <ColorOption id="pink" displayName="pink" colors="#ffFF5C8A #ffFF9BB7" />
+      <ColorOption id="violet" displayName="violet" colors="#ff9C7BFF #ffC4B2FF" />
+      <ColorOption id="white" displayName="white" colors="#ffE6EDF7 #ffA9B4C6" />
+      <ColorOption id="red" displayName="red" colors="#ffFF3B3B #ffFF8A80" />
+      <ColorOption id="gold" displayName="gold" colors="#ffE0B354 #ffF0D08A" />
+      <ColorOption id="mint" displayName="mint" colors="#ff7DF0C0 #ffB8FFDF" />
+      <ColorOption id="cyan" displayName="cyan" colors="#ff29D8FF #ff9AEFFF" />
+      <ColorOption id="black" displayName="black" colors="#ff1B1B1B #ff3A3F4A" />
+    </ColorConfiguration>
+    <BooleanConfiguration id="seconds" displayName="seconds" defaultValue="TRUE" />
+  </UserConfigurations>
+  <Scene backgroundColor="#ff000000">
+    <PartDraw x="0" y="0" width="450" height="450"><Line startX="225.0" startY="35.0" endX="225.0" endY="11.0"><Stroke color="#ffFFFFFF" thickness="8" cap="ROUND" /></Line><Line startX="325.0" startY="51.8" endX="332.0" endY="39.7"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line><Line startX="398.2" startY="125.0" endX="410.3" endY="118.0"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line><Line startX="415.0" startY="225.0" endX="439.0" endY="225.0"><Stroke color="#ffFFFFFF" thickness="8" cap="ROUND" /></Line><Line startX="398.2" startY="325.0" endX="410.3" endY="332.0"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line><Line startX="325.0" startY="398.2" endX="332.0" endY="410.3"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line><Line startX="225.0" startY="415.0" endX="225.0" endY="439.0"><Stroke color="#ffFFFFFF" thickness="8" cap="ROUND" /></Line><Line startX="125.0" startY="398.2" endX="118.0" endY="410.3"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line><Line startX="51.8" startY="325.0" endX="39.7" endY="332.0"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line><Line startX="35.0" startY="225.0" endX="11.0" endY="225.0"><Stroke color="#ffFFFFFF" thickness="8" cap="ROUND" /></Line><Line startX="51.8" startY="125.0" endX="39.7" endY="118.0"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line><Line startX="125.0" startY="51.8" endX="118.0" endY="39.7"><Stroke color="#ff6B7A90" thickness="5" cap="ROUND" /></Line></PartDraw>
+    <PartText x="75" y="92" width="300" height="34">
+      <Text align="CENTER" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="[CONFIGURATION.accent.1]"><Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template></Font></Text>
+    </PartText>
+    <ComplicationSlot slotId="1" name="slot_left" displayName="slot_left" supportedTypes="RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" x="62" y="176" width="98" height="98">
+      <DefaultProviderPolicy primaryProvider="com.pradotec.wearsync/com.pradotec.wearsync.PhoneBatteryComplication" primaryProviderType="RANGED_VALUE" defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="RANGED_VALUE" />
+      <BoundingOval x="0" y="0" width="98" height="98" outlinePadding="4" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Transform target="endAngle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)" /><Stroke color="[CONFIGURATION.accent.0]" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="35" y="18" width="28" height="28" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+        <PartText x="8" y="50" width="82" height="30">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ffE6EDF7"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text>
+        </PartText>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="35" y="18" width="28" height="28" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+        <PartText x="8" y="50" width="82" height="30">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ffE6EDF7"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="29" y="29" width="40" height="40" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="2" name="slot_middle" displayName="slot_middle" supportedTypes="RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" x="176" y="292" width="98" height="98">
+      <DefaultProviderPolicy primaryProvider="com.pradotec.wearsync/com.pradotec.wearsync.StepsComplication" primaryProviderType="RANGED_VALUE" defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingOval x="0" y="0" width="98" height="98" outlinePadding="4" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Transform target="endAngle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)" /><Stroke color="[CONFIGURATION.accent.0]" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="35" y="18" width="28" height="28" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+        <PartText x="8" y="50" width="82" height="30">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ffE6EDF7"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text>
+        </PartText>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="35" y="18" width="28" height="28" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+        <PartText x="8" y="50" width="82" height="30">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ffE6EDF7"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="29" y="29" width="40" height="40" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="3" name="slot_right" displayName="slot_right" supportedTypes="RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" x="290" y="176" width="98" height="98">
+      <DefaultProviderPolicy primaryProvider="com.pradotec.wearsync/com.pradotec.wearsync.WeatherComplication" primaryProviderType="SHORT_TEXT" defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT" />
+      <BoundingOval x="0" y="0" width="98" height="98" outlinePadding="4" />
+      <Variant mode="AMBIENT" target="alpha" value="0" />
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Transform target="endAngle" value="-135 + 270 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)" /><Stroke color="[CONFIGURATION.accent.0]" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="35" y="18" width="28" height="28" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+        <PartText x="8" y="50" width="82" height="30">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ffE6EDF7"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text>
+        </PartText>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="35" y="18" width="28" height="28" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+        <PartText x="8" y="50" width="82" height="30">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ffE6EDF7"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text>
+        </PartText>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="98" height="98"><Arc centerX="49" centerY="49" width="90" height="90" startAngle="-135" endAngle="135"><Stroke color="#ff1C2533" thickness="6" cap="ROUND" /></Arc></PartDraw>
+        <PartImage x="29" y="29" width="40" height="40" tintColor="[CONFIGURATION.accent.1]"><Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" /></PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <Group name="hours" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Transform target="angle" value="([HOUR_0_11] * 30) + ([MINUTE] * 0.5)" />
+      <PartDraw x="0" y="0" width="450" height="450"><RoundRectangle x="217" y="113" width="16" height="134" cornerRadiusX="8" cornerRadiusY="8"><Fill color="#ffFFFFFF" /></RoundRectangle></PartDraw>
+    </Group>
+    <Group name="minutes" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Transform target="angle" value="([MINUTE] * 6) + ([SECOND] * 0.1)" />
+      <PartDraw x="0" y="0" width="450" height="450"><RoundRectangle x="219.5" y="53" width="11" height="194" cornerRadiusX="5.5" cornerRadiusY="5.5"><Fill color="#ffE6EDF7" /></RoundRectangle></PartDraw>
+    </Group>
+    <BooleanConfiguration id="seconds">
+      <BooleanOption id="TRUE">
+    <Group name="seconds" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+      <Variant mode="AMBIENT" target="alpha" value="0" /><Transform target="angle" value="[SECOND] * 6" />
+      <PartDraw x="0" y="0" width="450" height="450"><RoundRectangle x="223" y="35" width="4" height="230" cornerRadiusX="2" cornerRadiusY="2"><Fill color="[CONFIGURATION.accent.0]" /></RoundRectangle></PartDraw>
+    </Group>
+      </BooleanOption>
+    </BooleanConfiguration>
+    <PartDraw x="0" y="0" width="450" height="450"><Ellipse x="214" y="214" width="22" height="22"><Fill color="[CONFIGURATION.accent.0]" /></Ellipse></PartDraw>
+  </Scene>
+</WatchFace>

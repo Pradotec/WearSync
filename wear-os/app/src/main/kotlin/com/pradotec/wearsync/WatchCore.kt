@@ -21,15 +21,15 @@ import com.pradotec.wearsync.ancs.InboxChange
 import com.pradotec.wearsync.ancs.InboxItem
 import com.pradotec.wearsync.ancs.NotificationInbox
 import com.pradotec.wearsync.bluetooth.ClassicPhone
+import com.pradotec.wearsync.bluetooth.ComputerRemote
 import com.pradotec.wearsync.bluetooth.LinkController
 import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.bluetooth.LinkProblem
 import com.pradotec.wearsync.bluetooth.LinkStateMachine
-import com.pradotec.wearsync.bluetooth.Pairing
-import com.pradotec.wearsync.health.DayActivity
-import com.pradotec.wearsync.bluetooth.ComputerRemote
 import com.pradotec.wearsync.bluetooth.MouseButton
+import com.pradotec.wearsync.bluetooth.Pairing
 import com.pradotec.wearsync.bluetooth.RemoteKey
+import com.pradotec.wearsync.health.DayActivity
 import com.pradotec.wearsync.health.Goals
 import com.pradotec.wearsync.health.HealthSync
 import com.pradotec.wearsync.health.History
@@ -44,30 +44,29 @@ import com.pradotec.wearsync.messages.RecentCall
 import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.Answer
-import com.pradotec.wearsync.protocol.AppIcon
 import com.pradotec.wearsync.protocol.AnswerState
+import com.pradotec.wearsync.protocol.AppIcon
 import com.pradotec.wearsync.protocol.Assistant
 import com.pradotec.wearsync.protocol.BatteryStatus
 import com.pradotec.wearsync.protocol.ByteReader
 import com.pradotec.wearsync.protocol.ByteWriter
 import com.pradotec.wearsync.protocol.CameraAction
 import com.pradotec.wearsync.protocol.CameraStatus
+import com.pradotec.wearsync.protocol.Card
+import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.ChannelEvent
 import com.pradotec.wearsync.protocol.DeviceInfo
+import com.pradotec.wearsync.protocol.FaceStatus
 import com.pradotec.wearsync.protocol.Fragmenter
 import com.pradotec.wearsync.protocol.HealthKind
 import com.pradotec.wearsync.protocol.HealthStatus
-import com.pradotec.wearsync.protocol.Card
-import com.pradotec.wearsync.protocol.Cards
 import com.pradotec.wearsync.protocol.HealthSummary
 import com.pradotec.wearsync.protocol.Home
-import com.pradotec.wearsync.protocol.Route
 import com.pradotec.wearsync.protocol.HomeCommand
-import com.pradotec.wearsync.protocol.LoginCode
-import com.pradotec.wearsync.protocol.LoginCodes
-import com.pradotec.wearsync.protocol.Weather
 import com.pradotec.wearsync.protocol.KnownApp
 import com.pradotec.wearsync.protocol.LinkStatus
+import com.pradotec.wearsync.protocol.LoginCode
+import com.pradotec.wearsync.protocol.LoginCodes
 import com.pradotec.wearsync.protocol.Mail
 import com.pradotec.wearsync.protocol.MailDone
 import com.pradotec.wearsync.protocol.MailList
@@ -79,19 +78,24 @@ import com.pradotec.wearsync.protocol.Packet
 import com.pradotec.wearsync.protocol.PhoneClock
 import com.pradotec.wearsync.protocol.Quantity
 import com.pradotec.wearsync.protocol.QuickReplies
+import com.pradotec.wearsync.protocol.Reassembler
+import com.pradotec.wearsync.protocol.Route
+import com.pradotec.wearsync.protocol.SecureChannel
 import com.pradotec.wearsync.protocol.ShownText
 import com.pradotec.wearsync.protocol.TaskList
-import com.pradotec.wearsync.protocol.Reassembler
-import com.pradotec.wearsync.protocol.SecureChannel
-import com.pradotec.wearsync.protocol.WireException
 import com.pradotec.wearsync.protocol.VoiceNotes as NoteTransfer
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import com.pradotec.wearsync.protocol.Weather
+import com.pradotec.wearsync.protocol.WireException
 import java.io.IOException
 import java.text.Collator
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /** The last answer given to a message. */
 data class Reply(val itemId: Int, val text: String, /** Null while it is being sent. */ val result: ReplyResult?)
@@ -926,6 +930,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 if (summary != mutable.value.healthSummary) storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.WATCH_FACE_SELECT -> changeFace(FaceStatus.selected(message.payload))
             MessageType.APP_ICON -> onIcon(AppIcon.decode(message.payload))
             MessageType.LISTS -> setLists(TaskList.decodeAll(message.payload))
             MessageType.QUIET -> setQuiet(storage.quiet.copy(phone = ByteReader(message.payload).u8() == 1))
@@ -1046,6 +1051,16 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         if (apps == sentApps) return
         sentApps = apps
         perform(channel.send(MessageType.NOTIFICATION_APPS, KnownApp.encodeAll(apps)))
+    }
+
+    /** From the iPhone, which an empty [design] only asks. Wear OS takes a few seconds. */
+    private fun changeFace(design: String) {
+        val face = WatchFace(context)
+        val wanted = FaceDesign.entries.firstOrNull { it.id == design }
+        CoroutineScope(Dispatchers.IO).launch {
+            val status = (if (wanted == null) face.status() else face.install(wanted)) ?: FaceStatus(FaceStatus.State.REFUSED, face.status()?.design.orEmpty())
+            handler.post { if (channel.isEstablished) perform(channel.send(MessageType.WATCH_FACE, status.encode())) }
+        }
     }
 
     private val askedIcons = mutableSetOf<String>()

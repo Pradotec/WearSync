@@ -1,5 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by watchface/build.sh. -->
 <resources>
-    <string name="watch_face_token" translatable="false">0m9OuwWuMYrzOBPKydTYKDDDT35lCHkUnzz1UnN+IPs=:MS4wLjA=</string>
+    <string name="watch_face_token_essential" translatable="false">S06Bk5hWcJH6U9idWuhVR+b1YEeIAOMS8TotBzVUv34=:MS4wLjA=</string>
+    <string name="watch_face_token_bold" translatable="false">EVkyKnlyrvwxj5HHqGuDbP63wo7G1SuQUhjbHICQhVM=:MS4wLjA=</string>
+    <string name="watch_face_token_analog" translatable="false">ev04RL0q2WEfekXo8cKKri3gHXHlCmp003Fmdaljsf0=:MS4wLjA=</string>
+    <string name="watch_face_token_rings" translatable="false">qp7RP3PgBJSyO6nk+W1blFt/S2ZAsGBLhc3dwK0cGfU=:MS4wLjA=</string>
+    <string name="watch_face_token_nightred" translatable="false">JaBCMBOpMHnj4oCl4qFRdAlXeCbsmEzsAIGutSualio=:MS4wLjA=</string>
+    <string name="watch_face_token_instrument" translatable="false">ld39kAkt+rhUvAErYTIE84yFPkxtimRHG07DHgcth38=:MS4wLjA=</string>
+    <string name="watch_face_token_tactical" translatable="false">qWoPstrI8HziYKzX9HHeajqwaly6asWHiUwY9zXxxAk=:MS4wLjA=</string>
+    <string name="watch_face_token_desert" translatable="false">aWq4LKNenk31Rmzx3LoKI2OoOCDbpw0ImnY4OxeiSWg=:MS4wLjA=</string>
+    <string name="watch_face_token_cockpit" translatable="false">rdUMlum5wjUxWJoZLg8b27P9Ejh789ZCKfEWP8qEDw0=:MS4wLjA=</string>
+    <string name="watch_face_token_prestige" translatable="false">X7VkgvKAaygVZkVk0LeKb0hivkIujZxQ8MLoVIpJlA8=:MS4wLjA=</string>
+    <string name="watch_face_token_stealth" translatable="false">IjZuzo1bmDX0TVjOxhcawID5JFhREXs/VwBc6gIQ9yI=:MS4wLjA=</string>
+    <string name="watch_face_token_expedition" translatable="false">Hhud/Bci6nXMBFd+pxqVVwYgf8+dExvG8kAwydtaCbo=:MS4wLjA=</string>
+    <string name="watch_face_token_hybrid" translatable="false">N/IYZ+YmWmGZOEyO6jkOhsMA5+19cw7/UWUBbQmCyHA=:MS4wLjA=</string>
+    <string name="watch_face_token_aurora" translatable="false">QBKW/w+60/cGYV5xFWk0QR+qOYr5NggMc1nJaZ7wR78=:MS4wLjA=</string>
+    <string name="watch_face_token_dunes" translatable="false">h7WxxHkB5H2bQiWVKCfc3A7ojilaSHOPTy4fn2tAOsc=:MS4wLjA=</string>
+    <string name="watch_face_token_ocean" translatable="false">rS1kM6m9JxFX9yMKb4hTOiIk4vdLD65O1xblsvmABAg=:MS4wLjA=</string>
+    <string name="watch_face_token_nebula" translatable="false">ZvWrI2gT6ghx9opepi3W3eoAVuPaDNtLoY/vOEW2j5k=:MS4wLjA=</string>
+    <string name="watch_face_token_synthwave" translatable="false">LrHvzOJQoBw4wzrWq3sdq900VeqkF9ZCoOnN3xSAt8M=:MS4wLjA=</string>
+    <string name="watch_face_token_contours" translatable="false">81eRIa5KYaB1NqMtae19n1DrggckiVruqE9REXxx8d0=:MS4wLjA=</string>
+    <string name="watch_face_token_forest" translatable="false">UIW4e2mnovpfeZe2DF32i2Dpdo/vz0H2VUUxJn6D2Ts=:MS4wLjA=</string>
+    <string name="watch_face_token_moon" translatable="false">rI7SkDppbEacoe9D/x129HpgXB9Sxgvcg4tt6vwRPe4=:MS4wLjA=</string>
+    <string name="watch_face_token_seigaiha" translatable="false">MloS5PZjIORpdEmKEH33/4OoaUkRCijFIee9qKzkMm4=:MS4wLjA=</string>
+    <string name="watch_face_token_marble" translatable="false">oyaONgyIghoPOINLrQOin4tFudLaU4Z9PRcKqwlvyIY=:MS4wLjA=</string>
+    <string name="watch_face_token_rain" translatable="false">JFW1nFjB0xCoZa/Pdt28RnrBaZdOGJJ4yvrwZL6zfHM=:MS4wLjA=</string>
+    <string name="watch_face_token_pixels" translatable="false">vpyA3d0aFHGEOEEqSzldFwFU/7gwWUxinfDZ7Fwa6Zs=:MS4wLjA=</string>
+    <string name="watch_face_token_fluid" translatable="false">Lugs3z278vp/kyYwSLTyi+eOm+c8HlI9ZHdILsK++EI=:MS4wLjA=</string>
+    <string name="watch_face_token_ember" translatable="false">G/39h9Fpu0Pfperh7VYTYnCKKwrnAD8XGS/1mYfJUpc=:MS4wLjA=</string>
+    <string name="watch_face_token_lagoon" translatable="false">cUC0HtNBIkAw1M5Ye8Ln5YiVPlX/s0r6hkyuxIhES1k=:MS4wLjA=</string>
+    <string name="watch_face_token_spectrum" translatable="false">GLAwrOPgG66PU/swAPpiuy0lpNE9uTh7nPtw1UfomFQ=:MS4wLjA=</string>
+    <string name="watch_face_token_orbit" translatable="false">Mp84PTD/CDM9PSRxLLF7EIGLAwjDTljLhOU5sDqNGYE=:MS4wLjA=</string>
+    <string name="watch_face_token_radar" translatable="false">nVn7Yr9abf/T6/E1RZ8ghFmIkiL4JBVoIHHswEEmkwI=:MS4wLjA=</string>
+    <string name="watch_face_token_lcd" translatable="false">Ma1od1MauUjwmX1QeZhkidIWQFB1B5XMDpk2/wtplZ8=:MS4wLjA=</string>
+    <string name="watch_face_token_dress" translatable="false">oH/bW00F1S+y1K36Fa8tdD78Qg+tJrrXop3gylztRuU=:MS4wLjA=</string>
+    <string name="watch_face_token_diver" translatable="false">QLlD7G42d4JL46c1blaEUAa0B52hzJ9FkuhSSyeCj/k=:MS4wLjA=</string>
+    <string name="watch_face_token_pilot" translatable="false">iIpusAKCtLk0GZtTZp/iJ2S3cDMm7OILSoI92Uf0T7I=:MS4wLjA=</string>
+    <string name="watch_face_token_bauhaus" translatable="false">zrcH3wBwyS251RahDaO+yzBt9NMU29p8vMtk44xk85A=:MS4wLjA=</string>
+    <string name="watch_face_token_roman" translatable="false">SViekNBjYkCR0IrVV1jbZsDWEZs+IzCD1a2XgF9pna4=:MS4wLjA=</string>
+    <string name="watch_face_token_carbon" translatable="false">cT0vAHNjOsQFqDeCyvu8ILwV7IGHX/5zh1oSuPm7ths=:MS4wLjA=</string>
+    <string name="watch_face_token_emerald" translatable="false">lii2IroECQb6sLyCSKMvgDYd6HBeDGcBiXr2dswYM9M=:MS4wLjA=</string>
+    <string name="watch_face_token_rose" translatable="false">gB+oO8/fzCjxaIpy8m1En0Z+nB6Xrh9RVTJwvXjY8kc=:MS4wLjA=</string>
 </resources>

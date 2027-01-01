@@ -1,0 +1,48 @@
+package com.pradotec.wearsync
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+
+/** WearSync's watch faces. Written by watchface/face.py. */
+enum class FaceDesign(val id: String, @param:StringRes val title: Int, @param:DrawableRes val preview: Int, @param:StringRes val token: Int) {
+    ESSENTIAL("essential", R.string.face_essential, R.drawable.face_essential, R.string.watch_face_token_essential),
+    BOLD("bold", R.string.face_bold, R.drawable.face_bold, R.string.watch_face_token_bold),
+    ANALOG("analog", R.string.face_analog, R.drawable.face_analog, R.string.watch_face_token_analog),
+    RINGS("rings", R.string.face_rings, R.drawable.face_rings, R.string.watch_face_token_rings),
+    NIGHTRED("nightred", R.string.face_nightred, R.drawable.face_nightred, R.string.watch_face_token_nightred),
+    INSTRUMENT("instrument", R.string.face_instrument, R.drawable.face_instrument, R.string.watch_face_token_instrument),
+    TACTICAL("tactical", R.string.face_tactical, R.drawable.face_tactical, R.string.watch_face_token_tactical),
+    DESERT("desert", R.string.face_desert, R.drawable.face_desert, R.string.watch_face_token_desert),
+    COCKPIT("cockpit", R.string.face_cockpit, R.drawable.face_cockpit, R.string.watch_face_token_cockpit),
+    PRESTIGE("prestige", R.string.face_prestige, R.drawable.face_prestige, R.string.watch_face_token_prestige),
+    STEALTH("stealth", R.string.face_stealth, R.drawable.face_stealth, R.string.watch_face_token_stealth),
+    EXPEDITION("expedition", R.string.face_expedition, R.drawable.face_expedition, R.string.watch_face_token_expedition),
+    HYBRID("hybrid", R.string.face_hybrid, R.drawable.face_hybrid, R.string.watch_face_token_hybrid),
+    AURORA("aurora", R.string.face_aurora, R.drawable.face_aurora, R.string.watch_face_token_aurora),
+    DUNES("dunes", R.string.face_dunes, R.drawable.face_dunes, R.string.watch_face_token_dunes),
+    OCEAN("ocean", R.string.face_ocean, R.drawable.face_ocean, R.string.watch_face_token_ocean),
+    NEBULA("nebula", R.string.face_nebula, R.drawable.face_nebula, R.string.watch_face_token_nebula),
+    SYNTHWAVE("synthwave", R.string.face_synthwave, R.drawable.face_synthwave, R.string.watch_face_token_synthwave),
+    CONTOURS("contours", R.string.face_contours, R.drawable.face_contours, R.string.watch_face_token_contours),
+    FOREST("forest", R.string.face_forest, R.drawable.face_forest, R.string.watch_face_token_forest),
+    MOON("moon", R.string.face_moon, R.drawable.face_moon, R.string.watch_face_token_moon),
+    SEIGAIHA("seigaiha", R.string.face_seigaiha, R.drawable.face_seigaiha, R.string.watch_face_token_seigaiha),
+    MARBLE("marble", R.string.face_marble, R.drawable.face_marble, R.string.watch_face_token_marble),
+    RAIN("rain", R.string.face_rain, R.drawable.face_rain, R.string.watch_face_token_rain),
+    PIXELS("pixels", R.string.face_pixels, R.drawable.face_pixels, R.string.watch_face_token_pixels),
+    FLUID("fluid", R.string.face_fluid, R.drawable.face_fluid, R.string.watch_face_token_fluid),
+    EMBER("ember", R.string.face_ember, R.drawable.face_ember, R.string.watch_face_token_ember),
+    LAGOON("lagoon", R.string.face_lagoon, R.drawable.face_lagoon, R.string.watch_face_token_lagoon),
+    SPECTRUM("spectrum", R.string.face_spectrum, R.drawable.face_spectrum, R.string.watch_face_token_spectrum),
+    ORBIT("orbit", R.string.face_orbit, R.drawable.face_orbit, R.string.watch_face_token_orbit),
+    RADAR("radar", R.string.face_radar, R.drawable.face_radar, R.string.watch_face_token_radar),
+    LCD("lcd", R.string.face_lcd, R.drawable.face_lcd, R.string.watch_face_token_lcd),
+    DRESS("dress", R.string.face_dress, R.drawable.face_dress, R.string.watch_face_token_dress),
+    DIVER("diver", R.string.face_diver, R.drawable.face_diver, R.string.watch_face_token_diver),
+    PILOT("pilot", R.string.face_pilot, R.drawable.face_pilot, R.string.watch_face_token_pilot),
+    BAUHAUS("bauhaus", R.string.face_bauhaus, R.drawable.face_bauhaus, R.string.watch_face_token_bauhaus),
+    ROMAN("roman", R.string.face_roman, R.drawable.face_roman, R.string.watch_face_token_roman),
+    CARBON("carbon", R.string.face_carbon, R.drawable.face_carbon, R.string.watch_face_token_carbon),
+    EMERALD("emerald", R.string.face_emerald, R.drawable.face_emerald, R.string.watch_face_token_emerald),
+    ROSE("rose", R.string.face_rose, R.drawable.face_rose, R.string.watch_face_token_rose),
+}

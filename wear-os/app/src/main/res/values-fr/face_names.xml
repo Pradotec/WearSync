@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by watchface/face.py. -->
+<resources>
+    <string name="face_essential">WearSync</string>
+    <string name="face_bold">WearSync Géant</string>
+    <string name="face_analog">WearSync Aiguilles</string>
+    <string name="face_rings">WearSync Anneaux</string>
+    <string name="face_nightred">Nuit rouge</string>
+    <string name="face_instrument">Instrument</string>
+    <string name="face_tactical">Tactique</string>
+    <string name="face_desert">Désert</string>
+    <string name="face_cockpit">Cockpit</string>
+    <string name="face_prestige">Prestige</string>
+    <string name="face_stealth">Furtif</string>
+    <string name="face_expedition">Expédition</string>
+    <string name="face_hybrid">Hybride</string>
+    <string name="face_aurora">Aurore boréale</string>
+    <string name="face_dunes">Dunes</string>
+    <string name="face_ocean">Océan</string>
+    <string name="face_nebula">Nébuleuse</string>
+    <string name="face_synthwave">Synthwave</string>
+    <string name="face_contours">Relief</string>
+    <string name="face_forest">Forêt</string>
+    <string name="face_moon">Lune</string>
+    <string name="face_seigaiha">Japon</string>
+    <string name="face_marble">Marbre</string>
+    <string name="face_rain">Code</string>
+    <string name="face_pixels">Pixels</string>
+    <string name="face_fluid">Soie</string>
+    <string name="face_ember">Braise</string>
+    <string name="face_lagoon">Lagon</string>
+    <string name="face_spectrum">Spectre</string>
+    <string name="face_orbit">Orbite</string>
+    <string name="face_radar">Radar</string>
+    <string name="face_lcd">Rétro</string>
+    <string name="face_dress">Soirée</string>
+    <string name="face_diver">Plongée</string>
+    <string name="face_pilot">Pilote</string>
+    <string name="face_bauhaus">Bauhaus</string>
+    <string name="face_roman">Romain</string>
+    <string name="face_carbon">Carbone</string>
+    <string name="face_emerald">Émeraude</string>
+    <string name="face_rose">Or rose</string>
+</resources>

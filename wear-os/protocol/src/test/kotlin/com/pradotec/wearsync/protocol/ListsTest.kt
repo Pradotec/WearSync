@@ -38,4 +38,12 @@ class ListsTest {
         assertEquals("0003612e62", hex(AppIcon.request("a.b")))
         assertEquals(0, AppIcon.decode(byteArrayOf(0, 0)).image.size)
     }
+
+    @Test
+    fun `the watch face is read back`() {
+        val face = FaceStatus(FaceStatus.State.ACTIVE, "bold")
+        assertEquals("030004626f6c64", hex(face.encode()))
+        assertEquals(face, FaceStatus.decode(face.encode()))
+        assertEquals("bold", FaceStatus.selected(byteArrayOf(0, 4) + "bold".toByteArray()))
+    }
 }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by face.py. -->
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="10:08:32" />
+  <Metadata key="STEP_GOAL" value="8000" />
+  <UserConfigurations>
+    <ColorConfiguration id="accent" displayName="accent" defaultValue="white">
+      <ColorOption id="blue" displayName="blue" colors="#ff1E90FF #ff5CB3FF" />
+      <ColorOption id="green" displayName="green" colors="#ff22C38A #ff6FE3BB" />
+      <ColorOption id="orange" displayName="orange" colors="#ffFF8A2B #ffFFB273" />
+      <ColorOption id="pink" displayName="pink" colors="#ffFF5C8A #ffFF9BB7" />
+      <ColorOption id="violet" displayName="violet" colors="#ff9C7BFF #ffC4B2FF" />
+      <ColorOption id="white" displayName="white" colors="#ffE6EDF7 #ffA9B4C6" />
+      <ColorOption id="red" displayName="red" colors="#ffFF3B3B #ffFF8A80" />
+      <ColorOption id="gold" displayName="gold" colors="#ffE0B354 #ffF0D08A" />
+      <ColorOption id="mint" displayName="mint" colors="#ff7DF0C0 #ffB8FFDF" />
+      <ColorOption id="cyan" displayName="cyan" colors="#ff29D8FF #ff9AEFFF" />
+      <ColorOption id="black" displayName="black" colors="#ff1B1B1B #ff3A3F4A" />
+    </ColorConfiguration>
+  </UserConfigurations>
+  <Scene backgroundColor="#ff000000">
+    <PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0" /><Image resource="background" /></PartImage>
+    <DigitalClock x="0" y="8" width="450" height="264">
+      <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="450" height="264" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Font family="righteous" size="176" color="#ffFFFFFF"></Font>
+      </TimeText>
+      <TimeText format="hh" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="450" height="264" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="255" />
+        <Font family="righteous" size="176" color="#ffA9B4C6"></Font>
+      </TimeText>
+    </DigitalClock>
+    <DigitalClock x="0" y="160" width="450" height="264">
+      <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="450" height="264" alpha="255">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Font family="righteous" size="176" color="#ffFFFFFF"></Font>
+      </TimeText>
+      <TimeText format="mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="450" height="264" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="255" />
+        <Font family="righteous" size="176" color="#ffA9B4C6"></Font>
+      </TimeText>
+    </DigitalClock>
+    <PartText x="75" y="375" width="300" height="34">
+      <Text align="CENTER" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ffFFFFFF"><Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template></Font></Text>
+    </PartText>
+  </Scene>
+</WatchFace>

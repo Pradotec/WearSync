@@ -622,6 +622,16 @@
         }
       }
     },
+    "Connect the watch to change its face.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez la montre pour changer son cadran."
+          }
+        }
+      }
+    },
     "Connect the watch, with a recent version of WearSync on it.": {
       "localizations": {
         "fr": {
@@ -1019,6 +1029,16 @@
         }
       }
     },
+    "Hold the face on the watch to change its colors and what it shows. Wear OS lets no app change to the faces of other apps: choose those on the watch too.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restez appuyé sur le cadran de la montre pour changer ses couleurs et ce qu’il affiche. Wear OS ne laisse aucune app passer aux cadrans des autres apps : choisissez-les aussi sur la montre."
+          }
+        }
+      }
+    },
     "Home Assistant": {
       "localizations": {
         "fr": {
@@ -1110,6 +1130,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installez WearSync sur la montre et ouvrez-le."
+          }
+        }
+      }
+    },
+    "Installed. On the watch, hold the present face, then choose WearSync.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installé. Sur la montre, restez appuyé sur le cadran actuel, puis choisissez WearSync."
           }
         }
       }
@@ -2714,6 +2744,16 @@
         }
       }
     },
+    "The watch did not accept this face.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre n’a pas accepté ce cadran."
+          }
+        }
+      }
+    },
     "The watch does not vibrate": {
       "localizations": {
         "fr": {
@@ -2740,6 +2780,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La montre passe par cet iPhone. Elle peut verrouiller une serrure, pas la déverrouiller."
+          }
+        }
+      }
+    },
+    "The watch has not answered. It needs WearSync 0.28 or later.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La montre n’a pas répondu. Il lui faut WearSync 0.28 ou plus récent."
           }
         }
       }
@@ -2834,6 +2884,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le service météo n’a pas répondu. WearSync réessaiera."
+          }
+        }
+      }
+    },
+    "These faces need Wear OS 6 on the watch.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces cadrans demandent Wear OS 6 sur la montre."
           }
         }
       }
@@ -3134,6 +3194,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batterie de la montre faible"
+          }
+        }
+      }
+    },
+    "Watch faces": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadrans"
           }
         }
       }

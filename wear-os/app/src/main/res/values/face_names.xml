@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by watchface/face.py. -->
+<resources>
+    <string name="face_essential">WearSync</string>
+    <string name="face_bold">WearSync Large</string>
+    <string name="face_analog">WearSync Hands</string>
+    <string name="face_rings">WearSync Rings</string>
+    <string name="face_nightred">Red night</string>
+    <string name="face_instrument">Instrument</string>
+    <string name="face_tactical">Tactical</string>
+    <string name="face_desert">Desert</string>
+    <string name="face_cockpit">Cockpit</string>
+    <string name="face_prestige">Prestige</string>
+    <string name="face_stealth">Stealth</string>
+    <string name="face_expedition">Expedition</string>
+    <string name="face_hybrid">Hybrid</string>
+    <string name="face_aurora">Northern lights</string>
+    <string name="face_dunes">Dunes</string>
+    <string name="face_ocean">Ocean</string>
+    <string name="face_nebula">Nebula</string>
+    <string name="face_synthwave">Synthwave</string>
+    <string name="face_contours">Contours</string>
+    <string name="face_forest">Forest</string>
+    <string name="face_moon">Moon</string>
+    <string name="face_seigaiha">Japan</string>
+    <string name="face_marble">Marble</string>
+    <string name="face_rain">Code</string>
+    <string name="face_pixels">Pixels</string>
+    <string name="face_fluid">Silk</string>
+    <string name="face_ember">Ember</string>
+    <string name="face_lagoon">Lagoon</string>
+    <string name="face_spectrum">Spectrum</string>
+    <string name="face_orbit">Orbit</string>
+    <string name="face_radar">Radar</string>
+    <string name="face_lcd">Retro</string>
+    <string name="face_dress">Evening</string>
+    <string name="face_diver">Diver</string>
+    <string name="face_pilot">Pilot</string>
+    <string name="face_bauhaus">Bauhaus</string>
+    <string name="face_roman">Roman</string>
+    <string name="face_carbon">Carbon</string>
+    <string name="face_emerald">Emerald</string>
+    <string name="face_rose">Rose gold</string>
+</resources>
