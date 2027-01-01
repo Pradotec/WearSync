@@ -1332,11 +1332,11 @@ async def icons(phone):
     name = b"net.whatsapp.WhatsApp"
     await app.send(iphone_app.APP_ICON, len(name).to_bytes(2) + name + pathlib.Path(__file__).with_name("icon.png").read_bytes())
     await asyncio.sleep(4)
-    await aside(shell, "input keyevent KEYCODE_SLEEP")
-    await asyncio.sleep(5)
+    await watch_face()
+    await asyncio.sleep(8)  # the first one leaves the screen
     second = await phone.post(Notification("net.whatsapp.WhatsApp", "Paul Durand", "Bien reçu, merci !"))
-    for step in range(4):
-        await asyncio.sleep(1.5)
+    for step in range(6):
+        await asyncio.sleep(0.6)
         await aside(screenshot, f"131-arrives-{step}")
     await aside(shell, "input keyevent KEYCODE_WAKEUP")
     await open_home()

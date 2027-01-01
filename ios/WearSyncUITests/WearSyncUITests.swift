@@ -69,7 +69,9 @@ final class WearSyncUITests: XCTestCase {
         picture("06-diagnostics")
         open("Notifications", in: app)
         app.swipeDown()
-        app.buttons["Réponses rapides"].tap()
+        let answers = app.buttons["Réponses rapides"]
+        for _ in 0..<4 where !(answers.exists && answers.isHittable) { app.swipeUp() }
+        answers.tap()
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
