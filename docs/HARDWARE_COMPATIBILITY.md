@@ -29,7 +29,7 @@ placed from it, are lost.
 
 Reported by the owner of a watch on 1 January 2027, without a picture, the model or the version: notifications show the small
 icon of the notification, white on its colour, where the emulators show the large one. Since 0.27.1 that small icon is
-the app's own logo.
+the app's own logo, which the owner then saw, cut by the circle. 0.27.2 makes it smaller.
 
 ## To verify on the watch
 

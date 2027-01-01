@@ -52,4 +52,19 @@ class AppMarkTest {
         assertTrue(Color.green(AppMark.readable(Color.YELLOW)) < 200)
         assertTrue(Color.red(AppMark.readable(Color.BLACK)) > 30)
     }
+
+    /** A watch may cut all that is out of the circle, and a square reaches further than a disc. */
+    @Test
+    fun `a drawing stays well inside the circle`() {
+        val square = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).apply {
+                drawColor(Color.BLUE)
+                drawRect(24f, 30f, 104f, 90f, Paint().apply { color = Color.WHITE })
+            }
+        }
+        for (drawing in listOf(AppMark.from(square)!!, AppMark.letter("W", Color.BLUE)).map { it.drawing }) {
+            val reach = (0 until 128 * 128).filter { Color.alpha(drawing.getPixel(it % 128, it / 128)) > 60 }.maxOf { kotlin.math.hypot(it % 128 - 63.5f, it / 128 - 63.5f) }
+            assertTrue("$reach", reach in 26f..64f * 0.55f)
+        }
+    }
 }

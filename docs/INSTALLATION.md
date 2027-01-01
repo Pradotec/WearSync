@@ -79,7 +79,7 @@ Only do this on your own watch.
    ```
 
    ```bash
-   adb install -r WearSync-WearOS-0.27.1.apk
+   adb install -r WearSync-WearOS-0.27.2.apk
    ```
 
 4. Open WearSync on the watch and allow what it asks for.

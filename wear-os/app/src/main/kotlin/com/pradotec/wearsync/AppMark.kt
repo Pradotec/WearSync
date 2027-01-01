@@ -10,7 +10,6 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.pow
 
 /**
@@ -21,11 +20,13 @@ class AppMark(val drawing: Bitmap, val color: Int) {
     companion object {
         private const val SIZE = 128
         private const val EDGE = 6
+        /** How far from the middle a drawing goes, out of 1. OnePlus's watch shows only a circle in the middle, of about 0.55 by its owner's drawing. */
+        private const val REACH = 0.45f
         /** Share of the icon that a drawing covers. */
         private val COVER = 0.05f..0.62f
 
         fun letter(name: String, color: Int): AppMark {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.WHITE; textSize = 92f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.WHITE; textSize = 52f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
             val drawing = createBitmap(SIZE, SIZE)
             Canvas(drawing).drawText(name.firstOrNull()?.uppercase() ?: "?", SIZE / 2f, SIZE / 2f - (paint.ascent() + paint.descent()) / 2, paint)
             return AppMark(drawing, readable(color))
@@ -39,7 +40,8 @@ class AppMark(val drawing: Bitmap, val color: Int) {
             val seen = alpha.indices.filter { alpha[it] > 0.3f }
             val box = Rect(seen.minOf { it % SIZE }, seen.minOf { it / SIZE }, seen.maxOf { it % SIZE } + 1, seen.maxOf { it / SIZE } + 1)
             val whole = Bitmap.createBitmap(IntArray(alpha.size) { Color.argb((alpha[it] * 255).toInt(), 255, 255, 255) }, SIZE, SIZE, Bitmap.Config.ARGB_8888)
-            val scale = SIZE * 0.92f / max(box.width(), box.height())
+            val reach = seen.maxOf { hypot(it % SIZE + 0.5f - box.exactCenterX(), it / SIZE + 0.5f - box.exactCenterY()) }
+            val scale = REACH * SIZE / 2 / reach
             val (width, height) = box.width() * scale to box.height() * scale
             val drawing = createBitmap(SIZE, SIZE)
             Canvas(drawing).drawBitmap(whole, box, RectF((SIZE - width) / 2, (SIZE - height) / 2, (SIZE + width) / 2, (SIZE + height) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
