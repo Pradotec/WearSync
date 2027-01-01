@@ -1459,7 +1459,7 @@ async def updated(phone):
     log(f"watch face: {lines}")
     assert not lines, "the face was not updated"
     await aside(shell, app + "FACE")
-    await see("sur votre montre", 30)
+    await see("Sur votre montre", 30)
     await until("the timer survived", lambda: is_posted("Minuteur terminé"), 200)
     log(f"it rang after {time.monotonic() - started:.0f} s instead of 180")
 
