@@ -1,4 +1,4 @@
-# WearSync 0.28.0
+# WearSync 0.28.1
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,11 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.28.1 / New in 0.28.1
+
+- L'iPhone dit tout de suite que le nouveau cadran est en place / The iPhone says at once that the new face is in use.
+- Cadran Rétro : plus de date illisible au repos / Retro face: no unreadable date at rest.
 
 ## Nouveau dans la 0.28.0 / New in 0.28.0
 

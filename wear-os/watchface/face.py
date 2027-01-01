@@ -273,8 +273,9 @@ class Scene:
         self.write(x + width / 2, middle, {"hh:mm": "10:08", "hh": "10", "mm": "08"}[format], size, color, family)
         return self
 
-    def date(self, middle, size=24, color=SOFT):
-        self.xml += date(middle - 17, size).replace(SOFT, color)
+    def date(self, middle, size=24, color=SOFT, night=True):
+        part = date(middle - 17, size).replace(SOFT, color)
+        self.xml += part if night else part.replace('height="34">', 'height="34"><Variant mode="AMBIENT" target="alpha" value="0" />')
         self.write(225, middle, "Mon 28 Dec", size, color)
         return self
 
@@ -434,7 +435,7 @@ SCENES = {
     "orbit": (("Orbit", "Orbite"), lambda: Scene("orange", art.space_dial(), True).turn("hours", art.planet(74, ("#c98b4b", "#f3dcae"), 2, True), "([HOUR_0_11] * 30) + ([MINUTE] * 0.5)", 304, 37 + .47 * 225)
               .turn("minutes", art.planet(46, ("#1e6fd9", "#7fe0b0"), 5), "([MINUTE] * 6) + ([SECOND] * 0.1)", 51, 23 + .76 * 225).turn("seconds", art.planet(13, ("#ffffff", "#cbd5e1"), 1), "[SECOND] * 6", 192, 7 + .95 * 225, optional=True).time(345, 54, "quicksand")),
     "radar": (("Radar", "Radar"), lambda: Scene("mint", art.radar()).turn("beam", art.sweep(), "[SECOND] * 6", 192, 225, optional=True).time(200, 104, "orbitron", "#ffD1FFE8").date(140).slots((126, 262), (226, 262), plate="#99000000")),
-    "lcd": (("Retro", "Rétro"), lambda: Scene("white", art.lcd()).time(222, 98, "dseg", "#ff1d231a").date(152, color="#ff2a3126").slots((76, 322), (176, 340), (276, 322))),
+    "lcd": (("Retro", "Rétro"), lambda: Scene("white", art.lcd()).time(222, 98, "dseg", "#ff1d231a").date(152, color="#ff2a3126", night=False).slots((76, 322), (176, 340), (276, 322))),
     "dress": (("Evening", "Soirée"), lambda: Scene("gold", art.dress(), True).date(312, 20).hands((112, 18, 18, "dauphine", "#ffe9b0", "#a97c26"), (168, 20, 14, "dauphine", "#ffe9b0", "#a97c26"), (178, 44, 3, "bar", "#ffffff"), cap="#ffE0B354")),
     "diver": (("Diver", "Plongée"), lambda: Scene("orange", art.diver(), True).slots(None, (176, 262), None).hands((98, 18, 24, "sword", "#f1f5f9", None, "#b8ffdf"), (152, 20, 18, "sword", "#f1f5f9", None, "#b8ffdf"), (160, 44, 5, "needle", "#ffffff", None, "#ffffff"))),
     "pilot": (("Pilot", "Pilote"), lambda: Scene("orange", art.pilot(), True).slots(None, (176, 252), None).hands((96, 16, 24, "sword", "#8a8f8c", None, "#efe7c6"), (162, 18, 18, "sword", "#8a8f8c", None, "#efe7c6"), (176, 44, 4, "bar", "#ffffff"))),

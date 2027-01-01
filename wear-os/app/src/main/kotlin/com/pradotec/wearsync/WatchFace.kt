@@ -10,6 +10,7 @@ import com.pradotec.wearsync.bluetooth.LinkLog
 import com.pradotec.wearsync.protocol.FaceStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -41,13 +42,19 @@ class WatchFace(context: Context) {
         if (!supported()) return status()
         val list = attempt("list") { manager.listWatchFaces().installedWatchFaceDetails } ?: return null
         val before = list.firstOrNull()
+        val wasActive = before != null && attempt("state") { manager.isWatchFaceActive(before.packageName) } == true
         put(design, before) ?: run {
             // One that was signed with another key cannot be updated: it gives way.
             if (before == null || attempt("removal") { manager.removeWatchFace(before.slotId) } == null) return null
             put(design, null) ?: return null
         }
-        if (context.checkSelfPermission(SET_ACTIVE) == PackageManager.PERMISSION_GRANTED) attempt("choice") {
+        if (context.checkSelfPermission(SET_ACTIVE) == PackageManager.PERMISSION_GRANTED && !wasActive) attempt("choice") {
             if (!manager.isWatchFaceActive(packageName(design))) installed()?.let { manager.setWatchFaceAsActive(it.slotId) }
+        }
+        // The new one takes the place of the one in use, but Wear OS needs a moment to say so.
+        repeat(if (wasActive) 10 else 0) {
+            if (attempt("state") { manager.isWatchFaceActive(packageName(design)) } == true) return status()
+            delay(300)
         }
         return status()
     }

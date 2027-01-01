@@ -31,7 +31,7 @@
         <Font family="dseg" size="98" color="#ffA9B4C6"></Font>
       </TimeText>
     </DigitalClock>
-    <PartText x="75" y="135" width="300" height="34">
+    <PartText x="75" y="135" width="300" height="34"><Variant mode="AMBIENT" target="alpha" value="0" />
       <Text align="CENTER" maxLines="1"><Font family="SYNC_TO_DEVICE" size="24" weight="MEDIUM" color="#ff2a3126"><Template>%s %s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /><Parameter expression="[MONTH_S]" /></Template></Font></Text>
     </PartText>
     <ComplicationSlot slotId="1" name="slot_left" displayName="slot_left" supportedTypes="RANGED_VALUE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" x="76" y="322" width="98" height="98">
