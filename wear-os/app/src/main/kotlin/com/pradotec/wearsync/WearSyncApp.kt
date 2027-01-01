@@ -29,6 +29,11 @@ import kotlinx.coroutines.launch
 
 class WearSyncApp : Application() {
     val core by lazy { WatchCore(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        WatchFace.prepare(this)
+    }
 }
 
 val Context.core: WatchCore get() = (applicationContext as WearSyncApp).core

@@ -1,5 +1,6 @@
 package com.pradotec.wearsync
 
+import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
@@ -19,7 +20,6 @@ import java.io.File
  * stays the face in use. They are in the app: nothing is downloaded. No app may change to the face of another app.
  */
 class WatchFace(context: Context) {
-    /** Wear OS keeps the first connection for all: tied to a screen, it would end with it. */
     private val context = context.applicationContext
     private val manager by lazy { WatchFacePushManagerFactory.createWatchFacePushManager(context) }
 
@@ -105,6 +105,20 @@ class WatchFace(context: Context) {
     }
 
     companion object {
+        /**
+         * Wear OS connects an app to its services once, for whoever asks first. From a screen, as one of the libraries does, that
+         * connection ends with it, and no face could be changed any more: so the app itself asks, before any screen.
+         */
+        fun prepare(app: Application) {
+            try {
+                if (WatchFacePushManagerFactory.isSupported()) WatchFacePushManagerFactory.createWatchFacePushManager(app)
+            } catch (e: LinkageError) {
+                LinkLog.add("watch face: ${e.javaClass.simpleName}")
+            } catch (e: RuntimeException) {
+                LinkLog.add("watch face: ${e.javaClass.simpleName}")
+            }
+        }
+
         const val SET_ACTIVE = "com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"
         private const val PREFIX = "com.pradotec.wearsync.watchfacepush."
 
