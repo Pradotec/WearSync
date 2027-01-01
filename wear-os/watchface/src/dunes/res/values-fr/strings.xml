@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="face_name">Dunes</string>
+    <string name="face_name">WearSync Dunes</string>
     <string name="accent">Couleur</string>
     <string name="seconds">Secondes</string>
     <string name="slot_text">Ligne du milieu</string>

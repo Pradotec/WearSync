@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="face_name">Nebula</string>
+    <string name="face_name">WearSync Nebula</string>
     <string name="accent">Color</string>
     <string name="seconds">Seconds</string>
     <string name="slot_text">Middle line</string>

@@ -45,10 +45,10 @@ public enum FaceDesign: String, CaseIterable, Identifiable, Sendable {
 
     public func title(isFrench: Bool) -> String {
         switch self {
-        case .essential: isFrench ? "WearSync" : "WearSync"
-        case .bold: isFrench ? "WearSync Géant" : "WearSync Large"
-        case .analog: isFrench ? "WearSync Aiguilles" : "WearSync Hands"
-        case .rings: isFrench ? "WearSync Anneaux" : "WearSync Rings"
+        case .essential: isFrench ? "Essentiel" : "Essential"
+        case .bold: isFrench ? "Géant" : "Large"
+        case .analog: isFrench ? "Aiguilles" : "Hands"
+        case .rings: isFrench ? "Anneaux" : "Rings"
         case .nightred: isFrench ? "Nuit rouge" : "Red night"
         case .instrument: isFrench ? "Instrument" : "Instrument"
         case .tactical: isFrench ? "Tactique" : "Tactical"

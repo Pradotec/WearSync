@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by watchface/face.py. -->
 <resources>
-    <string name="face_essential">WearSync</string>
-    <string name="face_bold">WearSync Large</string>
-    <string name="face_analog">WearSync Hands</string>
-    <string name="face_rings">WearSync Rings</string>
+    <string name="face_essential">Essential</string>
+    <string name="face_bold">Large</string>
+    <string name="face_analog">Hands</string>
+    <string name="face_rings">Rings</string>
     <string name="face_nightred">Red night</string>
     <string name="face_instrument">Instrument</string>
     <string name="face_tactical">Tactical</string>

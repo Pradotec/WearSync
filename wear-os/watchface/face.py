@@ -153,13 +153,13 @@ def slots(*places):
 
 # Name in both languages, kind of clock, and what is drawn from back to front.
 DESIGNS = {
-    "essential": (("WearSync", "WearSync"), "DIGITAL", SECONDS_RING + date(66) + digital(92, 160, 136) + event(70, 246, 310) + slots(*((slot[3], TOP) for slot in SLOTS))),
-    "bold": (("WearSync Large", "WearSync Géant"), "DIGITAL", SECONDS_RING + digital(40, 176, 204, "hh", ACCENT, "BOLD") + digital(204, 176, 204, "mm", weight="BOLD") + date(388, 24) + slots((18, 176), (334, 176))),
-    "analog": (("WearSync Hands", "WearSync Aiguilles"), "ANALOG", f'    <PartDraw x="0" y="0" width="450" height="450">{"".join(map(tick, range(12)))}</PartDraw>\n' + date(92, 24) + slots((62, 176), (176, 292), (290, 176))
+    "essential": (("Essential", "Essentiel"), "DIGITAL", SECONDS_RING + date(66) + digital(92, 160, 136) + event(70, 246, 310) + slots(*((slot[3], TOP) for slot in SLOTS))),
+    "bold": (("Large", "Géant"), "DIGITAL", SECONDS_RING + digital(40, 176, 204, "hh", ACCENT, "BOLD") + digital(204, 176, 204, "mm", weight="BOLD") + date(388, 24) + slots((18, 176), (334, 176))),
+    "analog": (("Hands", "Aiguilles"), "ANALOG", f'    <PartDraw x="0" y="0" width="450" height="450">{"".join(map(tick, range(12)))}</PartDraw>\n' + date(92, 24) + slots((62, 176), (176, 292), (290, 176))
                + hand("hours", "([HOUR_0_11] * 30) + ([MINUTE] * 0.5)", 16, 112, 22, "#ffFFFFFF", True) + hand("minutes", "([MINUTE] * 6) + ([SECOND] * 0.1)", 11, 172, 22, "#ffE6EDF7", True)
                + seconds(hand("seconds", "[SECOND] * 6", 4, 190, 40, ACCENT))
                + f'    <PartDraw x="0" y="0" width="450" height="450"><Ellipse x="214" y="214" width="22" height="22"><Fill color="{ACCENT}" /></Ellipse></PartDraw>\n'),
-    "rings": (("WearSync Rings", "WearSync Anneaux"), "DIGITAL", share(422, 20, ACCENT, "[STEP_PERCENT]") + share(372, 20, SOFT, "[BATTERY_PERCENT]") + date(88, 24) + digital(112, 128, 108) + event(85, 236, 280) + slots((126, 282), (226, 282))),
+    "rings": (("Rings", "Anneaux"), "DIGITAL", share(422, 20, ACCENT, "[STEP_PERCENT]") + share(372, 20, SOFT, "[BATTERY_PERCENT]") + date(88, 24) + digital(112, 128, 108) + event(85, 236, 280) + slots((126, 282), (226, 282))),
 }
 COMMON = {"accent": ("Color", "Couleur"), "seconds": ("Seconds", "Secondes"), "slot_text": ("Middle line", "Ligne du milieu"), "slot_left": ("Left", "Gauche"), "slot_middle": ("Middle", "Milieu"), "slot_right": ("Right", "Droite"), "slot_top_left": ("Top left", "En haut à gauche"), "slot_top_right": ("Top right", "En haut à droite"),
           "red": ("Red", "Rouge"), "gold": ("Gold", "Or"), "mint": ("Mint", "Menthe"), "cyan": ("Cyan", "Cyan"), "black": ("Black", "Noir"),
@@ -474,7 +474,7 @@ for name, (title, make) in ALL.items():
 </WatchFace>
 ''')
     for index, folder in enumerate(("values", "values-fr")):
-        lines = "".join(f'    <string name="{key}">{value[index]}</string>\n' for key, value in {"face_name": title, **COMMON}.items())
+        lines = "".join(f'    <string name="{key}">{value[index]}</string>\n' for key, value in {"face_name": [f"WearSync {part}" for part in title], **COMMON}.items())
         (res / folder / "strings.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n{lines}</resources>\n')
     shown.save(res / "drawable-nodpi/preview.webp", quality=90, method=6)
     # The same pictures in both apps, cut round.
