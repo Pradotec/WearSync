@@ -44,6 +44,7 @@ import com.pradotec.wearsync.messages.RecentCall
 import com.pradotec.wearsync.messages.ReplyResult
 import com.pradotec.wearsync.protocol.Agenda
 import com.pradotec.wearsync.protocol.Answer
+import com.pradotec.wearsync.protocol.AppIcon
 import com.pradotec.wearsync.protocol.AnswerState
 import com.pradotec.wearsync.protocol.Assistant
 import com.pradotec.wearsync.protocol.BatteryStatus
@@ -177,6 +178,8 @@ data class WatchState(
     val place: Place? = null,
     /** Compared to that of the iPhone. */
     val time: ClockCheck.Verdict = ClockCheck.Verdict.RIGHT,
+    /** Of the apps in the lists of notifications, by identifier. */
+    val icons: Map<String, Bitmap> = emptyMap(),
 )
 
 /** Something read from the iPhone on demand. */
@@ -197,7 +200,8 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private val thread = HandlerThread("wearsync").apply { start() }
     private val handler = Handler(thread.looper)
     private val storage = Storage(context)
-    private val notifier = Notifier(context, ::quickReplies)
+    private val icons = AppIcons(context, storage)
+    private val notifier = Notifier(context, ::quickReplies, icons::get)
     private val ringer = CallRinger(context, handler) { id ->
         update { it.copy(ringingCall = id) }
         if (id == null) notifier.restore(inbox::find, storage.settings)
@@ -888,6 +892,9 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 sendStatus()
                 sendHealthStatus()
                 notes.onConnected()
+                askedIcons.clear()
+                awaitedIcon = null
+                askForIcon()
                 storage.ticked.forEach { perform(channel.send(MessageType.REMINDER_DONE, ByteWriter().string(it).toByteArray())) }
                 storage.ticked = emptyList()
             }
@@ -919,6 +926,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 if (summary != mutable.value.healthSummary) storage.healthSummary = summary
                 update { it.copy(healthSummary = summary) }
             }
+            MessageType.APP_ICON -> onIcon(AppIcon.decode(message.payload))
             MessageType.LISTS -> setLists(TaskList.decodeAll(message.payload))
             MessageType.QUIET -> setQuiet(storage.quiet.copy(phone = ByteReader(message.payload).u8() == 1))
             MessageType.SHOW_TEXT -> notifier.show(ShownText.decode(message.payload))
@@ -1001,6 +1009,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         storage.forgetPhone()
         health.clear()
         notes.clear()
+        icons.clear()
         notifier.clear()
         separation.cancel()
         notifier.phoneBatteryLow(null)
@@ -1011,7 +1020,7 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
                 paired = false, appConnected = false, phone = null, phoneBattery = null, received = 0, reply = null,
                 notifications = emptyList(), history = emptyList(), settings = NotificationSettings(), agenda = Agenda(),
                 favourites = emptyList(), contacts = Reading.None, recents = Reading.None, callProblem = null, healthSummary = null, weather = null, cards = emptyList(), loginCodes = emptyList(), home = Home(), routes = emptyList(), followed = null,
-                quickReplies = quickReplies(), camera = null, assistants = emptyList(), talk = null, mail = MailList(), mailText = null, mailDone = null, mailLoading = false, written = null, mutedApps = emptyMap(), reminderAdded = null, lists = emptyList(), quiet = storage.quiet, time = ClockCheck.Verdict.RIGHT,
+                quickReplies = quickReplies(), camera = null, assistants = emptyList(), talk = null, mail = MailList(), mailText = null, mailDone = null, mailLoading = false, written = null, mutedApps = emptyMap(), reminderAdded = null, lists = emptyList(), quiet = storage.quiet, time = ClockCheck.Verdict.RIGHT, icons = emptyMap(),
             )
         }
         link.restart()
@@ -1038,6 +1047,35 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
         sentApps = apps
         perform(channel.send(MessageType.NOTIFICATION_APPS, KnownApp.encodeAll(apps)))
     }
+
+    private val askedIcons = mutableSetOf<String>()
+    private var awaitedIcon: String? = null
+
+    /** One after the other, so that other messages pass in between. An iPhone whose user does not want icons does not answer. */
+    private fun askForIcon() {
+        if (!channel.isEstablished || awaitedIcon != null) return
+        val next = (inbox.active + inbox.history).map { it.notification.appId }.plus(inbox.knownApps.keys).firstOrNull { it !in askedIcons && icons[it] == null } ?: return
+        askedIcons += next
+        awaitedIcon = next
+        perform(channel.send(MessageType.APP_ICON_REQUEST, AppIcon.request(next)))
+    }
+
+    private fun onIcon(icon: AppIcon) {
+        if (icon.appId.isEmpty()) {
+            icons.clear()
+            askedIcons.clear()
+            awaitedIcon = null
+            return showIcons()
+        }
+        if (icon.image.isNotEmpty() && icons.add(icon.appId, icon.image)) {
+            showIcons()
+            notifier.iconChanged(inbox.active.filter { it.live && it.notification.appId == icon.appId && !it.notification.isCall }, storage.settings)
+        }
+        if (icon.appId == awaitedIcon) awaitedIcon = null
+        askForIcon()
+    }
+
+    private fun showIcons() = update { state -> state.copy(icons = (inbox.active + inbox.history).map { it.notification.appId }.distinct().mapNotNull { id -> icons[id]?.let { id to it } }.toMap()) }
 
     private fun sendStatus() {
         if (!channel.isEstablished) return
@@ -1096,6 +1134,10 @@ class WatchCore(private val context: Context) : LinkController.Host, AncsSession
     private fun show(changes: List<InboxChange>) {
         // Known before the call screen opens, which closes itself when nothing rings.
         update { it.copy(notifications = inbox.active, history = inbox.history) }
+        if (changes.any { it is InboxChange.Post && it.item.notification.appId !in mutable.value.icons }) {
+            showIcons()
+            askForIcon()
+        }
         val call = changes.firstOrNull { it is InboxChange.Post && it.alert && it.item.notification.isCall } as InboxChange.Post?
         val asleep = call != null && notifier.allowed && (dreaming || !ringer.isScreenOn)
         val wakeIn = if (asleep) (FALL_ASLEEP_MS - if (dreaming) SystemClock.elapsedRealtime() - dreamingSinceMs else 0).coerceAtLeast(0) else 0

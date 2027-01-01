@@ -1378,13 +1378,12 @@
         }
       }
     },
-    "No WearSync account, no analytics. Only the weather, Home Assistant, the assistants and mail use the network, if you turn them on.": {
-      "extractionState": "manual",
+    "No WearSync account, no analytics. Only the weather, app icons, Home Assistant, the assistants and mail use the network, if you turn them on.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ni compte WearSync, ni statistiques. Seuls la météo, Home Assistant, les assistants et les mails utilisent le réseau, si vous les activez."
+            "value": "Ni compte WearSync, ni statistiques. Seuls la météo, les icônes des apps, Home Assistant, les assistants et les mails utilisent le réseau, si vous les activez."
           }
         }
       }
@@ -1939,6 +1938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prêt avant la montre"
+          }
+        }
+      }
+    },
+    "Real app icons on the watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vraies icônes des apps sur la montre"
           }
         }
       }
@@ -3495,6 +3504,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "homeassistant.local"
+          }
+        }
+      }
+    },
+    "iOS does not give them to the watch, so this iPhone asks Apple's App Store for them, once for each app. Apple then sees which apps these are; the notifications themselves go nowhere.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS ne les donne pas à la montre : cet iPhone les demande donc à l’App Store d’Apple, une seule fois par app. Apple voit alors de quelles apps il s’agit ; les notifications elles-mêmes ne vont nulle part."
           }
         }
       }

@@ -49,6 +49,8 @@ object MessageType {
     const val QUICK_REPLIES = 0x0052
     const val QUIET = 0x0053
     const val CLOCK = 0x0054
+    const val APP_ICON_REQUEST = 0x0055
+    const val APP_ICON = 0x0056
     const val LINK_STATUS = 0x0060
     const val WATCH_REPORT = 0x0061
     const val WATCH_REPORT_REQUEST = 0x0062

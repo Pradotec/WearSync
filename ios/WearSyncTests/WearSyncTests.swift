@@ -177,3 +177,29 @@ import WearSyncCore
         #expect(again.quickReplies == ["J'arrive", "Oui"] && again.settings == notifications && again.cards == backup.cards && again.home.chosen == ["light.salon"])
     }
 }
+
+/// With the real App Store, which needs the network of the machine.
+@MainActor @Suite struct AppIconModelTests {
+    @Test func iconsAreFetchedOnceThenKept() async throws {
+        let name = "icons-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        let folder = FileManager.default.temporaryDirectory.appending(path: name)
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        var sent: [Data] = []
+        let storage = Storage(defaults: defaults, keychain: Keychain(service: name))
+        let model = AppIconModel(storage: storage, log: DiagnosticsLog(), folder: folder) { if $0 == .appIcon { sent.append($1) } }
+        model.answer("net.whatsapp.WhatsApp", known: [])
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(sent.isEmpty, "nothing may be asked for before the user turns it on")
+        model.setEnabled(true, known: ["net.whatsapp.WhatsApp", "example.absent.app"])
+        for _ in 0..<100 where sent.count < 2 { try await Task.sleep(for: .milliseconds(200)) }
+        #expect(sent.count == 2 && sent[0].count > 1_000 && sent[1].count == 2 + "example.absent.app".utf8.count)
+        #expect(model.images["net.whatsapp.WhatsApp"] != nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path()).count == 1)
+        model.setEnabled(false, known: [])
+        #expect(sent.last == AppIcons.none && model.images.isEmpty && !FileManager.default.fileExists(atPath: folder.path()))
+    }
+}

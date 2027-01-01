@@ -26,14 +26,24 @@ struct NotificationsView: View {
             } footer: {
                 Text("Notifications arrive on the watch without vibrating. Calls still ring. To follow a Focus: iOS Settings > Focus, choose one, then Add Filter > WearSync, and turn on Quiet.")
             }
+            Section {
+                Toggle("Real app icons on the watch", isOn: Binding { model.icons.isEnabled } set: { model.icons.setEnabled($0, known: model.knownApps.map(\.id)) })
+            } footer: {
+                Text("iOS does not give them to the watch, so this iPhone asks Apple's App Store for them, once for each app. Apple then sees which apps these are; the notifications themselves go nowhere.")
+            }
             Section { NavigationLink("Short answers") { QuickRepliesView() } }
             Section {
                 if model.knownApps.isEmpty { Text("No app has notified your watch yet.").foregroundStyle(.secondary) }
                 ForEach(model.knownApps) { app in
                     Toggle(isOn: allowed(app)) {
-                        VStack(alignment: .leading) {
-                            Text(app.name)
-                            Text(app.id).font(.caption).foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            if let icon = model.icons.images[app.id] {
+                                Image(uiImage: icon).resizable().frame(width: 32, height: 32).clipShape(.rect(cornerRadius: 8, style: .continuous)).accessibilityHidden(true)
+                            }
+                            VStack(alignment: .leading) {
+                                Text(app.name)
+                                Text(app.id).font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -44,6 +54,7 @@ struct NotificationsView: View {
             }
         }
         .navigationTitle("Notifications")
+        .onAppear { model.icons.load(model.knownApps.map(\.id)) }
     }
 
     private func allowed(_ app: KnownApp) -> Binding<Bool> {

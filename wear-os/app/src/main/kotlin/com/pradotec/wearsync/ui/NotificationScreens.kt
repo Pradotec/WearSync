@@ -1,6 +1,8 @@
 package com.pradotec.wearsync.ui
 
+import android.graphics.Bitmap
 import android.text.format.DateUtils
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -61,11 +64,11 @@ internal fun NotificationsScreen(state: WatchState, core: WatchCore, open: (Int)
     val clearable = state.notifications.filter { it.live && it.notification.negativeLabel != null && !it.notification.isCall }
     ListScreen(R.string.notifications) {
         if (state.notifications.isEmpty()) empty(R.drawable.ic_bell, R.string.all_read, R.string.no_notifications)
-        items(state.notifications, key = { it.id }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
+        items(state.notifications, key = { it.id }) { NotificationCard(it, state.icons[it.notification.appId], state.settings.hideContent) { open(it.id) } }
         if (clearable.size > 1) action(R.string.clear_all, icon = R.drawable.ic_delete) { asking = true }
         if (state.history.isNotEmpty()) {
             header(R.string.earlier)
-            items(state.history, key = { "past-${it.id}" }) { NotificationCard(it, state.settings.hideContent) { open(it.id) } }
+            items(state.history, key = { "past-${it.id}" }) { NotificationCard(it, state.icons[it.notification.appId], state.settings.hideContent) { open(it.id) } }
         }
         quiet(state, core)
     }
@@ -73,10 +76,10 @@ internal fun NotificationsScreen(state: WatchState, core: WatchCore, open: (Int)
 }
 
 @Composable
-private fun TransformingLazyColumnItemScope.NotificationCard(item: InboxItem, hidden: Boolean, onClick: () -> Unit) =
+private fun TransformingLazyColumnItemScope.NotificationCard(item: InboxItem, icon: Bitmap?, hidden: Boolean, onClick: () -> Unit) =
     Card(onClick, full(), transformation = edge(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Monogram(item.appName, item.notification.appId)
+            if (icon != null) Image(remember(icon) { icon.asImageBitmap() }, null, Modifier.size(22.dp)) else Monogram(item.appName, item.notification.appId)
             Text(item.appName, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primaryDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(ago(item.receivedAtMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

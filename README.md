@@ -3,11 +3,11 @@
 **Connect. Sync. Wear.** An open-source link between an iPhone and a Wear OS watch, made for the OnePlus Watch 4.
 
 > [!WARNING]
-> Version 0.26.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
+> Version 0.27.0 passes its automated tests but **has not yet run on a real watch**. On a real iPhone, a user reports that
 > it installs, opens and is offered access to Apple Health; nothing else is confirmed there. See the
 > [test plan](docs/TESTING.md) and [what is known about the watch](docs/HARDWARE_COMPATIBILITY.md).
 
-No account, no analytics. The watch app has no Internet permission. The iPhone app uses the network only for the weather, your own Home Assistant, the
+No account, no analytics. The watch app has no Internet permission. The iPhone app uses the network only for the weather, app icons, your own Home Assistant, the
 assistants and your mail servers, and only for those you turn on.
 
 ## Features
@@ -62,7 +62,7 @@ assistants and your mail servers, and only for those you turn on.
 | Water and breathing minutes to Apple Health | written | |
 | Intervals, averages over 30 and 90 days | written | from the watch's own measurements |
 | Compass, a remembered place, flashlight, calculator | written | the compass needs its sensor |
-| Icons of iPhone apps | not started | [roadmap](docs/ROADMAP.md) |
+| Real icons of the apps in notifications | written | off at first: the iPhone asks Apple's App Store for them |
 
 "Written" means implemented and tested as far as possible without the devices.
 

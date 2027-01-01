@@ -41,7 +41,7 @@ import com.pradotec.wearsync.ui.MainActivity
 import com.pradotec.wearsync.ui.RingActivity
 
 /** Turns inbox changes into Wear OS notifications. */
-class Notifier(private val context: Context, private val quickReplies: () -> List<String>) {
+class Notifier(private val context: Context, private val quickReplies: () -> List<String>, private val icon: (String) -> Bitmap? = { null }) {
     private val manager = NotificationManagerCompat.from(context)
 
     /** What is on screen, to avoid reposting identical content: Android rate-limits updates. */
@@ -99,6 +99,12 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
             // A disconnected item keeps its notification as it is: only its actions stop working.
             is InboxChange.Post -> if (change.item.live) post(change.item, change.alert, settings)
         }
+    }
+
+    /** Draws again, in silence, those of an app whose icon has come. */
+    fun iconChanged(items: List<InboxItem>, settings: NotificationSettings) = items.filter { it.id in shown }.take(MAX_REDRAWN).forEach {
+        shown[it.id] = ""
+        post(it, alert = false, settings)
     }
 
     fun clear() {
@@ -231,7 +237,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         }
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
-            .setLargeIcon(monogram(item.appName, notification.appId))
+            .setLargeIcon(icon(notification.appId) ?: monogram(item.appName, notification.appId))
             .setColor(ACCENT)
             .setSubText(item.appName)
             .setContentTitle(title)
@@ -548,7 +554,7 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         else -> NotificationCompat.CATEGORY_STATUS
     }
 
-    /** iOS exposes no app icon over ANCS, so apps are told apart by a letter and a stable colour. */
+    /** iOS exposes no app icon over ANCS. Until the iPhone app has sent it, if the user wants that, apps are told apart by a letter and a stable colour. */
     private fun monogram(name: String, appId: String): Bitmap {
         val size = 96
         val bitmap = createBitmap(size, size)
@@ -622,6 +628,8 @@ class Notifier(private val context: Context, private val quickReplies: () -> Lis
         }
         const val RING_MS = 60_000L
         private const val MAX_QUIET = 40
+        /** Android drops what an app posts faster than a few times a second. */
+        private const val MAX_REDRAWN = 4
         private const val ACCENT = 0xFF1E90FF.toInt()
         private const val NORMAL = "notifications"
         private const val STRONG = "notifications_strong"

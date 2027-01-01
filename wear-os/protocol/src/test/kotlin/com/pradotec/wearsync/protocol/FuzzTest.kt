@@ -15,7 +15,7 @@ class FuzzTest {
         "done" to MailDone::decode, "message" to Message::decode, "info" to DeviceInfo::decode, "battery" to BatteryStatus::decode,
         "settings" to NotificationSettings::decode, "apps" to KnownApp::decodeAll, "link" to LinkStatus::decode, "workout" to RecordedWorkout::decode,
         "routes" to Route::decodeAll, "packet" to Packet::decode, "request" to VoiceNotes::request, "saved" to VoiceNotes::saved,
-        "report" to WatchReport::decode, "weather" to Weather::decode, "lists" to TaskList::decodeAll, "shown" to ShownText::decode, "clock" to PhoneClock::decode,
+        "report" to WatchReport::decode, "weather" to Weather::decode, "lists" to TaskList::decodeAll, "shown" to ShownText::decode, "icon" to AppIcon::decode, "clock" to PhoneClock::decode,
     )
 
     /** Bytes that look like messages: small counts and lengths, texts, and extreme numbers. */

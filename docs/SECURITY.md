@@ -41,6 +41,7 @@ has neither replay protection nor user approval ([RESEARCH.md](RESEARCH.md)).
 | Favourite numbers | none | chosen by the user, encrypted, erased with "Forget iPhone" |
 | Apple Health summary | read only if the user turns it on, not stored | the last one, encrypted, erased when turned off or with "Forget iPhone" |
 | Camera | small pictures for the watch while its camera screen is open, never stored; photos go to the library, which WearSync can add to but not read | the last small picture, in memory, while the screen is open |
+| App icons | if turned on: kept once fetched, erased when turned off | encrypted, erased when turned off or with "Forget iPhone" |
 | Short answers | in the app's preferences | encrypted, erased with "Forget iPhone" |
 | Calendar and reminders | read if turned on, only written to complete or add a reminder from the watch | next 7 days, encrypted by an Android Keystore key, erased when turned off |
 | Cards and tickets | in the Keychain; pictures are read on the iPhone and not kept | encrypted, erased with "Forget iPhone" |
@@ -69,10 +70,11 @@ request holds the date and the time zone, and nothing else about the user.
 Mail, if the user adds an account: IMAP and SMTP with TLS from the first byte and iOS's own check of the certificate, only to
 the servers of that account. The text of a mail is shown as text: no picture is loaded, no link followed.
 
-The watch app has no Internet permission. For everyone else, the iPhone app contacts one outside service, and only if the
-user turns the weather on:
+The watch app has no Internet permission. For everyone else, the iPhone app contacts two outside services, each only if the
+user turns it on. For the weather,
 Open-Meteo receives a position rounded to one decimal of a degree, about ten kilometres, without account, cookie or
-identifier. Like any server it sees the IP address. Diagnostic logs hold states and
+identifier. Like any server it sees the IP address. App icons, if turned on, come from Apple's App Store
+(itunes.apple.com and mzstatic.com), which receives the identifiers of the apps that notified the watch, without account or cookie. Diagnostic logs hold states and
 error codes, never content, names, addresses or keys.
 
 "Forget" on either device deletes keys, settings and queued data there and tells the other. It does not remove

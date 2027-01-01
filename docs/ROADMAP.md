@@ -34,7 +34,7 @@ The aim is to replace an Apple Watch as far as iOS and Wear OS allow.
 | Fall detection, automatic emergency calls, certified ECG | safety features that need certification: WearSync will not imitate them | keep a device made for it |
 | Swimming | the water mode has no public API | the watch's own app |
 | Filling Apple's Exercise and Stand rings | reserved for the Apple Watch, as far as is known | WearSync's own rings; workouts and their active energy go to Apple Health |
-| App icons over ANCS | not in the service | coloured initial, or Accessory Notifications |
+| App icons over ANCS | not in the service | coloured initial, or the icon of the App Store if the user turns that on. The small WearSync mark next to it is put there by Wear OS |
 | List of installed iPhone apps | no API | learned from notifications |
 | Ringing an iPhone after a force-quit | iOS does not relaunch the app | Apple's Find My |
 | Sleep stages no app publishes on the watch | no API | asleep/awake state, if offered |

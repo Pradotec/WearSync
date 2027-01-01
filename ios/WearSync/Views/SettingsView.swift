@@ -40,7 +40,7 @@ struct SettingsView: View {
             Section("Privacy and security") {
                 Label("Notifications go from iOS to the watch. This app never sees them.", systemImage: "eye.slash")
                 Label("Health data goes between the watch and Apple Health, nowhere else.", systemImage: "heart.text.square")
-                Label("No WearSync account, no analytics. Only the weather, Home Assistant, the assistants and mail use the network, if you turn them on.", systemImage: "network.slash")
+                Label("No WearSync account, no analytics. Only the weather, app icons, Home Assistant, the assistants and mail use the network, if you turn them on.", systemImage: "network.slash")
                 Label("Messages between the apps are encrypted end to end, with new keys for every connection.", systemImage: "lock.fill")
             }
             Section {

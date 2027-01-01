@@ -1313,6 +1313,45 @@ async def surfaces(phone):
         await aside(screenshot, f"115-{name.lower()}")
 
 
+async def icons(phone):
+    """The real icon of an app: asked for once, shown in the notification and in the lists, and erased when the user wants."""
+    app = iphone_app.IphoneApp(log)
+    await open_home()
+    await tap("Réglages", scrolls=12)
+    await tap("Associer un autre iPhone")
+    await app.open(phone.connection)
+    await asyncio.sleep(1)
+    await app.approve()
+    await tap("Oui, associer")
+    await until("the watch app trusts the iPhone app", lambda: any(type == 0x20 for type, _ in app.received), 15)
+    asked = lambda: [payload[2:].decode() for type, payload in app.received if type == iphone_app.APP_ICON_REQUEST]
+    await watch_face()
+    first = await phone.post(Notification("net.whatsapp.WhatsApp", "Élodie Martin", "On se retrouve à 19 h ?"))
+    await until("the watch asks for the icon", lambda: "net.whatsapp.WhatsApp" in asked(), 15)
+    await aside(screenshot, "130-before")
+    name = b"net.whatsapp.WhatsApp"
+    await app.send(iphone_app.APP_ICON, len(name).to_bytes(2) + name + pathlib.Path(__file__).with_name("icon.png").read_bytes())
+    await asyncio.sleep(4)
+    await aside(shell, "input keyevent KEYCODE_SLEEP")
+    await asyncio.sleep(5)
+    second = await phone.post(Notification("net.whatsapp.WhatsApp", "Paul Durand", "Bien reçu, merci !"))
+    for step in range(4):
+        await asyncio.sleep(1.5)
+        await aside(screenshot, f"131-arrives-{step}")
+    await aside(shell, "input keyevent KEYCODE_WAKEUP")
+    await open_home()
+    await tap("Notifications")
+    await aside(screenshot, "132-list")
+    await asyncio.sleep(3)
+    assert asked().count("net.whatsapp.WhatsApp") == 1, asked()
+    log(f"ok: asked once, {asked()}")
+    await app.send(iphone_app.APP_ICON, b"\0\0")
+    await asyncio.sleep(2)
+    await aside(screenshot, "133-erased")
+    await phone.remove(first)
+    await phone.remove(second)
+    await until("all are gone", lambda: not is_posted("Paul Durand"), 10)
+
 def app_cpu():
     """Seconds of processor the app used since it started."""
     fields = shell(f"cat /proc/{alive()}/stat").rsplit(")", 1)[1].split()
@@ -1375,7 +1414,7 @@ async def updated(phone):
     await until("the timer survived", lambda: is_posted("Minuteur terminé"), 200)
     log(f"it rang after {time.monotonic() - started:.0f} s instead of 180")
 
-PARTS = {"idle": idle, "updated": updated, "locked": locked, "surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
+PARTS = {"icons": icons, "idle": idle, "updated": updated, "locked": locked, "surfaces": surfaces, "clock": clock, "load": load, "outing": outing, "computer": computer_remote, "everyday": everyday, "announced": announced_calls, "workout": long_workout, "apps": everyday_apps, "peer": real_iphone_code, "strength": strength, "calls": placed_calls}
 
 
 async def main():

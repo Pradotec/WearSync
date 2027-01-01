@@ -1,4 +1,4 @@
-# WearSync 0.26.0
+# WearSync 0.27.0
 
 **Version de test : jamais essayée sur une vraie montre. Sur un vrai iPhone, seuls l'installation, l'ouverture et la
 demande d'accès à Santé sont confirmés.**
@@ -11,6 +11,13 @@ confirmed.*
 - `WearSync-WearOS-…apk` : app de la montre / watch app.
 
 [Installation](https://github.com/Pradotec/WearSync/blob/main/docs/INSTALLATION.md)
+
+## Nouveau dans la 0.27.0 / New in 0.27.0
+
+- Les vraies icônes des apps de l'iPhone dans les notifications de la montre, à activer dans Notifications. L'iPhone les
+  demande à l'App Store d'Apple / The real icons of the iPhone's apps in the notifications of the watch, turned on under
+  Notifications. The iPhone asks Apple's App Store for them.
+- Sauvegarde et restauration des réglages de l'iPhone / Backup and restore of the iPhone's settings.
 
 ## Nouveau dans la 0.26.0 / New in 0.26.0
 

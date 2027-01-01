@@ -21,6 +21,7 @@ final class AppModel {
     let voiceNotes: VoiceNotesModel
     let assistant: AssistantModel
     let mail: MailModel
+    let icons: AppIconModel
 
     private(set) var battery: BatteryStatus?
     private(set) var linkStatus: LinkStatus?
@@ -127,6 +128,7 @@ final class AppModel {
         home = HomeModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         assistant = AssistantModel(storage: storage, log: log, home: { [home] in home.home }) { [weak link] in link?.send($0, $1) }
         mail = MailModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
+        icons = AppIconModel(storage: storage, log: log) { [weak link] in link?.send($0, $1) }
         voiceNotes = VoiceNotesModel(log: log) { [weak link] in link?.send($0, $1) }
         camera = CameraModel(log: log) { [weak link] in link?.send($0, $1) }
         link.onEstablished = { [weak self] in self?.sendEverything() }
@@ -213,6 +215,7 @@ final class AppModel {
         link.send(.quickReplies, QuickReplies.encode(quickReplies))
         link.send(.quiet, EverydayMessages.quiet(isQuiet))
         sendClock()
+        icons.connected()
         if cards.isEmpty { cards = storage.cards } // the Keychain was locked when iOS started the app
         link.send(.cards, PassCards.encode(cards))
         if loginCodes.isEmpty { loginCodes = storage.loginCodes }
@@ -265,6 +268,7 @@ final class AppModel {
             case .watchReport: report = try WatchReport(decoding: message.payload)
             case .linkStatus: linkStatus = try LinkStatus(decoding: message.payload)
             case .notificationApps: merge(try KnownApp.decodeAll(message.payload))
+            case .appIconRequest: icons.answer(try AppIcons.requested(message.payload), known: knownApps.map(\.id))
             case .healthStatus: health.update(try HealthStatus(decoding: message.payload))
             case .healthBatch: health.receive(try HealthBatch(decoding: message.payload), from: link.watch)
             case .assistantAsk: assistant.answer(try AssistantMessages.Question(decoding: message.payload))

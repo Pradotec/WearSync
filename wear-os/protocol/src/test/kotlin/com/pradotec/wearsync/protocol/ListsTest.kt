@@ -29,4 +29,13 @@ class ListsTest {
         assertEquals(30, decoded.rainIn)
         assertNull(decoded.copy(soon = listOf(0, 0)).rainIn)
     }
+
+    @Test
+    fun `an icon is read back`() {
+        val icon = AppIcon.decode(AppIcon("a.b", byteArrayOf(1, 2)).encode())
+        assertEquals("a.b", icon.appId)
+        assertEquals(listOf<Byte>(1, 2), icon.image.toList())
+        assertEquals("0003612e62", hex(AppIcon.request("a.b")))
+        assertEquals(0, AppIcon.decode(byteArrayOf(0, 0)).image.size)
+    }
 }
